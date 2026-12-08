@@ -61,6 +61,7 @@ class PlanRequest(BaseModel):
     mode: Literal["scratch", "existing_pots"] = "scratch"
     plants: list[PlantSelection] = Field(..., min_length=1)
     budget_tier: Optional[Literal["starter", "balanced", "full"]] = "starter"
+    sunlight_hours_band: Literal["full", "partial", "shade"] = "full"
 
 
 class ContainerSummary(BaseModel):
@@ -105,6 +106,40 @@ class BudgetTierComparison(BaseModel):
     total_inr: int = Field(..., ge=0)
 
 
+class BagVolumeDetail(BaseModel):
+    """Per-container volume math detail for transparent breakdown."""
+
+    container_id: str
+    label: LocalizedText
+    count: int = Field(..., ge=1)
+    volume_per_bag_liters: float = Field(..., gt=0)
+    total_volume_liters: float = Field(..., gt=0)
+
+
+class MathBreakdown(BaseModel):
+    """Transparent volume-to-weight calculation explanation."""
+
+    total_volume_liters: float = Field(..., ge=0)
+    per_bag_volumes: list[BagVolumeDetail]
+    explanation: LocalizedText
+
+
+class BuyingSpec(BaseModel):
+    """Concrete nursery/online specification check before purchasing."""
+
+    id: str
+    title: LocalizedText
+    detail: LocalizedText
+
+
+class SunlightWarning(BaseModel):
+    """Smart pushback when selected plants need more sun than terrace receives."""
+
+    id: str
+    plant_ids: list[str]
+    message: LocalizedText
+
+
 class PlanResponse(BaseModel):
     """Complete terrace garden soil, container, cost, and tips plan."""
 
@@ -116,6 +151,11 @@ class PlanResponse(BaseModel):
     cost_breakdown: CostBreakdown
     budget_comparison: list[BudgetTierComparison]
     tips: list[WarningTip]
+    wet_weight_kg: float = Field(..., ge=0)
+    slab_safety_note: LocalizedText
+    math_breakdown: MathBreakdown
+    buying_specs: list[BuyingSpec]
+    sunlight_warnings: list[SunlightWarning]
 
 
 class SendOtpRequest(BaseModel):

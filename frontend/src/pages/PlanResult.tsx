@@ -1,20 +1,34 @@
+import { ArrowLeft, CheckCircle, WarningCircle } from '@phosphor-icons/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { calculatePlan } from '../api/client';
+import { calculatePlan, fetchPlants } from '../api/client';
 import {
-  CostBreakdownCard,
+  BuyingSpecsCard,
   GrowBagsCard,
+  MathBreakdownDrawer,
   PlanBudgetCard,
+  PlanResultSkeleton,
+  PlanShareActions,
+  PlanWarningsAndTips,
   SoilMixCard,
+  WetWeightCard,
 } from '../components/PlanResultCards';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
-import { BudgetTier, PlanResponseData, PlantId, StartMode } from '../types/garden';
+import {
+  ApiPlant,
+  BudgetTier,
+  PlanResponseData,
+  PlantId,
+  StartMode,
+  SunlightBand,
+} from '../types/garden';
 
 const SAVED_PLANS_KEY = 'terraceMaali_saved_plans_v1';
 
 interface PlanResultProps {
   startMode: StartMode;
   budgetTier: BudgetTier;
+  sunlightBand: SunlightBand;
   selectedPlants: Record<PlantId, number>;
   onBack: () => void;
   onEdit: () => void;
@@ -37,8 +51,10 @@ function buildWhatsAppMessage(
       ? 'Using existing pots'
       : plan.containers.map((c) => `${c.count} × ${c.label.en}`).join(', ');
 
+  const specsLines = plan.buying_specs.map((spec) => `✓ ${spec.title.en}`).join('\n');
+
   return [
-    '🌱 *terraceMaali Terrace Garden Plan*',
+    '🌱 *terraceMaali Nursery Shopping List*',
     `Plants (${plan.total_pots} pots): ${plantsLine}`,
     '',
     `🪴 *40-30-30 Soil Mix (${plan.soil_mix.total_volume_liters} L):*`,
@@ -48,13 +64,18 @@ function buildWhatsAppMessage(
     `• Neem Cake: ${plan.soil_mix.neem_cake_g} g`,
     '',
     `🛍️ *Grow Bags:* ${bagsLine}`,
+    `⚖️ *Roof-Safe Wet Weight:* ~${plan.wet_weight_kg} kg`,
     `💰 *Estimated Budget (${plan.budget_tier}):* ₹${plan.cost_breakdown.total_inr.toLocaleString('en-IN')}`,
+    '',
+    '*Buying Specs Checklist:*',
+    specsLines,
   ].join('\n');
 }
 
 export function PlanResult({
   startMode,
   budgetTier,
+  sunlightBand,
   selectedPlants,
   onBack,
   onEdit,
@@ -66,6 +87,7 @@ export function PlanResult({
   const { isAuthenticated, user } = useAuth();
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [plan, setPlan] = useState<PlanResponseData | null>(null);
+  const [catalog, setCatalog] = useState<ApiPlant[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState<number>(0);
@@ -89,13 +111,20 @@ export function PlanResult({
     setIsLoading(true);
     setError(null);
 
-    calculatePlan({
-      mode: startMode === 'existing' ? 'existing_pots' : 'scratch',
-      budget_tier: budgetTier,
-      plants: selectedEntries,
-    })
-      .then((data) => {
-        if (!cancelled) setPlan(data);
+    Promise.all([
+      calculatePlan({
+        mode: startMode === 'existing' ? 'existing_pots' : 'scratch',
+        budget_tier: budgetTier,
+        sunlight_hours_band: sunlightBand,
+        plants: selectedEntries,
+      }),
+      fetchPlants().catch(() => [] as ApiPlant[]),
+    ])
+      .then(([planData, plantsData]) => {
+        if (!cancelled) {
+          setPlan(planData);
+          setCatalog(plantsData);
+        }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -109,7 +138,20 @@ export function PlanResult({
     return () => {
       cancelled = true;
     };
-  }, [selectedEntries, startMode, budgetTier, reloadKey, t.result.errorHint]);
+  }, [selectedEntries, startMode, budgetTier, sunlightBand, reloadKey, t.result.errorHint]);
+
+  const plantsByContainer = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    const plantLookup = new Map(catalog.map((p) => [p.id, p]));
+    for (const entry of selectedEntries) {
+      const plant = plantLookup.get(entry.plant_id);
+      if (!plant) continue;
+      const cid = plant.recommended_container_id;
+      const label = `${plant.name.en} × ${entry.count}`;
+      map[cid] = map[cid] ? [...map[cid], label] : [label];
+    }
+    return map;
+  }, [catalog, selectedEntries]);
 
   const totalPots =
     plan?.total_pots ?? selectedEntries.reduce((acc, item) => acc + item.count, 0);
@@ -137,6 +179,7 @@ export function PlanResult({
           userEmail: user?.email ?? 'guest',
           startMode,
           budgetTier,
+          sunlightBand,
           selectedPlants,
           plan: currentPlan,
         };
@@ -146,7 +189,7 @@ export function PlanResult({
       }
       setStatusMessage(t.result.statusPlanSaved);
     },
-    [budgetTier, selectedPlants, startMode, t.result.statusPlanSaved, user?.email]
+    [budgetTier, selectedPlants, startMode, sunlightBand, t.result.statusPlanSaved, user?.email]
   );
 
   useEffect(() => {
@@ -178,14 +221,14 @@ export function PlanResult({
   };
 
   return (
-    <div className="step-enter print-container min-h-[100dvh] w-full bg-bg flex flex-col justify-between max-w-2xl mx-auto">
+    <div className="step-enter print-container min-h-[100dvh] w-full bg-bg flex flex-col justify-between max-w-3xl lg:max-w-4xl mx-auto">
       <div className="print-only pb-3 mb-3 border-b border-border">
         <h1 className="font-display text-headline-md text-text-primary">
           {t.result.printTitle}
         </h1>
       </div>
 
-      <header className="no-print w-full bg-bg px-5 pt-5 pb-3 border-b border-border">
+      <header className="no-print w-full bg-bg px-4 sm:px-6 pt-5 pb-3 border-b border-border">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <button
@@ -194,9 +237,7 @@ export function PlanResult({
               aria-label={t.result.backAriaLabel}
               className="w-11 h-11 -ml-2 rounded-full bg-transparent text-text-primary inline-flex items-center justify-center transition-colors hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                arrow_back
-              </span>
+              <ArrowLeft size={22} weight="bold" aria-hidden="true" />
             </button>
             <h1 className="font-display text-headline-md text-text-primary">
               {t.result.heading}
@@ -213,7 +254,7 @@ export function PlanResult({
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col gap-5 px-5 py-5 w-full">
+      <main className="flex-1 flex flex-col gap-5 px-4 sm:px-6 py-5 w-full">
         <p className="font-body text-body-md text-text-muted tabular-nums">
           {plantCountText} · {potCountText} ·{' '}
           {startMode === 'scratch' ? t.result.summaryModeScratch : t.result.summaryModeExisting}
@@ -222,11 +263,19 @@ export function PlanResult({
         {error && (
           <div
             role="alert"
-            className="no-print w-full rounded-xl bg-warning-bg border border-secondary p-4 flex items-center justify-between gap-3"
+            className="no-print w-full rounded-xl bg-crimson-bg border border-border p-4 flex items-center justify-between gap-3"
           >
-            <span className="font-body text-body-md text-warning-text">
-              {error} {t.result.errorHint}
-            </span>
+            <div className="flex items-center gap-2.5">
+              <WarningCircle
+                size={20}
+                weight="fill"
+                className="text-crimson-icon shrink-0"
+                aria-hidden="true"
+              />
+              <span className="font-body text-body-md text-crimson-text">
+                {error} {t.result.errorHint}
+              </span>
+            </div>
             <button
               type="button"
               onClick={() => setReloadKey((k) => k + 1)}
@@ -237,67 +286,33 @@ export function PlanResult({
           </div>
         )}
 
-        {isLoading && (
-          <div className="flex flex-col gap-4" aria-busy="true" aria-label={t.result.loadingLabel}>
-            <div className="warm-card rounded-xl h-32 animate-pulse" />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="warm-card rounded-xl h-48 animate-pulse" />
-              <div className="warm-card rounded-xl h-48 animate-pulse" />
-            </div>
-          </div>
-        )}
+        {isLoading && <PlanResultSkeleton />}
 
         {!isLoading && plan && (
           <>
             <PlanBudgetCard plan={plan} estimatedSavings={estimatedSavings} />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-              <SoilMixCard plan={plan} cocopeatExpandedL={cocopeatExpandedL} />
-              <GrowBagsCard plan={plan} startMode={startMode} />
-            </div>
-            <CostBreakdownCard plan={plan} />
 
-            {plan.tips.map((tip) => (
-              <aside
-                key={tip.id}
-                className="w-full rounded-xl bg-warning-bg border border-secondary p-4 flex items-start gap-2.5"
-                aria-label={tip.title.en}
-              >
-                <span
-                  className="material-symbols-outlined text-warning text-[22px] shrink-0 mt-0.5"
-                  aria-hidden="true"
-                >
-                  lightbulb
-                </span>
-                <p className="font-body text-body-md text-warning-text text-pretty">
-                  <strong className="font-label">{tip.title.en}:</strong> {tip.message.en}
-                </p>
-              </aside>
-            ))}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+              <SoilMixCard plan={plan} cocopeatExpandedL={cocopeatExpandedL} />
+              <GrowBagsCard
+                plan={plan}
+                startMode={startMode}
+                plantsByContainer={plantsByContainer}
+              />
+            </div>
+
+            <MathBreakdownDrawer plan={plan} />
+            <WetWeightCard plan={plan} />
+            <BuyingSpecsCard plan={plan} />
+            <PlanWarningsAndTips plan={plan} />
           </>
         )}
 
-        <section
-          className="no-print grid grid-cols-2 gap-3 items-stretch"
-          aria-label={t.result.shareGroupAriaLabel}
-        >
-          <button
-            type="button"
-            disabled={!plan}
-            onClick={handleDownloadPdf}
-            className="w-full min-h-[48px] px-3 py-2.5 rounded-lg bg-surface-elevated border-[1.5px] border-accent text-accent font-label text-label-md inline-flex items-center justify-center transition-colors duration-150 hover:bg-accent-95 active:scale-[0.985] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <span>{t.result.downloadPdf}</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={!plan}
-            onClick={handleSendWhatsApp}
-            className="w-full min-h-[48px] px-3 py-2.5 rounded-lg bg-primary text-on-primary font-label text-label-md inline-flex items-center justify-center transition-colors duration-150 hover:bg-primary-hover active:scale-[0.985] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          >
-            <span>{t.result.sendWhatsApp}</span>
-          </button>
-        </section>
+        <PlanShareActions
+          hasPlan={Boolean(plan)}
+          onDownloadPdf={handleDownloadPdf}
+          onSendWhatsApp={handleSendWhatsApp}
+        />
 
         {statusMessage && (
           <div
@@ -305,18 +320,19 @@ export function PlanResult({
             aria-live="polite"
             className="no-print w-full rounded-xl bg-clear-sky-tint border border-accent p-4 flex items-center gap-2.5"
           >
-            <span
-              className="material-symbols-outlined text-accent text-[20px] shrink-0"
+            <CheckCircle
+              size={20}
+              weight="fill"
+              color="#006CA8"
+              className="shrink-0"
               aria-hidden="true"
-            >
-              check_circle
-            </span>
+            />
             <span className="font-body text-body-md text-deep-sky">{statusMessage}</span>
           </div>
         )}
       </main>
 
-      <footer className="no-print sticky bottom-0 z-10 w-full bg-surface-elevated border-t border-border px-5 py-4 md:rounded-t-xl">
+      <footer className="no-print sticky bottom-0 z-10 w-full bg-surface-elevated border-t border-border px-4 sm:px-6 py-4 md:rounded-t-xl">
         <button
           type="button"
           disabled={!plan}

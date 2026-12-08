@@ -1,8 +1,10 @@
-export type AppPage = 'login' | 'setup' | 'picker' | 'result';
+export type AppPage = 'landing' | 'login' | 'setup' | 'picker' | 'result';
 
 export type StartMode = 'scratch' | 'existing';
 
 export type BudgetTier = 'starter' | 'balanced' | 'full';
+
+export type SunlightBand = 'full' | 'partial' | 'shade';
 
 export type SunType = 'full-sun' | 'partial-shade';
 
@@ -38,6 +40,7 @@ export interface PlanRequestPayload {
   mode: 'scratch' | 'existing_pots';
   plants: { plant_id: string; count: number }[];
   budget_tier: BudgetTier;
+  sunlight_hours_band?: SunlightBand;
 }
 
 export interface ContainerSummary {
@@ -82,6 +85,32 @@ export interface WarningTip {
   message: LocalizedText;
 }
 
+export interface BagVolumeDetail {
+  container_id: string;
+  label: LocalizedText;
+  count: number;
+  volume_per_bag_liters: number;
+  total_volume_liters: number;
+}
+
+export interface MathBreakdown {
+  total_volume_liters: number;
+  per_bag_volumes: BagVolumeDetail[];
+  explanation: LocalizedText;
+}
+
+export interface BuyingSpec {
+  id: string;
+  title: LocalizedText;
+  detail: LocalizedText;
+}
+
+export interface SunlightWarning {
+  id: string;
+  plant_ids: string[];
+  message: LocalizedText;
+}
+
 export interface PlanResponseData {
   mode: 'scratch' | 'existing_pots';
   budget_tier: BudgetTier;
@@ -91,16 +120,11 @@ export interface PlanResponseData {
   cost_breakdown: CostBreakdown;
   budget_comparison: BudgetTierComparison[];
   tips: WarningTip[];
-}
-
-export interface PlantCatalogItem {
-  id: PlantId;
-  sun: SunType;
-  bagSize: '12×12' | '12×6' | '15×9' | '15×15';
-  bagStyle: 'hdpe' | 'wide';
-  tags: PlantFilter[];
-  soilKgPerPot: number;
-  bagCostInr: number;
+  wet_weight_kg: number;
+  slab_safety_note: LocalizedText;
+  math_breakdown: MathBreakdown;
+  buying_specs: BuyingSpec[];
+  sunlight_warnings: SunlightWarning[];
 }
 
 export interface GardenState {

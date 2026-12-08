@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { ArrowLeft, MagnifyingGlass, WarningCircle, X } from '@phosphor-icons/react';
+import { m } from 'framer-motion';
+import { useEffect, useMemo, useState } from 'react';
 import { fetchPlants, PlantQueryFilters } from '../api/client';
-import { PartialShadeIcon, PlantIcon, SunIcon } from '../components/BrandMark';
+import { PlantCard } from '../components/PlantCard';
 import { useLang } from '../context/LangContext';
 import { ApiPlant, PlantFilter, PlantId } from '../types/garden';
 
@@ -11,6 +13,8 @@ interface PlantPickerProps {
   onBack: () => void;
   onCalculate: () => void;
 }
+
+const SKELETON_SLOTS = ['s1', 's2', 's3', 's4', 's5', 's6'] as const;
 
 function toQueryFilters(filter: PlantFilter): PlantQueryFilters | undefined {
   switch (filter) {
@@ -36,6 +40,8 @@ export function PlantPicker({
 }: PlantPickerProps) {
   const { t } = useLang();
   const [activeFilter, setActiveFilter] = useState<PlantFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [expandedTipId, setExpandedTipId] = useState<string | null>(null);
   const [plants, setPlants] = useState<ApiPlant[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -48,27 +54,31 @@ export function PlantPicker({
 
     fetchPlants(toQueryFilters(activeFilter))
       .then((data) => {
-        if (!cancelled) {
-          setPlants(data);
-        }
+        if (!cancelled) setPlants(data);
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(
-            err instanceof Error ? err.message : 'Unable to load plant catalog from server.'
-          );
+          setError(err instanceof Error ? err.message : t.picker.errorHint);
         }
       })
       .finally(() => {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
+        if (!cancelled) setIsLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [activeFilter, reloadKey]);
+  }, [activeFilter, reloadKey, t.picker.errorHint]);
+
+  const visiblePlants = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return plants;
+    return plants.filter(
+      (p) =>
+        p.name.en.toLowerCase().includes(q) ||
+        p.tags.some((tag) => tag.toLowerCase().includes(q))
+    );
+  }, [plants, searchQuery]);
 
   const filters: { id: PlantFilter; label: string }[] = [
     { id: 'all', label: t.picker.filterAll },
@@ -78,18 +88,21 @@ export function PlantPicker({
     { id: 'small-bags', label: t.picker.filterSmallBags },
   ];
 
-  const selectedCount = Object.values(selectedPlants).filter((qty) => qty > 0).length;
+  const selectedEntries = useMemo(
+    () => Object.entries(selectedPlants).filter(([, qty]) => qty > 0),
+    [selectedPlants]
+  );
+  const selectedCount = selectedEntries.length;
+  const totalPots = selectedEntries.reduce((sum, [, qty]) => sum + qty, 0);
 
-  const selectedLabel =
+  const selectedSummaryText =
     selectedCount === 0
       ? t.picker.selectedZero
-      : selectedCount === 1
-        ? t.picker.selectedSingle
-        : `${selectedCount} ${t.picker.selectedPlural}`;
+      : `${selectedCount} ${selectedCount === 1 ? t.picker.selectedSingle : t.picker.selectedPlural} · ${totalPots} ${totalPots === 1 ? t.picker.potLabel : t.picker.potsLabel}`;
 
   return (
     <div className="step-enter min-h-[100dvh] w-full bg-bg flex flex-col justify-between max-w-2xl mx-auto">
-      <header className="w-full bg-bg px-5 pt-5 pb-3 flex flex-col gap-2.5">
+      <header className="w-full bg-bg px-4 sm:px-6 pt-5 pb-3 flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <button
@@ -98,9 +111,7 @@ export function PlantPicker({
               aria-label={t.picker.backAriaLabel}
               className="w-11 h-11 -ml-2 rounded-full bg-transparent text-text-primary inline-flex items-center justify-center transition-colors hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-                arrow_back
-              </span>
+              <ArrowLeft size={22} weight="bold" aria-hidden="true" />
             </button>
             <h1 className="font-display text-headline-md text-text-primary">
               {t.picker.heading}
@@ -126,10 +137,36 @@ export function PlantPicker({
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col gap-5 px-5 py-3 w-full">
+      <main className="flex-1 flex flex-col gap-4 px-4 sm:px-6 py-3 w-full">
+        <div className="relative w-full">
+          <MagnifyingGlass
+            size={18}
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t.picker.searchPlaceholder}
+            aria-label={t.picker.searchAriaLabel}
+            className="w-full min-h-[46px] pl-10 pr-10 py-2 rounded-xl bg-surface-elevated border border-border font-body text-body-md text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent-90 focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label={t.picker.clearSearchAriaLabel}
+              className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full inline-flex items-center justify-center text-text-muted hover:bg-surface"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
         <nav
           aria-label={t.picker.filtersAriaLabel}
-          className="flex items-center gap-2 overflow-x-auto pb-1 -mx-5 px-5"
+          className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:-mx-6 sm:px-6"
         >
           {filters.map((filter) => {
             const isActive = activeFilter === filter.id;
@@ -139,13 +176,21 @@ export function PlantPicker({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setActiveFilter(filter.id)}
-                className={`shrink-0 whitespace-nowrap min-h-[44px] px-4 rounded-full font-label text-label-md inline-flex items-center justify-center transition-all duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                className={`relative shrink-0 whitespace-nowrap min-h-[42px] px-4 rounded-full font-label text-label-md inline-flex items-center justify-center transition-colors duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   isActive
-                    ? 'bg-primary text-on-primary'
+                    ? 'text-on-primary'
                     : 'bg-surface text-text-primary border border-border hover:border-primary'
                 }`}
               >
-                <span>{filter.label}</span>
+                {isActive && (
+                  <m.span
+                    layoutId="plantFilterActivePill"
+                    transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                    className="absolute inset-0 rounded-full bg-primary"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10">{filter.label}</span>
               </button>
             );
           })}
@@ -154,11 +199,19 @@ export function PlantPicker({
         {error && (
           <div
             role="alert"
-            className="w-full rounded-xl bg-warning-bg border border-secondary p-4 flex items-center justify-between gap-3"
+            className="w-full rounded-xl bg-crimson-bg border border-border p-4 flex items-center justify-between gap-3"
           >
-            <span className="font-body text-body-md text-warning-text">
-              {error} {t.picker.errorHint}
-            </span>
+            <div className="flex items-center gap-2.5">
+              <WarningCircle
+                size={20}
+                weight="fill"
+                className="text-crimson-icon shrink-0"
+                aria-hidden="true"
+              />
+              <span className="font-body text-body-md text-crimson-text">
+                {error} {t.picker.errorHint}
+              </span>
+            </div>
             <button
               type="button"
               onClick={() => setReloadKey((k) => k + 1)}
@@ -175,21 +228,21 @@ export function PlantPicker({
             aria-busy="true"
             aria-label={t.picker.loadingLabel}
           >
-            {Array.from({ length: 6 }).map((_, idx) => (
+            {SKELETON_SLOTS.map((slot) => (
               <div
-                key={idx}
-                className="warm-card rounded-xl p-4 h-44 flex flex-col justify-between animate-pulse"
+                key={slot}
+                className="warm-card rounded-xl p-4 h-48 flex flex-col justify-between animate-pulse"
               >
                 <div className="w-11 h-11 rounded-xl bg-surface-elevated border border-border" />
                 <div className="space-y-2">
                   <div className="h-4 w-3/4 rounded bg-border" />
-                  <div className="h-5 w-1/2 rounded-full bg-warning-bg" />
-                  <div className="h-3 w-2/3 rounded bg-border" />
+                  <div className="h-5 w-2/3 rounded-full bg-warning-bg" />
+                  <div className="h-3 w-1/2 rounded bg-border" />
                 </div>
               </div>
             ))}
           </div>
-        ) : plants.length === 0 ? (
+        ) : visiblePlants.length === 0 ? (
           <p className="font-body text-body-md text-text-muted py-8 text-center">
             {t.picker.emptyFilter}
           </p>
@@ -198,107 +251,42 @@ export function PlantPicker({
             className="grid grid-cols-2 md:grid-cols-3 gap-4 items-stretch pb-4"
             aria-label={t.picker.plantsAriaLabel}
           >
-            {plants.map((plant) => {
-              const qty = selectedPlants[plant.id] || 0;
-              const isSelected = qty > 0;
-              const plantName = plant.name.en;
-              const bagLabel = plant.recommended_container_id.replace('x', '×');
-
-              return (
-                <article
-                  key={plant.id}
-                  className={`relative rounded-xl p-4 flex flex-col justify-between gap-3 transition-all duration-150 ${
-                    isSelected
-                      ? 'warm-card-selected'
-                      : 'warm-card hover:border-primary'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => onTogglePlant(plant.id)}
-                    className="text-left flex flex-col gap-2.5 w-full rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  >
-                    {isSelected && (
-                      <span
-                        className="absolute top-3 right-3 w-6 h-6 rounded-full bg-accent text-on-accent flex items-center justify-center"
-                        aria-hidden="true"
-                      >
-                        <span className="material-symbols-outlined text-[16px]">check</span>
-                      </span>
-                    )}
-
-                    <div
-                      className="w-11 h-11 rounded-xl bg-surface-elevated border border-border flex items-center justify-center"
-                      aria-hidden="true"
-                    >
-                      <PlantIcon id={plant.id} />
-                    </div>
-
-                    <div className="flex flex-col gap-1.5">
-                      <h2 className="font-label text-label-lg text-text-primary pr-6">
-                        {plantName}
-                      </h2>
-                      <div>
-                        {plant.sun === 'full' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning-bg text-warning-text font-label text-body-md leading-none">
-                            <SunIcon />
-                            <span>{t.picker.sunFull}</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-info-bg text-info-text font-label text-body-md leading-none">
-                            <PartialShadeIcon />
-                            <span>{t.picker.sunPartial}</span>
-                          </span>
-                        )}
-                      </div>
-                      <p className="font-body text-body-md text-text-muted">
-                        {t.picker.minBagPrefix} {bagLabel} {t.picker.bagUnit} ·{' '}
-                        {plant.sunlight_hours}
-                      </p>
-                    </div>
-                  </button>
-
-                  {isSelected && (
-                    <div className="w-full h-11 rounded-full bg-surface-elevated border border-border flex items-center justify-between px-1">
-                      <button
-                        type="button"
-                        onClick={() => onChangeQuantity(plant.id, -1)}
-                        aria-label={`${t.picker.decreaseQtyPrefix} ${plantName} ${t.picker.qtySuffix}`}
-                        className="w-10 h-10 rounded-full text-text-primary inline-flex items-center justify-center hover:bg-surface active:scale-95 font-label text-label-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                      >
-                        −
-                      </button>
-                      <span className="font-mono text-mono-md text-text-primary tabular-nums">
-                        {qty}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onChangeQuantity(plant.id, 1)}
-                        aria-label={`${t.picker.increaseQtyPrefix} ${plantName} ${t.picker.qtySuffix}`}
-                        className="w-10 h-10 rounded-full text-text-primary inline-flex items-center justify-center hover:bg-surface active:scale-95 font-label text-label-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                      >
-                        +
-                      </button>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
+            {visiblePlants.map((plant) => (
+              <PlantCard
+                key={plant.id}
+                plant={plant}
+                qty={selectedPlants[plant.id] || 0}
+                isTipOpen={expandedTipId === plant.id}
+                onTogglePlant={onTogglePlant}
+                onChangeQuantity={onChangeQuantity}
+                onToggleTip={(id) =>
+                  setExpandedTipId((prev) => (prev === id ? null : id))
+                }
+              />
+            ))}
           </section>
         )}
       </main>
 
-      <footer className="sticky bottom-0 z-10 w-full bg-surface-elevated border-t border-border px-5 py-4 flex items-center justify-between gap-4 md:rounded-t-xl">
-        <span className="font-label text-label-md text-text-primary tabular-nums shrink-0">
-          {selectedLabel}
-        </span>
+      <footer className="sticky bottom-0 z-10 w-full bg-surface-elevated border-t border-border px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 md:rounded-t-xl">
+        <div className="flex flex-col min-w-0">
+          <span className="font-label text-label-md text-text-primary tabular-nums">
+            {selectedSummaryText}
+          </span>
+          {selectedEntries.length > 0 && (
+            <span className="font-body text-[13px] text-text-muted truncate tabular-nums">
+              {selectedEntries
+                .map(([id, qty]) => `${id.replace(/_/g, ' ')} × ${qty}`)
+                .join(', ')}
+            </span>
+          )}
+        </div>
 
         <button
           type="button"
           disabled={selectedCount === 0}
           onClick={onCalculate}
-          className="min-h-[50px] px-5 py-2.5 rounded-lg bg-accent text-on-accent font-label text-label-lg inline-flex items-center justify-center gap-1 transition-colors duration-150 hover:bg-accent-hover active:scale-[0.985] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent whitespace-nowrap"
+          className="shrink-0 min-h-[48px] px-5 py-2.5 rounded-lg bg-accent text-on-accent font-label text-label-lg inline-flex items-center justify-center gap-1 transition-colors duration-150 hover:bg-accent-hover active:scale-[0.985] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent whitespace-nowrap"
         >
           <span>{t.picker.calculateButton}</span>
         </button>

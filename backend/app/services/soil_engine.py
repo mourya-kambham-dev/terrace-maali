@@ -4,15 +4,19 @@ from pathlib import Path
 from typing import Any, Literal
 
 from app.models.schemas import (
+    BagVolumeDetail,
     BudgetTierComparison,
+    BuyingSpec,
     Container,
     ContainerSummary,
     CostBreakdown,
     LocalizedText,
+    MathBreakdown,
     PlanRequest,
     PlanResponse,
     Plant,
     SoilMixBreakdown,
+    SunlightWarning,
     WarningTip,
 )
 
@@ -91,6 +95,85 @@ def calculate_soil_mix(total_volume_liters: float) -> SoilMixBreakdown:
     )
 
 
+def _build_buying_specs(mode: Literal["scratch", "existing_pots"]) -> list[BuyingSpec]:
+    """Return concrete nursery and online buying specs to prevent beginner traps."""
+    specs: list[BuyingSpec] = []
+    if mode == "scratch":
+        specs.append(
+            BuyingSpec(
+                id="hdpe_gsm",
+                title=LocalizedText(en="220–260 GSM UV-Stabilized HDPE Bags"),
+                detail=LocalizedText(
+                    en="Skip thin 120 GSM bags that crack in one summer; insist on stitched handles and side drainage holes."
+                ),
+            )
+        )
+    specs.extend(
+        [
+            BuyingSpec(
+                id="washed_cocopeat",
+                title=LocalizedText(en="Washed Low-EC Cocopeat Blocks"),
+                detail=LocalizedText(
+                    en="Buy low-EC washed blocks (5 kg expands to ~60 L) and rinse once before mixing to avoid salt burn."
+                ),
+            ),
+            BuyingSpec(
+                id="vermicompost_neem",
+                title=LocalizedText(en="Sieved Vermicompost + Cold-Pressed Neem Cake"),
+                detail=LocalizedText(
+                    en="Look for dark, earthy-smelling compost with zero plastic bits; neem cake prevents root grubs naturally."
+                ),
+            ),
+            BuyingSpec(
+                id="skip_chemical_upsells",
+                title=LocalizedText(en="Skip Chemical DAP / Urea Upsells"),
+                detail=LocalizedText(
+                    en="Beginners often get sold synthetic granules that burn container roots; your 30% vermicompost covers early feeding."
+                ),
+            ),
+        ]
+    )
+    return specs
+
+
+def _build_sunlight_warnings(
+    sunlight_band: Literal["full", "partial", "shade"],
+    selected_plants: list[Plant],
+) -> list[SunlightWarning]:
+    """Generate smart pushback when full-sun crops are picked for partial/shade terraces."""
+    if sunlight_band == "full":
+        return []
+
+    full_sun_plants = [p for p in selected_plants if p.sun == "full"]
+    warnings: list[SunlightWarning] = []
+    if full_sun_plants:
+        names = ", ".join(p.name.en for p in full_sun_plants)
+        warnings.append(
+            SunlightWarning(
+                id="full_sun_mismatch",
+                plant_ids=[p.id for p in full_sun_plants],
+                message=LocalizedText(
+                    en=(
+                        f"{names} need 6+ hours of direct sun to fruit well. On a "
+                        f"{'3–5 hr partial-sun' if sunlight_band == 'partial' else '<3 hr shaded'} "
+                        "terrace, expect leggy stems and fewer harvests—swap to Spinach, Coriander, Mint, or Fenugreek for reliable yields."
+                    )
+                ),
+            )
+        )
+    elif sunlight_band == "shade":
+        warnings.append(
+            SunlightWarning(
+                id="deep_shade_note",
+                plant_ids=[p.id for p in selected_plants],
+                message=LocalizedText(
+                    en="With under 3 hours of direct sun, focus on Mint, Coriander, and quick microgreens placed along the brightest parapet edge."
+                ),
+            )
+        )
+    return warnings
+
+
 def _select_contextual_tips(
     warnings: list[WarningTip],
     mode: Literal["scratch", "existing_pots"],
@@ -117,6 +200,7 @@ def calculate_plan(
     warning_list = warnings if warnings is not None else get_all_warnings()
 
     container_counts: dict[str, int] = {}
+    selected_plant_objs: list[Plant] = []
     total_pots = 0
 
     for selection in request.plants:
@@ -126,10 +210,12 @@ def calculate_plan(
         cid = plant.recommended_container_id
         if cid not in container_map:
             raise ValueError(f"Unknown container_id '{cid}' for plant '{plant.id}'")
+        selected_plant_objs.append(plant)
         container_counts[cid] = container_counts.get(cid, 0) + selection.count
         total_pots += selection.count
 
     container_summaries: list[ContainerSummary] = []
+    per_bag_volumes: list[BagVolumeDetail] = []
     total_volume_liters = 0.0
     containers_cost = 0
     has_large_bag_15_plus = False
@@ -153,6 +239,15 @@ def calculate_plan(
                 count=count,
                 unit_price_inr=unit_price,
                 total_price_inr=line_price,
+                total_volume_liters=vol,
+            )
+        )
+        per_bag_volumes.append(
+            BagVolumeDetail(
+                container_id=container.id,
+                label=container.label,
+                count=count,
+                volume_per_bag_liters=container.volume_liters,
                 total_volume_liters=vol,
             )
         )
@@ -197,6 +292,43 @@ def calculate_plan(
 
     tips = _select_contextual_tips(warning_list, request.mode, has_large_bag_15_plus)
 
+    dry_mix_kg = (
+        soil_mix.garden_soil_kg
+        + soil_mix.cocopeat_kg
+        + soil_mix.vermicompost_kg
+        + (soil_mix.neem_cake_g / 1000.0)
+    )
+    water_retention_kg = total_volume_liters * 0.32
+    container_dead_weight_kg = total_pots * 0.25
+    wet_weight_kg = round(dry_mix_kg + water_retention_kg + container_dead_weight_kg, 1)
+
+    slab_safety_note = LocalizedText(
+        en=(
+            f"Estimated saturated load is ~{wet_weight_kg} kg across {total_pots} "
+            f"{'pot' if total_pots == 1 else 'pots'}. Place bags on brick or drain-cell "
+            "risers along parapet walls or structural beams so water drains cleanly without slab dampness."
+        )
+    )
+
+    math_breakdown = MathBreakdown(
+        total_volume_liters=soil_mix.total_volume_liters,
+        per_bag_volumes=per_bag_volumes,
+        explanation=LocalizedText(
+            en=(
+                f"{soil_mix.total_volume_liters} L total pot volume is split 40% garden soil "
+                f"({soil_mix.garden_soil_kg} kg at 1.25 kg/L), 30% cocopeat ({soil_mix.cocopeat_kg} kg "
+                f"dry at 5 kg per 60 L expanded), and 30% vermicompost ({soil_mix.vermicompost_kg} kg "
+                f"at 0.65 kg/L) + {soil_mix.neem_cake_g} g neem cake. This cuts saturated roof load "
+                "by ~40% compared to 100% red garden soil."
+            )
+        ),
+    )
+
+    buying_specs = _build_buying_specs(request.mode)
+    sunlight_warnings = _build_sunlight_warnings(
+        request.sunlight_hours_band, selected_plant_objs
+    )
+
     return PlanResponse(
         mode=request.mode,
         budget_tier=selected_tier,
@@ -206,5 +338,10 @@ def calculate_plan(
         cost_breakdown=cost_breakdown,
         budget_comparison=budget_comparison,
         tips=tips,
+        wet_weight_kg=wet_weight_kg,
+        slab_safety_note=slab_safety_note,
+        math_breakdown=math_breakdown,
+        buying_specs=buying_specs,
+        sunlight_warnings=sunlight_warnings,
     )
 

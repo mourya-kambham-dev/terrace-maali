@@ -1,40 +1,52 @@
-import { BrandLogoMark } from '../components/BrandMark';
+import { Bag, Check, Plant, Sparkle, Sun } from '@phosphor-icons/react';
+import { m } from 'framer-motion';
 import { useLang } from '../context/LangContext';
-import { BudgetTier, StartMode } from '../types/garden';
+import { BudgetTier, StartMode, SunlightBand } from '../types/garden';
 
 interface SetupPageProps {
   startMode: StartMode;
   budgetTier: BudgetTier;
+  sunlightBand: SunlightBand;
   onChangeStartMode: (mode: StartMode) => void;
   onChangeBudgetTier: (tier: BudgetTier) => void;
+  onChangeSunlightBand: (band: SunlightBand) => void;
   onNext: () => void;
 }
 
 export function SetupPage({
   startMode,
   budgetTier,
+  sunlightBand,
   onChangeStartMode,
   onChangeBudgetTier,
+  onChangeSunlightBand,
   onNext,
 }: SetupPageProps) {
   const { t } = useLang();
 
-  const budgetOptions: { id: BudgetTier; label: string }[] = [
-    { id: 'starter', label: t.setup.budgetStarter },
-    { id: 'balanced', label: t.setup.budgetBalanced },
-    { id: 'full', label: t.setup.budgetFull },
+  const sunlightOptions: { id: SunlightBand; label: string }[] = [
+    { id: 'full', label: t.setup.sunFull },
+    { id: 'partial', label: t.setup.sunPartial },
+    { id: 'shade', label: t.setup.sunShade },
   ];
 
+  const budgetOptions: { id: BudgetTier; label: string; helper: string }[] = [
+    { id: 'starter', label: t.setup.budgetStarter, helper: t.setup.budgetHelperStarter },
+    { id: 'balanced', label: t.setup.budgetBalanced, helper: t.setup.budgetHelperBalanced },
+    { id: 'full', label: t.setup.budgetFull, helper: t.setup.budgetHelperFull },
+  ];
+
+  const activeHelper =
+    budgetOptions.find((option) => option.id === budgetTier)?.helper ??
+    t.setup.budgetHelperStarter;
+
   return (
-    <div className="step-enter min-h-[100dvh] w-full bg-bg flex flex-col justify-between max-w-lg mx-auto">
-      <header className="w-full bg-bg px-5 pt-5 pb-3 flex flex-col gap-2.5">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <BrandLogoMark size="sm" />
-            <span className="font-headline text-title-lg text-text-primary tracking-tight">
-              {t.appName}
-            </span>
-          </div>
+    <div className="step-enter min-h-[100dvh] w-full bg-bg flex flex-col justify-between max-w-2xl mx-auto">
+      <header className="w-full bg-bg px-4 sm:px-6 pt-5 pb-3 flex flex-col gap-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-headline text-title-lg text-text-primary">
+            {t.appName}
+          </span>
           <span className="font-label text-label-md text-text-muted tabular-nums">
             {t.setup.stepLabel}
           </span>
@@ -55,7 +67,7 @@ export function SetupPage({
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col gap-6 px-5 py-4 w-full">
+      <main className="flex-1 flex flex-col gap-6 px-4 sm:px-6 py-4 w-full">
         <section className="flex flex-col gap-1.5">
           <h1 className="font-display text-headline-lg md:text-display-lg-mobile text-text-primary text-balance">
             {t.setup.heading}
@@ -75,46 +87,44 @@ export function SetupPage({
             role="radio"
             aria-checked={startMode === 'scratch'}
             onClick={() => onChangeStartMode('scratch')}
-            className={`relative w-full text-left rounded-xl p-5 flex items-start gap-4 transition-all duration-150 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-              startMode === 'scratch'
-                ? 'warm-card-selected'
-                : 'warm-card hover:border-primary'
-            }`}
+            className="relative w-full text-left rounded-xl p-5 flex items-start gap-4 warm-card transition-colors duration-150 hover:border-primary active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
+            {startMode === 'scratch' && (
+              <m.span
+                layoutId="setupModeActiveRing"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="pointer-events-none absolute inset-0 rounded-xl border-2 border-primary"
+                aria-hidden="true"
+              />
+            )}
+
             {startMode === 'scratch' && (
               <span
                 className="absolute top-4 right-4 w-6 h-6 rounded-full bg-accent text-on-accent flex items-center justify-center"
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-[16px]">check</span>
+                <Check size={14} weight="bold" />
               </span>
             )}
 
             <div
-              className="w-12 h-12 rounded-xl bg-surface-elevated border border-border flex items-center justify-center shrink-0"
+              className="w-12 h-12 rounded-xl bg-surface-elevated border border-border flex items-center justify-center shrink-0 text-primary"
               aria-hidden="true"
             >
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path
-                  d="M5 7H19L17.4 18.2C17.2 19.2 16.3 20 15.3 20H8.7C7.7 20 6.8 19.2 6.6 18.2L5 7Z"
-                  fill="#C8432B"
-                  fillOpacity="0.16"
-                  stroke="#C8432B"
-                  strokeWidth="1.75"
-                  strokeLinejoin="round"
-                />
-                <rect x="4" y="4" width="16" height="3.5" rx="1.5" fill="#C8432B" />
-                <path d="M9 12.5H15" stroke="#C8432B" strokeWidth="1.75" strokeLinecap="round" />
-              </svg>
+              <Bag size={26} weight="duotone" color="#C8432B" />
             </div>
 
-            <div className="flex flex-col gap-1 pr-8">
-              <h2 className="font-title text-title-lg text-text-primary">
+            <div className="flex flex-col gap-1.5 pr-7">
+              <span className="font-title text-title-lg text-text-primary">
                 {t.setup.scratchTitle}
-              </h2>
-              <p className="font-body text-body-md text-text-muted text-pretty">
+              </span>
+              <span className="font-body text-body-md text-text-muted text-pretty">
                 {t.setup.scratchDesc}
-              </p>
+              </span>
+              <span className="inline-flex self-start items-center gap-1 px-2.5 py-0.5 rounded-full bg-warning-bg text-warning-text font-label text-[13px]">
+                <Sparkle size={13} weight="fill" color="#E5A000" aria-hidden="true" />
+                <span>{t.setup.scratchTag}</span>
+              </span>
             </div>
           </button>
 
@@ -123,18 +133,23 @@ export function SetupPage({
             role="radio"
             aria-checked={startMode === 'existing'}
             onClick={() => onChangeStartMode('existing')}
-            className={`relative w-full text-left rounded-xl p-5 flex items-start gap-4 transition-all duration-150 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-              startMode === 'existing'
-                ? 'warm-card-selected'
-                : 'warm-card hover:border-primary'
-            }`}
+            className="relative w-full text-left rounded-xl p-5 flex items-start gap-4 warm-card transition-colors duration-150 hover:border-primary active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
+            {startMode === 'existing' && (
+              <m.span
+                layoutId="setupModeActiveRing"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="pointer-events-none absolute inset-0 rounded-xl border-2 border-primary"
+                aria-hidden="true"
+              />
+            )}
+
             {startMode === 'existing' && (
               <span
                 className="absolute top-4 right-4 w-6 h-6 rounded-full bg-accent text-on-accent flex items-center justify-center"
                 aria-hidden="true"
               >
-                <span className="material-symbols-outlined text-[16px]">check</span>
+                <Check size={14} weight="bold" />
               </span>
             )}
 
@@ -142,46 +157,42 @@ export function SetupPage({
               className="w-12 h-12 rounded-xl bg-surface-elevated border border-border flex items-center justify-center shrink-0"
               aria-hidden="true"
             >
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path
-                  d="M6.5 8.5H17.5L16.2 18.2C16.1 19.2 15.2 20 14.2 20H9.8C8.8 20 7.9 19.2 7.8 18.2L6.5 8.5Z"
-                  fill="#C8432B"
-                  fillOpacity="0.12"
-                  stroke="#C8432B"
-                  strokeWidth="1.75"
-                  strokeLinejoin="round"
-                />
-                <rect x="5" y="5" width="14" height="3.5" rx="1.5" stroke="#C8432B" strokeWidth="1.75" fill="#FFF2E8" />
-                <path d="M9.5 14C10.5 13 13.5 13 14.5 14" stroke="#C8432B" strokeWidth="1.75" strokeLinecap="round" />
-              </svg>
+              <Plant size={26} weight="duotone" color="#E5A000" />
             </div>
 
-            <div className="flex flex-col gap-1 pr-8">
-              <h2 className="font-title text-title-lg text-text-primary">
+            <div className="flex flex-col gap-1.5 pr-7">
+              <span className="font-title text-title-lg text-text-primary">
                 {t.setup.existingTitle}
-              </h2>
-              <p className="font-body text-body-md text-text-muted text-pretty">
+              </span>
+              <span className="font-body text-body-md text-text-muted text-pretty">
                 {t.setup.existingDesc}
-              </p>
+              </span>
+              <span className="inline-flex self-start items-center gap-1 px-2.5 py-0.5 rounded-full bg-info-bg text-info-text font-label text-[13px]">
+                <span>{t.setup.existingTag}</span>
+              </span>
             </div>
           </button>
         </div>
 
-        <article className="warm-card w-full rounded-xl p-5 flex flex-col gap-3">
+        <article className="warm-card rounded-xl p-5 flex flex-col gap-3">
           <span className="font-label text-label-md text-text-primary">
             {t.setup.budgetLabel}
           </span>
-
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t.setup.budgetGroupLabel}>
+          <div
+            className="flex flex-wrap gap-2"
+            role="radiogroup"
+            aria-label={t.setup.budgetGroupLabel}
+          >
             {budgetOptions.map((option) => {
               const isSelected = budgetTier === option.id;
               return (
                 <button
                   key={option.id}
                   type="button"
-                  aria-pressed={isSelected}
+                  role="radio"
+                  aria-checked={isSelected}
                   onClick={() => onChangeBudgetTier(option.id)}
-                  className={`min-h-[44px] px-4 py-1.5 rounded-full font-label text-label-md inline-flex items-center justify-center transition-all duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  className={`min-h-[44px] px-4 py-2 rounded-full font-label text-label-md tabular-nums inline-flex items-center justify-center transition-colors duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     isSelected
                       ? 'bg-primary text-on-primary'
                       : 'bg-surface-elevated text-text-primary border border-border hover:border-primary'
@@ -192,10 +203,45 @@ export function SetupPage({
               );
             })}
           </div>
+          <p className="font-body text-body-md text-text-muted">{activeHelper}</p>
+        </article>
+
+        <article className="warm-card rounded-xl p-5 flex flex-col gap-3">
+          <div className="flex items-center gap-2">
+            <Sun size={18} weight="duotone" color="#E5A000" aria-hidden="true" />
+            <span className="font-label text-label-md text-text-primary">
+              {t.setup.sunlightLabel}
+            </span>
+          </div>
+          <div
+            className="flex flex-wrap gap-2"
+            role="radiogroup"
+            aria-label={t.setup.sunlightGroupLabel}
+          >
+            {sunlightOptions.map((option) => {
+              const isSelected = sunlightBand === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() => onChangeSunlightBand(option.id)}
+                  className={`min-h-[44px] px-4 py-2 rounded-full font-label text-label-md inline-flex items-center justify-center transition-colors duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                    isSelected
+                      ? 'bg-primary text-on-primary'
+                      : 'bg-surface text-text-primary border border-border hover:border-primary'
+                  }`}
+                >
+                  <span>{option.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </article>
       </main>
 
-      <footer className="sticky bottom-0 z-10 w-full bg-surface-elevated border-t border-border px-5 py-4 md:rounded-t-xl">
+      <footer className="sticky bottom-0 z-10 w-full bg-surface-elevated border-t border-border px-4 sm:px-6 py-4 md:rounded-t-xl">
         <button
           type="button"
           onClick={onNext}

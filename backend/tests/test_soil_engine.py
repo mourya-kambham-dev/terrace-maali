@@ -153,3 +153,53 @@ def test_calculator_router_and_routes_registered() -> None:
             )
         )
     assert exc_info.value.status_code == 404
+
+
+def test_trust_fields_wet_weight_math_and_buying_specs() -> None:
+    plan = calculate_plan(
+        PlanRequest(
+            mode="scratch",
+            plants=[
+                PlantSelection(plant_id="tomato", count=2),
+                PlantSelection(plant_id="coriander", count=1),
+            ],
+        )
+    )
+    assert plan.wet_weight_kg > 0
+    assert "risers" in plan.slab_safety_note.en.lower()
+    assert plan.math_breakdown.total_volume_liters == plan.soil_mix.total_volume_liters
+    assert len(plan.math_breakdown.per_bag_volumes) == 2
+    assert "40%" in plan.math_breakdown.explanation.en
+
+    spec_ids = {s.id for s in plan.buying_specs}
+    assert "hdpe_gsm" in spec_ids
+    assert "washed_cocopeat" in spec_ids
+    assert "skip_chemical_upsells" in spec_ids
+    assert plan.sunlight_warnings == []
+
+
+def test_sunlight_warnings_pushback_for_partial_and_shade() -> None:
+    partial_with_full_sun = calculate_plan(
+        PlanRequest(
+            mode="scratch",
+            sunlight_hours_band="partial",
+            plants=[
+                PlantSelection(plant_id="tomato", count=1),
+                PlantSelection(plant_id="spinach", count=1),
+            ],
+        )
+    )
+    assert len(partial_with_full_sun.sunlight_warnings) == 1
+    assert partial_with_full_sun.sunlight_warnings[0].plant_ids == ["tomato"]
+    assert "spinach" in partial_with_full_sun.sunlight_warnings[0].message.en.lower()
+
+    shade_with_leafy = calculate_plan(
+        PlanRequest(
+            mode="existing_pots",
+            sunlight_hours_band="shade",
+            plants=[PlantSelection(plant_id="mint", count=2)],
+        )
+    )
+    assert len(shade_with_leafy.sunlight_warnings) == 1
+    assert shade_with_leafy.sunlight_warnings[0].id == "deep_shade_note"
+

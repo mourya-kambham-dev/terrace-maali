@@ -1,23 +1,31 @@
 import { GoogleOAuthProvider } from '@react-oauth/google';
+import { domAnimation, LazyMotion } from 'framer-motion';
 import { useState } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import { LangProvider } from './context/LangContext';
-import { DEFAULT_SELECTED_PLANTS } from './data/plants';
+import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { PlanResult } from './pages/PlanResult';
 import { PlantPicker } from './pages/PlantPicker';
 import { SetupPage } from './pages/SetupPage';
-import { AppPage, BudgetTier, PlantId, StartMode } from './types/garden';
+import { AppPage, BudgetTier, PlantId, StartMode, SunlightBand } from './types/garden';
+
+const INITIAL_SELECTED_PLANTS: Record<PlantId, number> = {
+  tomato: 1,
+  coriander: 1,
+  chilli: 1,
+};
 
 const GOOGLE_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_CLIENT_ID || 'placeholder-client-id.apps.googleusercontent.com';
 
 function AppContent() {
-  const [page, setPage] = useState<AppPage>('login');
+  const [page, setPage] = useState<AppPage>('landing');
   const [startMode, setStartMode] = useState<StartMode>('scratch');
   const [budgetTier, setBudgetTier] = useState<BudgetTier>('starter');
+  const [sunlightBand, setSunlightBand] = useState<SunlightBand>('full');
   const [selectedPlants, setSelectedPlants] = useState<Record<PlantId, number>>(
-    DEFAULT_SELECTED_PLANTS
+    INITIAL_SELECTED_PLANTS
   );
   const [returnToResult, setReturnToResult] = useState(false);
   const [autoSaveOnResult, setAutoSaveOnResult] = useState(false);
@@ -41,6 +49,15 @@ function AppContent() {
 
   return (
     <div className="min-h-[100dvh] w-full bg-bg">
+      {page === 'landing' && (
+        <LandingPage
+          onStartPlan={() => setPage('setup')}
+          onOpenSignIn={() => {
+            setReturnToResult(false);
+            setPage('login');
+          }}
+        />
+      )}
       {page === 'login' && (
         <LoginPage
           promptSavePlan={returnToResult}
@@ -67,8 +84,10 @@ function AppContent() {
         <SetupPage
           startMode={startMode}
           budgetTier={budgetTier}
+          sunlightBand={sunlightBand}
           onChangeStartMode={setStartMode}
           onChangeBudgetTier={setBudgetTier}
+          onChangeSunlightBand={setSunlightBand}
           onNext={() => setPage('picker')}
         />
       )}
@@ -85,6 +104,7 @@ function AppContent() {
         <PlanResult
           startMode={startMode}
           budgetTier={budgetTier}
+          sunlightBand={sunlightBand}
           selectedPlants={selectedPlants}
           onBack={() => setPage('picker')}
           onEdit={() => setPage('setup')}
@@ -103,11 +123,13 @@ function AppContent() {
 export default function App() {
   return (
     <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-      <AuthProvider>
-        <LangProvider>
-          <AppContent />
-        </LangProvider>
-      </AuthProvider>
+      <LazyMotion features={domAnimation}>
+        <AuthProvider>
+          <LangProvider>
+            <AppContent />
+          </LangProvider>
+        </AuthProvider>
+      </LazyMotion>
     </GoogleOAuthProvider>
   );
 }

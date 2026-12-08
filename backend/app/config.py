@@ -17,7 +17,7 @@ class Settings:
     app_name: str = os.getenv("APP_NAME", "terraceMaali")
     app_env: str = os.getenv("APP_ENV", "development")
     allowed_origins: list[str] = _parse_origins(
-        os.getenv("ALLOWED_ORIGINS", os.getenv("FRONTEND_ORIGIN", "http://localhost:5173"))
+        os.getenv("ALLOWED_ORIGINS", "http://localhost:5173")
     )
     jwt_secret: str = os.getenv("JWT_SECRET", "terracemaali-local-dev-jwt-secret")
     jwt_algorithm: str = "HS256"
