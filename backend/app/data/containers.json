@@ -1,0 +1,53 @@
+[
+  {
+    "id": "9x9",
+    "label": {
+      "en": "9x9 inch HDPE Grow Bag"
+    },
+    "size_inches": 9,
+    "height_inches": 9,
+    "volume_liters": 9.5,
+    "price_inr": 90
+  },
+  {
+    "id": "12x12",
+    "label": {
+      "en": "12x12 inch HDPE Grow Bag"
+    },
+    "size_inches": 12,
+    "height_inches": 12,
+    "volume_liters": 22.0,
+    "price_inr": 140
+  },
+  {
+    "id": "15x12",
+    "label": {
+      "en": "15x12 inch Wide HDPE Grow Bag"
+    },
+    "size_inches": 15,
+    "height_inches": 12,
+    "volume_liters": 35.0,
+    "price_inr": 170
+  },
+  {
+    "id": "15x15",
+    "label": {
+      "en": "15x15 inch Deep HDPE Grow Bag"
+    },
+    "size_inches": 15,
+    "height_inches": 15,
+    "volume_liters": 43.0,
+    "price_inr": 190
+  },
+  {
+    "id": "18x18",
+    "label": {
+      "en": "18x18 inch Jumbo HDPE Grow Bag"
+    },
+    "size_inches": 18,
+    "height_inches": 18,
+    "volume_liters": 75.0,
+    "price_inr": 260
+  }
+]
+

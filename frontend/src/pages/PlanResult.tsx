@@ -1,101 +1,191 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { calculatePlan } from '../api/client';
+import {
+  CostBreakdownCard,
+  GrowBagsCard,
+  PlanBudgetCard,
+  SoilMixCard,
+} from '../components/PlanResultCards';
+import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
-import { PLANT_CATALOG } from '../data/plants';
-import { PlantId, StartMode } from '../types/garden';
+import { BudgetTier, PlanResponseData, PlantId, StartMode } from '../types/garden';
+
+const SAVED_PLANS_KEY = 'terraceMaali_saved_plans_v1';
 
 interface PlanResultProps {
   startMode: StartMode;
+  budgetTier: BudgetTier;
   selectedPlants: Record<PlantId, number>;
   onBack: () => void;
   onEdit: () => void;
+  onRequireAuth: () => void;
+  autoSaveOnMount?: boolean;
+  onAutoSaveHandled?: () => void;
+}
+
+function buildWhatsAppMessage(
+  plan: PlanResponseData,
+  selectedEntries: { plant_id: string; count: number }[],
+  cocopeatExpandedL: number
+): string {
+  const plantsLine = selectedEntries
+    .map((item) => `${item.plant_id.replace(/_/g, ' ')} × ${item.count}`)
+    .join(', ');
+
+  const bagsLine =
+    plan.mode === 'existing_pots'
+      ? 'Using existing pots'
+      : plan.containers.map((c) => `${c.count} × ${c.label.en}`).join(', ');
+
+  return [
+    '🌱 *terraceMaali Terrace Garden Plan*',
+    `Plants (${plan.total_pots} pots): ${plantsLine}`,
+    '',
+    `🪴 *40-30-30 Soil Mix (${plan.soil_mix.total_volume_liters} L):*`,
+    `• Garden Soil: ${plan.soil_mix.garden_soil_kg} kg`,
+    `• Dry Cocopeat: ${plan.soil_mix.cocopeat_kg} kg (expands to ~${cocopeatExpandedL} L)`,
+    `• Vermicompost: ${plan.soil_mix.vermicompost_kg} kg`,
+    `• Neem Cake: ${plan.soil_mix.neem_cake_g} g`,
+    '',
+    `🛍️ *Grow Bags:* ${bagsLine}`,
+    `💰 *Estimated Budget (${plan.budget_tier}):* ₹${plan.cost_breakdown.total_inr.toLocaleString('en-IN')}`,
+  ].join('\n');
 }
 
 export function PlanResult({
   startMode,
+  budgetTier,
   selectedPlants,
   onBack,
   onEdit,
+  onRequireAuth,
+  autoSaveOnMount = false,
+  onAutoSaveHandled,
 }: PlanResultProps) {
   const { t } = useLang();
+  const { isAuthenticated, user } = useAuth();
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [plan, setPlan] = useState<PlanResponseData | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState<number>(0);
 
-  const summary = useMemo(() => {
-    const activeItems = PLANT_CATALOG.filter((p) => (selectedPlants[p.id] || 0) > 0).map(
-      (p) => ({
-        ...p,
-        qty: selectedPlants[p.id] || 0,
-      })
-    );
+  const selectedEntries = useMemo(
+    () =>
+      Object.entries(selectedPlants)
+        .filter(([, count]) => count > 0)
+        .map(([plant_id, count]) => ({ plant_id, count })),
+    [selectedPlants]
+  );
 
-    const plantVarietyCount = activeItems.length;
-    const totalPots = activeItems.reduce((acc, item) => acc + item.qty, 0);
-    const totalSoilKg = activeItems.reduce(
-      (acc, item) => acc + item.soilKgPerPot * item.qty,
-      0
-    );
-
-    const gardenSoilKg = Math.max(1, Math.round(totalSoilKg * 0.5));
-    const dryCocopeatKg = Math.max(1, Math.round(totalSoilKg * 0.14));
-    const cocopeatExpandedL = dryCocopeatKg * 12;
-    const vermicompostKg = Math.max(1, Math.round(totalSoilKg * 0.34));
-    const neemCakeGrams = Math.max(250, totalPots * 150);
-
-    const bagsCost =
-      startMode === 'scratch'
-        ? activeItems.reduce((acc, item) => acc + item.bagCostInr * item.qty, 0)
-        : 0;
-    const soilAndSeedsCost = Math.round(totalSoilKg * 28) + totalPots * 40;
-    const estimatedBudget = bagsCost + soilAndSeedsCost;
-    const estimatedSavings = Math.max(150, Math.round(estimatedBudget * 0.24));
-
-    const bagGroups = new Map<
-      string,
-      { count: number; bagSize: string; bagStyle: 'hdpe' | 'wide'; names: string[] }
-    >();
-    for (const item of activeItems) {
-      const key = `${item.bagSize}-${item.bagStyle}`;
-      const existing = bagGroups.get(key);
-      const plantName = t.picker.plants[item.id];
-      if (existing) {
-        existing.count += item.qty;
-        existing.names.push(plantName);
-      } else {
-        bagGroups.set(key, {
-          count: item.qty,
-          bagSize: item.bagSize,
-          bagStyle: item.bagStyle,
-          names: [plantName],
-        });
-      }
+  useEffect(() => {
+    if (selectedEntries.length === 0) {
+      setPlan(null);
+      setIsLoading(false);
+      return;
     }
 
-    return {
-      plantVarietyCount,
-      totalPots,
-      gardenSoilKg,
-      dryCocopeatKg,
-      cocopeatExpandedL,
-      vermicompostKg,
-      neemCakeGrams,
-      estimatedBudget,
-      estimatedSavings,
-      bagGroups: Array.from(bagGroups.values()),
+    let cancelled = false;
+    setIsLoading(true);
+    setError(null);
+
+    calculatePlan({
+      mode: startMode === 'existing' ? 'existing_pots' : 'scratch',
+      budget_tier: budgetTier,
+      plants: selectedEntries,
+    })
+      .then((data) => {
+        if (!cancelled) setPlan(data);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : t.result.errorHint);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
     };
-  }, [selectedPlants, startMode, t.picker.plants]);
+  }, [selectedEntries, startMode, budgetTier, reloadKey, t.result.errorHint]);
 
+  const totalPots =
+    plan?.total_pots ?? selectedEntries.reduce((acc, item) => acc + item.count, 0);
   const plantCountText =
-    summary.plantVarietyCount === 1
+    selectedEntries.length === 1
       ? t.result.summarySinglePlant
-      : `${summary.plantVarietyCount} ${t.result.summaryPluralPlants}`;
-
+      : `${selectedEntries.length} ${t.result.summaryPluralPlants}`;
   const potCountText =
-    summary.totalPots === 1
+    totalPots === 1
       ? t.result.summaryTotalPotsSingle
-      : `${summary.totalPots} ${t.result.summaryTotalPotsPlural}`;
+      : `${totalPots} ${t.result.summaryTotalPotsPlural}`;
+
+  const cocopeatExpandedL = plan ? Math.round(plan.soil_mix.cocopeat_kg * 12) : 0;
+  const estimatedSavings = plan
+    ? Math.max(150, Math.round(plan.cost_breakdown.total_inr * 0.24))
+    : 0;
+
+  const persistPlanToLocalStorage = useCallback(
+    (currentPlan: PlanResponseData) => {
+      try {
+        const existingRaw = localStorage.getItem(SAVED_PLANS_KEY);
+        const existing = existingRaw ? (JSON.parse(existingRaw) as unknown[]) : [];
+        const record = {
+          savedAt: new Date().toISOString(),
+          userEmail: user?.email ?? 'guest',
+          startMode,
+          budgetTier,
+          selectedPlants,
+          plan: currentPlan,
+        };
+        localStorage.setItem(SAVED_PLANS_KEY, JSON.stringify([record, ...existing]));
+      } catch {
+        // ignore storage errors
+      }
+      setStatusMessage(t.result.statusPlanSaved);
+    },
+    [budgetTier, selectedPlants, startMode, t.result.statusPlanSaved, user?.email]
+  );
+
+  useEffect(() => {
+    if (autoSaveOnMount && isAuthenticated && plan) {
+      persistPlanToLocalStorage(plan);
+      onAutoSaveHandled?.();
+    }
+  }, [autoSaveOnMount, isAuthenticated, onAutoSaveHandled, persistPlanToLocalStorage, plan]);
+
+  const handleDownloadPdf = () => {
+    setStatusMessage(t.result.statusPdfReady);
+    window.print();
+  };
+
+  const handleSendWhatsApp = () => {
+    if (!plan) return;
+    const text = buildWhatsAppMessage(plan, selectedEntries, cocopeatExpandedL);
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    setStatusMessage(t.result.statusWhatsAppOpened);
+  };
+
+  const handleSavePlan = () => {
+    if (!plan) return;
+    if (!isAuthenticated) {
+      onRequireAuth();
+      return;
+    }
+    persistPlanToLocalStorage(plan);
+  };
 
   return (
-    <div className="step-enter min-h-[100dvh] w-full bg-bg flex flex-col justify-between max-w-2xl mx-auto">
-      <header className="w-full bg-bg px-5 pt-5 pb-3 border-b border-border">
+    <div className="step-enter print-container min-h-[100dvh] w-full bg-bg flex flex-col justify-between max-w-2xl mx-auto">
+      <div className="print-only pb-3 mb-3 border-b border-border">
+        <h1 className="font-display text-headline-md text-text-primary">
+          {t.result.printTitle}
+        </h1>
+      </div>
+
+      <header className="no-print w-full bg-bg px-5 pt-5 pb-3 border-b border-border">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <button
@@ -129,136 +219,81 @@ export function PlanResult({
           {startMode === 'scratch' ? t.result.summaryModeScratch : t.result.summaryModeExisting}
         </p>
 
-        <article className="warm-card w-full rounded-xl border-t-4 border-t-secondary p-5 flex flex-col items-start gap-2.5">
-          <span className="font-body text-body-md text-text-muted">
-            {t.result.budgetHeading}
-          </span>
-          <div className="font-display text-display-lg-mobile md:text-display-lg text-text-primary tabular-nums">
-            ₹{summary.estimatedBudget.toLocaleString('en-IN')}
-          </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-savings-bg text-savings-text font-label text-label-md tabular-nums">
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-              savings
-            </span>
-            <span>
-              {t.result.savingsPrefix}
-              {summary.estimatedSavings.toLocaleString('en-IN')} {t.result.savingsSuffix}
-            </span>
-          </span>
-        </article>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-          <article className="warm-card w-full rounded-xl p-5 flex flex-col gap-2">
-            <header>
-              <h2 className="font-title text-title-lg text-text-primary">
-                {t.result.soilHeading}
-              </h2>
-            </header>
-
-            <ul className="divide-y divide-border">
-              <li className="py-2.5 flex items-center justify-between gap-4">
-                <span className="font-body text-body-md text-text-primary">
-                  {t.result.soilGardenSoil}
-                </span>
-                <span className="font-mono text-mono-md text-text-primary tabular-nums shrink-0">
-                  {summary.gardenSoilKg} {t.result.unitKg}
-                </span>
-              </li>
-              <li className="py-2.5 flex items-center justify-between gap-4">
-                <span className="font-body text-body-md text-text-primary">
-                  {t.result.soilCocopeat} {t.result.soilCocopeatExpandsPrefix}
-                  {summary.cocopeatExpandedL} {t.result.soilCocopeatExpandsSuffix}
-                </span>
-                <span className="font-mono text-mono-md text-text-primary tabular-nums shrink-0">
-                  {summary.dryCocopeatKg} {t.result.unitKg}
-                </span>
-              </li>
-              <li className="py-2.5 flex items-center justify-between gap-4">
-                <span className="font-body text-body-md text-text-primary">
-                  {t.result.soilVermicompost}
-                </span>
-                <span className="font-mono text-mono-md text-text-primary tabular-nums shrink-0">
-                  {summary.vermicompostKg} {t.result.unitKg}
-                </span>
-              </li>
-              <li className="pt-2.5 flex items-center justify-between gap-4">
-                <span className="font-body text-body-md text-text-primary">
-                  {t.result.soilNeemCake}
-                </span>
-                <span className="font-mono text-mono-md text-text-primary tabular-nums shrink-0">
-                  {summary.neemCakeGrams} {t.result.unitG}
-                </span>
-              </li>
-            </ul>
-          </article>
-
-          <article className="warm-card w-full rounded-xl p-5 flex flex-col gap-2">
-            <header>
-              <h2 className="font-title text-title-lg text-text-primary">
-                {t.result.bagsHeading}
-              </h2>
-            </header>
-
-            {startMode === 'existing' ? (
-              <p className="font-body text-body-md text-text-muted">
-                {t.result.bagsExistingNote}
-              </p>
-            ) : (
-              <ul className="divide-y divide-border">
-                {summary.bagGroups.map((group) => (
-                  <li
-                    key={`${group.bagSize}-${group.bagStyle}`}
-                    className="py-2.5 first:pt-1 last:pb-0 flex items-center gap-2.5"
-                  >
-                    <span
-                      className="material-symbols-outlined text-primary text-[20px] shrink-0"
-                      aria-hidden="true"
-                    >
-                      potted_plant
-                    </span>
-                    <span className="font-body text-body-md text-text-primary tabular-nums">
-                      {group.count} × {group.bagSize}{' '}
-                      {group.bagStyle === 'hdpe' ? t.result.bagHdpeLabel : t.result.bagWideLabel}{' '}
-                      ({group.names.join(', ')})
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </article>
-        </div>
-
-        <aside
-          className="w-full rounded-xl bg-warning-bg border border-secondary p-4 flex items-start gap-2.5"
-          aria-label={t.result.proTipLabel}
-        >
-          <span
-            className="material-symbols-outlined text-warning text-[22px] shrink-0 mt-0.5"
-            aria-hidden="true"
+        {error && (
+          <div
+            role="alert"
+            className="no-print w-full rounded-xl bg-warning-bg border border-secondary p-4 flex items-center justify-between gap-3"
           >
-            lightbulb
-          </span>
-          <p className="font-body text-body-md text-warning-text text-pretty">
-            <strong className="font-label">{t.result.proTipLabel}</strong> {t.result.proTipBody}
-          </p>
-        </aside>
+            <span className="font-body text-body-md text-warning-text">
+              {error} {t.result.errorHint}
+            </span>
+            <button
+              type="button"
+              onClick={() => setReloadKey((k) => k + 1)}
+              className="shrink-0 px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label text-label-md"
+            >
+              {t.result.retryButton}
+            </button>
+          </div>
+        )}
+
+        {isLoading && (
+          <div className="flex flex-col gap-4" aria-busy="true" aria-label={t.result.loadingLabel}>
+            <div className="warm-card rounded-xl h-32 animate-pulse" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="warm-card rounded-xl h-48 animate-pulse" />
+              <div className="warm-card rounded-xl h-48 animate-pulse" />
+            </div>
+          </div>
+        )}
+
+        {!isLoading && plan && (
+          <>
+            <PlanBudgetCard plan={plan} estimatedSavings={estimatedSavings} />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+              <SoilMixCard plan={plan} cocopeatExpandedL={cocopeatExpandedL} />
+              <GrowBagsCard plan={plan} startMode={startMode} />
+            </div>
+            <CostBreakdownCard plan={plan} />
+
+            {plan.tips.map((tip) => (
+              <aside
+                key={tip.id}
+                className="w-full rounded-xl bg-warning-bg border border-secondary p-4 flex items-start gap-2.5"
+                aria-label={tip.title.en}
+              >
+                <span
+                  className="material-symbols-outlined text-warning text-[22px] shrink-0 mt-0.5"
+                  aria-hidden="true"
+                >
+                  lightbulb
+                </span>
+                <p className="font-body text-body-md text-warning-text text-pretty">
+                  <strong className="font-label">{tip.title.en}:</strong> {tip.message.en}
+                </p>
+              </aside>
+            ))}
+          </>
+        )}
 
         <section
-          className="grid grid-cols-2 gap-3 items-stretch"
+          className="no-print grid grid-cols-2 gap-3 items-stretch"
           aria-label={t.result.shareGroupAriaLabel}
         >
           <button
             type="button"
-            onClick={() => setStatusMessage(t.result.statusPdfReady)}
-            className="w-full min-h-[48px] px-3 py-2.5 rounded-lg bg-surface-elevated border-2 border-accent text-accent font-label text-label-md inline-flex items-center justify-center transition-all duration-150 hover:bg-accent-95 active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            disabled={!plan}
+            onClick={handleDownloadPdf}
+            className="w-full min-h-[48px] px-3 py-2.5 rounded-lg bg-surface-elevated border-[1.5px] border-accent text-accent font-label text-label-md inline-flex items-center justify-center transition-colors duration-150 hover:bg-accent-95 active:scale-[0.985] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <span>{t.result.downloadPdf}</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setStatusMessage(t.result.statusWhatsAppCopied)}
-            className="w-full min-h-[48px] px-3 py-2.5 rounded-lg bg-primary text-on-primary font-label text-label-md inline-flex items-center justify-center transition-all duration-150 hover:bg-primary-hover active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            disabled={!plan}
+            onClick={handleSendWhatsApp}
+            className="w-full min-h-[48px] px-3 py-2.5 rounded-lg bg-primary text-on-primary font-label text-label-md inline-flex items-center justify-center transition-colors duration-150 hover:bg-primary-hover active:scale-[0.985] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <span>{t.result.sendWhatsApp}</span>
           </button>
@@ -268,7 +303,7 @@ export function PlanResult({
           <div
             role="status"
             aria-live="polite"
-            className="w-full rounded-xl bg-clear-sky-tint border border-accent p-4 flex items-center gap-2.5"
+            className="no-print w-full rounded-xl bg-clear-sky-tint border border-accent p-4 flex items-center gap-2.5"
           >
             <span
               className="material-symbols-outlined text-accent text-[20px] shrink-0"
@@ -281,13 +316,14 @@ export function PlanResult({
         )}
       </main>
 
-      <footer className="sticky bottom-0 z-10 w-full bg-surface-elevated border-t border-border px-5 py-4 md:rounded-t-xl">
+      <footer className="no-print sticky bottom-0 z-10 w-full bg-surface-elevated border-t border-border px-5 py-4 md:rounded-t-xl">
         <button
           type="button"
-          onClick={() => setStatusMessage(t.result.statusPlanSaved)}
-          className="w-full min-h-[52px] px-6 py-2.5 rounded-lg bg-accent text-on-accent font-label text-label-lg inline-flex items-center justify-center gap-2 transition-all duration-150 hover:bg-accent-hover active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          disabled={!plan}
+          onClick={handleSavePlan}
+          className="w-full min-h-[52px] px-6 py-2.5 rounded-lg bg-accent text-on-accent font-label text-label-lg inline-flex items-center justify-center gap-2 transition-colors duration-150 hover:bg-accent-hover active:scale-[0.985] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          <span>{t.result.savePlan}</span>
+          <span>{isAuthenticated ? t.result.savePlan : t.result.signInToSave}</span>
         </button>
       </footer>
     </div>

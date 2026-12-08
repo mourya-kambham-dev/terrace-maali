@@ -1,24 +1,14 @@
 import os
 from pathlib import Path
-
-
-def _load_dotenv_file(env_path: Path) -> None:
-    """Load key=value pairs from a .env file into os.environ if not already set."""
-    if not env_path.is_file():
-        return
-    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, _, value = line.partition("=")
-        key = key.strip()
-        value = value.strip().strip('"').strip("'")
-        if key and key not in os.environ:
-            os.environ[key] = value
-
+from dotenv import load_dotenv
 
 _BACKEND_ROOT = Path(__file__).resolve().parent.parent
-_load_dotenv_file(_BACKEND_ROOT / ".env")
+load_dotenv(_BACKEND_ROOT / ".env")
+
+
+def _parse_origins(raw: str) -> list[str]:
+    origins = [origin.strip() for origin in raw.split(",") if origin.strip()]
+    return origins or ["http://localhost:5173"]
 
 
 class Settings:
@@ -26,8 +16,14 @@ class Settings:
 
     app_name: str = os.getenv("APP_NAME", "terraceMaali")
     app_env: str = os.getenv("APP_ENV", "development")
-    frontend_origin: str = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
+    allowed_origins: list[str] = _parse_origins(
+        os.getenv("ALLOWED_ORIGINS", os.getenv("FRONTEND_ORIGIN", "http://localhost:5173"))
+    )
+    jwt_secret: str = os.getenv("JWT_SECRET", "terracemaali-local-dev-jwt-secret")
+    jwt_algorithm: str = "HS256"
+    jwt_expiry_hours: int = int(os.getenv("JWT_EXPIRY_HOURS", "168"))
+    google_client_id: str = os.getenv("GOOGLE_CLIENT_ID", "")
+    otp_expiry_minutes: int = int(os.getenv("OTP_EXPIRY_MINUTES", "5"))
 
 
 settings = Settings()
-

@@ -1,0 +1,58 @@
+[
+  {
+    "id": "large_bag_dry_twig_hack",
+    "category": "soil_tip",
+    "trigger": "large_bag_15_plus",
+    "title": {
+      "en": "Dry-Twig & Leaf Bottom-Fill Hack (15x15+)"
+    },
+    "message": {
+      "en": "For 15x15 and larger bags, line the bottom 25-30% with dry twigs, fallen leaves, and torn brown cardboard before adding potting mix. It cuts terrace weight, improves drainage, and saves soil."
+    }
+  },
+  {
+    "id": "cheap_hdpe_gsm_trap",
+    "category": "buying_trap",
+    "trigger": "scratch",
+    "title": {
+      "en": "Avoid Thin (<180 GSM) Grow Bags"
+    },
+    "message": {
+      "en": "Ultra-cheap grow bags tear in one Indian summer. Look for 220-260 GSM UV-stabilized HDPE with stitched handles and pre-punched side drainage holes."
+    }
+  },
+  {
+    "id": "cocopeat_wash_trap",
+    "category": "buying_trap",
+    "trigger": "always",
+    "title": {
+      "en": "Wash & Buffer Cocopeat Blocks"
+    },
+    "message": {
+      "en": "Unwashed low-EC-untested cocopeat can burn tender roots with excess salts. Soak a 5 kg dry block in ~25-30 L water (expands to ~60 L) and squeeze-drain once before mixing."
+    }
+  },
+  {
+    "id": "terrace_heavy_clay_trap",
+    "category": "soil_tip",
+    "trigger": "always",
+    "title": {
+      "en": "Never Use 100% Red Soil on a Terrace"
+    },
+    "message": {
+      "en": "Pure garden soil compacts in bags, waterlogs roots, and adds heavy dead-load to the roof slab. Stick to the 40% soil, 30% cocopeat, 30% vermicompost + neem cake mix."
+    }
+  },
+  {
+    "id": "existing_pots_drainage_check",
+    "category": "container_tip",
+    "trigger": "existing_pots",
+    "title": {
+      "en": "Check Drainage & Elevate Existing Pots"
+    },
+    "message": {
+      "en": "Before refilling old pots, clear blocked bottom holes and place pots on bricks or pot stands so runoff does not stain or dampen the terrace slab."
+    }
+  }
+]
+

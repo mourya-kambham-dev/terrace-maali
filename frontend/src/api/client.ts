@@ -1,8 +1,22 @@
+import {
+  ApiPlant,
+  AuthResponse,
+  PlanRequestPayload,
+  PlanResponseData,
+  SendOtpResponse,
+} from '../types/garden';
+
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '') || 'http://localhost:8000';
 
 export interface HealthStatus {
   status: string;
+}
+
+export interface PlantQueryFilters {
+  sun?: 'full' | 'partial';
+  tag?: string;
+  max_bag?: number;
 }
 
 export async function fetchHealth(): Promise<HealthStatus> {
@@ -13,5 +27,86 @@ export async function fetchHealth(): Promise<HealthStatus> {
   return response.json() as Promise<HealthStatus>;
 }
 
-export { API_BASE_URL };
+export async function fetchPlants(filters?: PlantQueryFilters): Promise<ApiPlant[]> {
+  const params = new URLSearchParams();
+  if (filters?.sun) params.set('sun', filters.sun);
+  if (filters?.tag) params.set('tag', filters.tag);
+  if (filters?.max_bag !== undefined) params.set('max_bag', String(filters.max_bag));
 
+  const query = params.toString();
+  const url = `${API_BASE_URL}/api/plants${query ? `?${query}` : ''}`;
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch plants (${response.status})`);
+  }
+  return response.json() as Promise<ApiPlant[]>;
+}
+
+export async function calculatePlan(
+  payload: PlanRequestPayload
+): Promise<PlanResponseData> {
+  const response = await fetch(`${API_BASE_URL}/api/calculate-plan`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    throw new Error(errText || `Plan calculation failed (${response.status})`);
+  }
+  return response.json() as Promise<PlanResponseData>;
+}
+
+async function extractErrorMessage(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await response.json()) as { detail?: string };
+    if (body?.detail) return body.detail;
+  } catch {
+    // ignore JSON parse failure
+  }
+  return fallback;
+}
+
+export async function sendOtp(email: string): Promise<SendOtpResponse> {
+  const response = await fetch(`${API_BASE_URL}/auth/send-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  if (!response.ok) {
+    throw new Error(
+      await extractErrorMessage(response, `Failed to send OTP (${response.status})`)
+    );
+  }
+  return response.json() as Promise<SendOtpResponse>;
+}
+
+export async function verifyOtp(email: string, otp: string): Promise<AuthResponse> {
+  const response = await fetch(`${API_BASE_URL}/auth/verify-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, otp }),
+  });
+  if (!response.ok) {
+    throw new Error(
+      await extractErrorMessage(response, `OTP verification failed (${response.status})`)
+    );
+  }
+  return response.json() as Promise<AuthResponse>;
+}
+
+export async function loginWithGoogle(idToken: string): Promise<AuthResponse> {
+  const response = await fetch(`${API_BASE_URL}/auth/google`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id_token: idToken }),
+  });
+  if (!response.ok) {
+    throw new Error(
+      await extractErrorMessage(response, `Google Sign-In failed (${response.status})`)
+    );
+  }
+  return response.json() as Promise<AuthResponse>;
+}
+
+export { API_BASE_URL };

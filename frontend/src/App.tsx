@@ -1,4 +1,6 @@
+import { GoogleOAuthProvider } from '@react-oauth/google';
 import { useState } from 'react';
+import { AuthProvider } from './context/AuthContext';
 import { LangProvider } from './context/LangContext';
 import { DEFAULT_SELECTED_PLANTS } from './data/plants';
 import { LoginPage } from './pages/LoginPage';
@@ -7,6 +9,9 @@ import { PlantPicker } from './pages/PlantPicker';
 import { SetupPage } from './pages/SetupPage';
 import { AppPage, BudgetTier, PlantId, StartMode } from './types/garden';
 
+const GOOGLE_CLIENT_ID =
+  import.meta.env.VITE_GOOGLE_CLIENT_ID || 'placeholder-client-id.apps.googleusercontent.com';
+
 function AppContent() {
   const [page, setPage] = useState<AppPage>('login');
   const [startMode, setStartMode] = useState<StartMode>('scratch');
@@ -14,6 +19,8 @@ function AppContent() {
   const [selectedPlants, setSelectedPlants] = useState<Record<PlantId, number>>(
     DEFAULT_SELECTED_PLANTS
   );
+  const [returnToResult, setReturnToResult] = useState(false);
+  const [autoSaveOnResult, setAutoSaveOnResult] = useState(false);
 
   const handleTogglePlant = (id: PlantId) => {
     setSelectedPlants((prev) => ({
@@ -34,7 +41,28 @@ function AppContent() {
 
   return (
     <div className="min-h-[100dvh] w-full bg-bg">
-      {page === 'login' && <LoginPage onContinue={() => setPage('setup')} />}
+      {page === 'login' && (
+        <LoginPage
+          promptSavePlan={returnToResult}
+          onContinue={() => {
+            if (returnToResult) {
+              setReturnToResult(false);
+              setAutoSaveOnResult(true);
+              setPage('result');
+            } else {
+              setPage('setup');
+            }
+          }}
+          onSkipGuest={() => {
+            if (returnToResult) {
+              setReturnToResult(false);
+              setPage('result');
+            } else {
+              setPage('setup');
+            }
+          }}
+        />
+      )}
       {page === 'setup' && (
         <SetupPage
           startMode={startMode}
@@ -56,9 +84,16 @@ function AppContent() {
       {page === 'result' && (
         <PlanResult
           startMode={startMode}
+          budgetTier={budgetTier}
           selectedPlants={selectedPlants}
           onBack={() => setPage('picker')}
           onEdit={() => setPage('setup')}
+          onRequireAuth={() => {
+            setReturnToResult(true);
+            setPage('login');
+          }}
+          autoSaveOnMount={autoSaveOnResult}
+          onAutoSaveHandled={() => setAutoSaveOnResult(false)}
         />
       )}
     </div>
@@ -67,9 +102,12 @@ function AppContent() {
 
 export default function App() {
   return (
-    <LangProvider>
-      <AppContent />
-    </LangProvider>
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+      <AuthProvider>
+        <LangProvider>
+          <AppContent />
+        </LangProvider>
+      </AuthProvider>
+    </GoogleOAuthProvider>
   );
 }
-

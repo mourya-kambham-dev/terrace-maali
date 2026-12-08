@@ -115,6 +115,28 @@ export function PlantIcon({ id }: { id: PlantId }) {
           <path d="M10 13.6C10 12.1 10.7 11.1 11.5 10.6" stroke="#E5A000" strokeWidth="1.75" strokeLinecap="round" />
         </svg>
       );
+    default:
+      return (
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 20V9" stroke="#C8432B" strokeWidth="1.75" strokeLinecap="round" />
+          <path
+            d="M12 13.5C8.5 13.5 6.5 11.2 6.5 8.5C9.5 8.5 11.5 10.5 12 13.5Z"
+            fill="#C8432B"
+            fillOpacity="0.14"
+            stroke="#C8432B"
+            strokeWidth="1.75"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M12 11C15.5 11 17.5 8.7 17.5 6C14.5 6 12.5 8 12 11Z"
+            fill="#E5A000"
+            fillOpacity="0.22"
+            stroke="#E5A000"
+            strokeWidth="1.75"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
   }
 }
 

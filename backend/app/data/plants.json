@@ -1,0 +1,213 @@
+[
+  {
+    "id": "tomato",
+    "name": {
+      "en": "Tomato"
+    },
+    "sun": "full",
+    "sunlight_hours": "6-8 hrs",
+    "min_bag_size": 12,
+    "recommended_container_id": "12x12",
+    "tags": ["tough", "vegetable", "fruiting"],
+    "tip": {
+      "en": "Stake the main stem early and pinch lower suckers so airflow prevents leaf blight."
+    }
+  },
+  {
+    "id": "coriander",
+    "name": {
+      "en": "Coriander (Dhaniya)"
+    },
+    "sun": "partial",
+    "sunlight_hours": "3-5 hrs",
+    "min_bag_size": 9,
+    "recommended_container_id": "9x9",
+    "tags": ["tough", "herb", "leafy"],
+    "tip": {
+      "en": "Gently crush whole coriander seeds into two halves before sowing for faster germination."
+    }
+  },
+  {
+    "id": "chilli",
+    "name": {
+      "en": "Green Chilli"
+    },
+    "sun": "full",
+    "sunlight_hours": "6-8 hrs",
+    "min_bag_size": 12,
+    "recommended_container_id": "12x12",
+    "tags": ["tough", "vegetable", "fruiting"],
+    "tip": {
+      "en": "Avoid overwatering once flowering starts; slightly dry cycles encourage better fruit set."
+    }
+  },
+  {
+    "id": "spinach",
+    "name": {
+      "en": "Spinach (Palak)"
+    },
+    "sun": "partial",
+    "sunlight_hours": "3-5 hrs",
+    "min_bag_size": 9,
+    "recommended_container_id": "9x9",
+    "tags": ["tough", "leafy", "fast-growing"],
+    "tip": {
+      "en": "Harvest outer leaves first with scissors so the center keeps producing multiple cuts."
+    }
+  },
+  {
+    "id": "mint",
+    "name": {
+      "en": "Mint (Pudina)"
+    },
+    "sun": "partial",
+    "sunlight_hours": "3-5 hrs",
+    "min_bag_size": 9,
+    "recommended_container_id": "9x9",
+    "tags": ["tough", "herb", "perennial"],
+    "tip": {
+      "en": "Grow mint in its own container because its runners spread aggressively and crowd neighbors."
+    }
+  },
+  {
+    "id": "brinjal",
+    "name": {
+      "en": "Brinjal (Eggplant)"
+    },
+    "sun": "full",
+    "sunlight_hours": "6-8 hrs",
+    "min_bag_size": 15,
+    "recommended_container_id": "15x15",
+    "tags": ["tough", "vegetable", "fruiting"],
+    "tip": {
+      "en": "Give brinjal a deep 15x15 bag and spray neem oil biweekly to deter aphids and shoot borers."
+    }
+  },
+  {
+    "id": "okra",
+    "name": {
+      "en": "Okra (Bhindi)"
+    },
+    "sun": "full",
+    "sunlight_hours": "6-8 hrs",
+    "min_bag_size": 12,
+    "recommended_container_id": "12x12",
+    "tags": ["tough", "vegetable", "summer"],
+    "tip": {
+      "en": "Soak bhindi seeds overnight in warm water before direct sowing; harvest pods while tender."
+    }
+  },
+  {
+    "id": "fenugreek",
+    "name": {
+      "en": "Fenugreek (Methi)"
+    },
+    "sun": "partial",
+    "sunlight_hours": "4-5 hrs",
+    "min_bag_size": 9,
+    "recommended_container_id": "9x9",
+    "tags": ["tough", "leafy", "fast-growing"],
+    "tip": {
+      "en": "Methi is ready in 25-30 days; sow a fresh batch every two weeks for a steady supply."
+    }
+  },
+  {
+    "id": "radish",
+    "name": {
+      "en": "Radish (Mooli)"
+    },
+    "sun": "full",
+    "sunlight_hours": "5-6 hrs",
+    "min_bag_size": 9,
+    "recommended_container_id": "15x12",
+    "tags": ["root", "fast-growing"],
+    "tip": {
+      "en": "Keep the mix loose with cocopeat so roots grow straight without forking."
+    }
+  },
+  {
+    "id": "marigold",
+    "name": {
+      "en": "Marigold (Genda)"
+    },
+    "sun": "full",
+    "sunlight_hours": "6+ hrs",
+    "min_bag_size": 9,
+    "recommended_container_id": "9x9",
+    "tags": ["tough", "flower", "pollinator"],
+    "tip": {
+      "en": "Place marigolds near tomatoes and chillies to attract pollinators and deter nematodes."
+    }
+  },
+  {
+    "id": "tulsi",
+    "name": {
+      "en": "Tulsi (Holy Basil)"
+    },
+    "sun": "partial",
+    "sunlight_hours": "4-6 hrs",
+    "min_bag_size": 12,
+    "recommended_container_id": "12x12",
+    "tags": ["tough", "herb", "perennial"],
+    "tip": {
+      "en": "Pinch off flower spikes (manjari) regularly to keep the plant bushy and aromatic."
+    }
+  },
+  {
+    "id": "curry_leaf",
+    "name": {
+      "en": "Curry Leaf (Kadi Patta)"
+    },
+    "sun": "full",
+    "sunlight_hours": "6+ hrs",
+    "min_bag_size": 15,
+    "recommended_container_id": "15x15",
+    "tags": ["tough", "herb", "perennial"],
+    "tip": {
+      "en": "Feed monthly with diluted buttermilk or vermicompost; avoid waterlogging in winter."
+    }
+  },
+  {
+    "id": "bottle_gourd",
+    "name": {
+      "en": "Bottle Gourd (Lauki)"
+    },
+    "sun": "full",
+    "sunlight_hours": "6-8 hrs",
+    "min_bag_size": 18,
+    "recommended_container_id": "18x18",
+    "tags": ["climber", "vegetable", "fruiting"],
+    "tip": {
+      "en": "Needs a sturdy terrace trellis and hand pollination in the evening if bees are scarce."
+    }
+  },
+  {
+    "id": "cherry_tomato",
+    "name": {
+      "en": "Cherry Tomato"
+    },
+    "sun": "full",
+    "sunlight_hours": "6-8 hrs",
+    "min_bag_size": 12,
+    "recommended_container_id": "12x12",
+    "tags": ["tough", "vegetable", "fruiting"],
+    "tip": {
+      "en": "Cherry tomatoes fruit more heavily and handle terrace heat better than large heirloom varieties."
+    }
+  },
+  {
+    "id": "lemongrass",
+    "name": {
+      "en": "Lemongrass"
+    },
+    "sun": "full",
+    "sunlight_hours": "5-7 hrs",
+    "min_bag_size": 12,
+    "recommended_container_id": "15x12",
+    "tags": ["tough", "herb", "perennial"],
+    "tip": {
+      "en": "Cut stalks just above the base node; it regrows vigorously and helps repel terrace mosquitoes."
+    }
+  }
+]
+

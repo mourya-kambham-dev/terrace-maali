@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import en from '../locales/en.json';
 
 type LocaleDict = typeof en;
@@ -35,16 +35,17 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
     }
   }, [lang]);
 
-  const setLang = (nextLang: string) => {
+  const setLang = useCallback((nextLang: string) => {
     if (LOCALES[nextLang]) {
       setLangState(nextLang);
     }
-  };
+  }, []);
 
   const t = LOCALES[lang] ?? en;
+  const value = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t]);
 
   return (
-    <LangContext.Provider value={{ lang, setLang, t }}>
+    <LangContext.Provider value={value}>
       {children}
     </LangContext.Provider>
   );

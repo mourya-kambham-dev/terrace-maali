@@ -32,3 +32,4 @@ frontend/skills-lock.json
 .DS_Store
 Thumbs.db
 *.log
+*.code-workspace

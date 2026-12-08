@@ -65,7 +65,7 @@ export function SetupPage({
           </p>
         </section>
 
-        <section
+        <div
           className="flex flex-col gap-4"
           role="radiogroup"
           aria-label={t.setup.startModeGroupLabel}
@@ -165,7 +165,7 @@ export function SetupPage({
               </p>
             </div>
           </button>
-        </section>
+        </div>
 
         <article className="warm-card w-full rounded-xl p-5 flex flex-col gap-3">
           <span className="font-label text-label-md text-text-primary">
@@ -199,7 +199,7 @@ export function SetupPage({
         <button
           type="button"
           onClick={onNext}
-          className="w-full min-h-[52px] px-6 py-2.5 rounded-lg bg-accent text-on-accent font-label text-label-lg inline-flex items-center justify-center gap-2 transition-all duration-150 hover:bg-accent-hover active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="w-full min-h-[52px] px-6 py-2.5 rounded-lg bg-accent text-on-accent font-label text-label-lg inline-flex items-center justify-center gap-2 transition-colors duration-150 hover:bg-accent-hover active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <span>{t.setup.nextButton}</span>
         </button>

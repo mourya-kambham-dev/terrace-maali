@@ -8,7 +8,90 @@ export type SunType = 'full-sun' | 'partial-shade';
 
 export type PlantFilter = 'all' | 'full-sun' | 'partial-shade' | 'tough' | 'small-bags';
 
-export type PlantId = 'tomato' | 'coriander' | 'chilli' | 'spinach' | 'mint' | 'brinjal';
+export type PlantId = string;
+
+export interface LocalizedText {
+  en: string;
+}
+
+export interface ApiPlant {
+  id: string;
+  name: LocalizedText;
+  sun: 'full' | 'partial';
+  sunlight_hours: string;
+  min_bag_size: number;
+  recommended_container_id: string;
+  tags: string[];
+  tip: LocalizedText;
+}
+
+export interface ApiContainer {
+  id: string;
+  label: LocalizedText;
+  size_inches: number;
+  height_inches: number;
+  volume_liters: number;
+  price_inr: number;
+}
+
+export interface PlanRequestPayload {
+  mode: 'scratch' | 'existing_pots';
+  plants: { plant_id: string; count: number }[];
+  budget_tier: BudgetTier;
+}
+
+export interface ContainerSummary {
+  container_id: string;
+  label: LocalizedText;
+  count: number;
+  unit_price_inr: number;
+  total_price_inr: number;
+  total_volume_liters: number;
+}
+
+export interface SoilMixBreakdown {
+  total_volume_liters: number;
+  garden_soil_kg: number;
+  cocopeat_kg: number;
+  vermicompost_kg: number;
+  neem_cake_g: number;
+}
+
+export interface CostBreakdown {
+  containers_inr: number;
+  garden_soil_inr: number;
+  cocopeat_inr: number;
+  vermicompost_inr: number;
+  neem_cake_inr: number;
+  tier_extras_inr: number;
+  total_inr: number;
+}
+
+export interface BudgetTierComparison {
+  tier: BudgetTier;
+  extras_description: LocalizedText;
+  extras_inr: number;
+  total_inr: number;
+}
+
+export interface WarningTip {
+  id: string;
+  category: 'soil_tip' | 'buying_trap' | 'container_tip';
+  trigger: 'always' | 'large_bag_15_plus' | 'scratch' | 'existing_pots';
+  title: LocalizedText;
+  message: LocalizedText;
+}
+
+export interface PlanResponseData {
+  mode: 'scratch' | 'existing_pots';
+  budget_tier: BudgetTier;
+  total_pots: number;
+  containers: ContainerSummary[];
+  soil_mix: SoilMixBreakdown;
+  cost_breakdown: CostBreakdown;
+  budget_comparison: BudgetTierComparison[];
+  tips: WarningTip[];
+}
 
 export interface PlantCatalogItem {
   id: PlantId;
@@ -20,18 +103,26 @@ export interface PlantCatalogItem {
   bagCostInr: number;
 }
 
-export interface SelectedPlantsMap {
-  tomato: number;
-  coriander: number;
-  chilli: number;
-  spinach: number;
-  mint: number;
-  brinjal: number;
-}
-
 export interface GardenState {
   startMode: StartMode;
   budgetTier: BudgetTier;
   selectedPlants: Record<PlantId, number>;
 }
 
+export interface AuthUser {
+  email: string;
+  name: string;
+  preferred_lang: string;
+  provider: 'email_otp' | 'google';
+}
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: 'bearer';
+  user: AuthUser;
+}
+
+export interface SendOtpResponse {
+  message: string;
+  expires_in_minutes: number;
+}

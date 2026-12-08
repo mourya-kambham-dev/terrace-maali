@@ -1,0 +1,38 @@
+from typing import Literal, Optional
+
+from fastapi import APIRouter, Query
+
+from app.models.schemas import Plant
+from app.services.soil_engine import get_all_plants
+
+router = APIRouter(prefix="/api", tags=["plants"])
+
+
+@router.get("/plants", response_model=list[Plant])
+def list_plants(
+    sun: Optional[Literal["full", "partial"]] = Query(
+        default=None, description="Filter by sunlight requirement ('full' or 'partial')."
+    ),
+    tag: Optional[str] = Query(
+        default=None, description="Filter by plant tag (e.g. 'tough', 'leafy', 'herb')."
+    ),
+    max_bag: Optional[int] = Query(
+        default=None,
+        ge=6,
+        le=36,
+        description="Filter plants that fit in grow bags up to this size (inches).",
+    ),
+) -> list[Plant]:
+    """Return beginner-friendly Indian terrace plants with optional filters."""
+    plants = get_all_plants()
+
+    if sun is not None:
+        plants = [p for p in plants if p.sun == sun]
+    if tag is not None:
+        normalized_tag = tag.strip().lower()
+        plants = [p for p in plants if normalized_tag in {t.lower() for t in p.tags}]
+    if max_bag is not None:
+        plants = [p for p in plants if p.min_bag_size <= max_bag]
+
+    return plants
+

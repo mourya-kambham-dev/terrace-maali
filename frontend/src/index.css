@@ -99,3 +99,42 @@
   direction: ltr;
   vertical-align: middle;
 }
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background-color: #ffffff !important;
+    color: #232120 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .warm-card,
+  .warm-elevated {
+    background-color: #ffffff !important;
+    border: 1px solid #eadcd0 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .print-container {
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
