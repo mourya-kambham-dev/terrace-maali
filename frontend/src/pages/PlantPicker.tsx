@@ -176,11 +176,10 @@ export function PlantPicker({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setActiveFilter(filter.id)}
-                className={`relative shrink-0 whitespace-nowrap min-h-[42px] px-4 rounded-full font-label text-label-md inline-flex items-center justify-center transition-colors duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                  isActive
-                    ? 'text-on-primary'
-                    : 'bg-surface text-text-primary border border-border hover:border-primary'
-                }`}
+                className={`relative shrink-0 whitespace-nowrap min-h-[42px] px-4 rounded-full font-label text-label-md inline-flex items-center justify-center transition-colors duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isActive
+                  ? 'text-on-primary'
+                  : 'bg-surface text-text-primary border border-border hover:border-primary'
+                  }`}
               >
                 {isActive && (
                   <m.span

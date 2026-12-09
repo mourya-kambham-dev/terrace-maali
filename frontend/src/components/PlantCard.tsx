@@ -1,7 +1,8 @@
 import { Check, Info } from '@phosphor-icons/react';
-import { PartialShadeIcon, PlantIcon, SunIcon } from './BrandMark';
+import { AnimatePresence, m } from 'framer-motion';
 import { useLang } from '../context/LangContext';
 import { ApiPlant, PlantId } from '../types/garden';
+import { PartialShadeIcon, PlantIcon, SunIcon } from './BrandMark';
 
 interface PlantCardProps {
   plant: ApiPlant;
@@ -26,10 +27,12 @@ export function PlantCard({
   const bagLabel = plant.recommended_container_id.replace('x', '×');
 
   return (
-    <article
-      className={`relative rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors duration-150 ${
-        isSelected ? 'warm-card-selected' : 'warm-card hover:border-primary'
-      }`}
+    <m.article
+      layout
+      whileHover={{ y: -2 }}
+      transition={{ duration: 0.18 }}
+      className={`relative rounded-xl p-4 flex flex-col justify-between gap-3 transition-colors duration-150 ${isSelected ? 'warm-card-selected' : 'warm-card hover:border-primary'
+        }`}
     >
       <div className="flex items-start justify-between gap-2">
         <button
@@ -39,7 +42,10 @@ export function PlantCard({
           className="text-left flex flex-col gap-2.5 flex-1 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <div
-            className="w-11 h-11 rounded-xl bg-surface-elevated border border-border flex items-center justify-center"
+            className={`w-11 h-11 rounded-xl border flex items-center justify-center transition-colors ${isSelected
+              ? 'bg-surface-elevated border-primary/30'
+              : 'bg-surface border-border'
+              }`}
             aria-hidden="true"
           >
             <PlantIcon id={plant.id} />
@@ -73,60 +79,79 @@ export function PlantCard({
         </button>
 
         <div className="flex flex-col items-end gap-1.5 shrink-0">
-          {isSelected && (
-            <span
-              className="w-6 h-6 rounded-full bg-accent text-on-accent flex items-center justify-center"
-              aria-hidden="true"
-            >
-              <Check size={14} weight="bold" />
-            </span>
-          )}
+          <AnimatePresence>
+            {isSelected && (
+              <m.span
+                initial={{ scale: 0.5, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.5, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 28 }}
+                className="w-6 h-6 rounded-full bg-accent text-on-accent flex items-center justify-center"
+                aria-hidden="true"
+              >
+                <Check size={14} weight="bold" />
+              </m.span>
+            )}
+          </AnimatePresence>
           <button
             type="button"
             aria-expanded={isTipOpen}
             aria-label={`${t.picker.tipButtonAriaLabel} ${plantName}`}
             onClick={() => onToggleTip(plant.id)}
-            className={`w-7 h-7 rounded-full inline-flex items-center justify-center transition-colors ${
-              isTipOpen
-                ? 'bg-accent text-on-accent'
-                : 'bg-surface-elevated border border-border text-text-muted hover:text-accent'
-            }`}
+            className={`w-7 h-7 rounded-full inline-flex items-center justify-center transition-colors ${isTipOpen
+              ? 'bg-accent text-on-accent'
+              : 'bg-surface border border-border text-text-muted hover:text-accent'
+              }`}
           >
             <Info size={15} weight="bold" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {isTipOpen && (
-        <p className="rounded-lg bg-warning-bg border border-border px-2.5 py-2 font-body text-[13px] leading-snug text-warning-text">
-          {plant.tip.en}
-        </p>
-      )}
+      <AnimatePresence initial={false}>
+        {isTipOpen && (
+          <m.p
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden rounded-lg bg-warning-bg border border-border px-2.5 py-2 font-body text-[13px] leading-snug text-warning-text"
+          >
+            {plant.tip.en}
+          </m.p>
+        )}
+      </AnimatePresence>
 
-      {isSelected && (
-        <div className="w-full h-11 rounded-full bg-surface-elevated border border-border flex items-center justify-between px-1">
-          <button
-            type="button"
-            onClick={() => onChangeQuantity(plant.id, -1)}
-            aria-label={`${t.picker.decreaseQtyPrefix} ${plantName} ${t.picker.qtySuffix}`}
-            className="w-10 h-10 rounded-full text-text-primary inline-flex items-center justify-center hover:bg-surface active:scale-95 font-label text-label-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+      <AnimatePresence initial={false}>
+        {isSelected && (
+          <m.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 6 }}
+            transition={{ duration: 0.16 }}
+            className="w-full h-10 rounded-full bg-surface-elevated border border-border flex items-center justify-between px-1"
           >
-            −
-          </button>
-          <span className="font-mono text-mono-md text-text-primary tabular-nums">
-            {qty}
-          </span>
-          <button
-            type="button"
-            onClick={() => onChangeQuantity(plant.id, 1)}
-            aria-label={`${t.picker.increaseQtyPrefix} ${plantName} ${t.picker.qtySuffix}`}
-            className="w-10 h-10 rounded-full text-text-primary inline-flex items-center justify-center hover:bg-surface active:scale-95 font-label text-label-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            +
-          </button>
-        </div>
-      )}
-    </article>
+            <button
+              type="button"
+              onClick={() => onChangeQuantity(plant.id, -1)}
+              aria-label={`${t.picker.decreaseQtyPrefix} ${plantName} ${t.picker.qtySuffix}`}
+              className="w-9 h-9 rounded-full text-text-primary inline-flex items-center justify-center hover:bg-surface active:scale-90 font-label text-label-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              −
+            </button>
+            <span className="font-mono text-mono-md text-text-primary tabular-nums">
+              {qty}
+            </span>
+            <button
+              type="button"
+              onClick={() => onChangeQuantity(plant.id, 1)}
+              aria-label={`${t.picker.increaseQtyPrefix} ${plantName} ${t.picker.qtySuffix}`}
+              className="w-9 h-9 rounded-full text-text-primary inline-flex items-center justify-center hover:bg-surface active:scale-90 font-label text-label-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              +
+            </button>
+          </m.div>
+        )}
+      </AnimatePresence>
+    </m.article>
   );
 }
-

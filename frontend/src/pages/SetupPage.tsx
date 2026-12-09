@@ -192,11 +192,10 @@ export function SetupPage({
                   role="radio"
                   aria-checked={isSelected}
                   onClick={() => onChangeBudgetTier(option.id)}
-                  className={`min-h-[44px] px-4 py-2 rounded-full font-label text-label-md tabular-nums inline-flex items-center justify-center transition-colors duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                    isSelected
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface-elevated text-text-primary border border-border hover:border-primary'
-                  }`}
+                  className={`min-h-[44px] px-4 py-2 rounded-full font-label text-label-md tabular-nums inline-flex items-center justify-center transition-colors duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isSelected
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface-elevated text-text-primary border border-border hover:border-primary'
+                    }`}
                 >
                   <span>{option.label}</span>
                 </button>
@@ -227,11 +226,10 @@ export function SetupPage({
                   role="radio"
                   aria-checked={isSelected}
                   onClick={() => onChangeSunlightBand(option.id)}
-                  className={`min-h-[44px] px-4 py-2 rounded-full font-label text-label-md inline-flex items-center justify-center transition-colors duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                    isSelected
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-surface text-text-primary border border-border hover:border-primary'
-                  }`}
+                  className={`min-h-[44px] px-4 py-2 rounded-full font-label text-label-md inline-flex items-center justify-center transition-colors duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isSelected
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-surface text-text-primary border border-border hover:border-primary'
+                    }`}
                 >
                   <span>{option.label}</span>
                 </button>

@@ -2,8 +2,8 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Query
 
-from app.models.schemas import Plant
-from app.services.soil_engine import get_all_plants
+from app.models.schemas import Container, Plant
+from app.services.soil_engine import get_all_containers, get_all_plants
 
 router = APIRouter(prefix="/api", tags=["plants"])
 
@@ -35,4 +35,10 @@ def list_plants(
         plants = [p for p in plants if p.min_bag_size <= max_bag]
 
     return plants
+
+
+@router.get("/containers", response_model=list[Container])
+def list_containers() -> list[Container]:
+    """Return standard Indian HDPE grow-bag / pot sizes and base INR prices."""
+    return get_all_containers()
 

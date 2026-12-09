@@ -18,14 +18,29 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function isTokenExpired(token: string): boolean {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return true;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = atob(base64);
+    const payload = JSON.parse(json) as { exp?: number };
+    if (typeof payload.exp !== 'number') return false;
+    return Date.now() >= payload.exp * 1000;
+  } catch {
+    return true;
+  }
+}
+
 function loadStoredAuth(): StoredAuth | null {
   try {
     const raw = localStorage.getItem(AUTH_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as StoredAuth;
-    if (parsed?.token && parsed?.user?.email) {
+    if (parsed?.token && parsed?.user?.email && !isTokenExpired(parsed.token)) {
       return parsed;
     }
+    localStorage.removeItem(AUTH_STORAGE_KEY);
   } catch {
     // ignore storage errors
   }
@@ -74,4 +89,3 @@ export function useAuth(): AuthContextValue {
   }
   return ctx;
 }
-

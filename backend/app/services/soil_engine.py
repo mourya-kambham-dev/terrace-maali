@@ -207,7 +207,7 @@ def calculate_plan(
         plant = plant_map.get(selection.plant_id)
         if plant is None:
             raise ValueError(f"Unknown plant_id: {selection.plant_id}")
-        cid = plant.recommended_container_id
+        cid = selection.container_id or plant.recommended_container_id
         if cid not in container_map:
             raise ValueError(f"Unknown container_id '{cid}' for plant '{plant.id}'")
         selected_plant_objs.append(plant)

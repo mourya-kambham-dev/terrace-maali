@@ -38,7 +38,7 @@ export interface ApiContainer {
 
 export interface PlanRequestPayload {
   mode: 'scratch' | 'existing_pots';
-  plants: { plant_id: string; count: number }[];
+  plants: { plant_id: string; count: number; container_id?: string }[];
   budget_tier: BudgetTier;
   sunlight_hours_band?: SunlightBand;
 }
@@ -149,4 +149,16 @@ export interface AuthResponse {
 export interface SendOtpResponse {
   message: string;
   expires_in_minutes: number;
+}
+
+export interface SavedPlanRecord {
+  id: string;
+  savedAt: string;
+  userEmail: string;
+  startMode: StartMode;
+  budgetTier: BudgetTier;
+  sunlightBand: SunlightBand;
+  selectedPlants: Record<PlantId, number>;
+  potOverrides?: Record<PlantId, string>;
+  plan: PlanResponseData;
 }

@@ -1,7 +1,43 @@
 {
   "appName": "terraceMaali",
+  "nav": {
+    "planner": "Planner",
+    "saved": "Saved",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "workspace": {
+    "heroEyebrow": "Indian Terrace & Balcony Planner",
+    "heroTitle": "Tap plants to build your terrace.",
+    "heroSubtitle": "Watch your grow bags, 40-30-30 soil mix, and budget update live.",
+    "presetsLabel": "Presets:",
+    "presetStarter": "3-Pot Starter",
+    "presetHerbs": "Chutney Herbs",
+    "presetVeggies": "Summer Veggies",
+    "selectedStripLabel": "Your garden:",
+    "clearAllButton": "Clear",
+    "tabBuild": "1. Build Garden",
+    "tabPlan": "2. Live Plan",
+    "planTabMix": "Mix & Bags",
+    "planTabSafety": "Safety & Specs",
+    "setupHeading": "Your Terrace Setup",
+    "livePlanHeading": "Live Terrace Plan",
+    "emptyPlanTitle": "Your terrace is empty",
+    "emptyPlanBody": "Tap any plant below to drop a pot onto your terrace.",
+    "viewLivePlanButton": "Shopping List & Mix",
+    "openDrawerButton": "Open Shopping List",
+    "closeDrawerAria": "Close shopping list",
+    "drawerTitle": "Your Nursery Shopping List",
+    "kpiBudget": "Est. Budget",
+    "kpiWeight": "Roof Wet Load",
+    "kpiVolume": "Soil Volume",
+    "addPlantLabel": "+ Add",
+    "modeScratchShort": "Need Grow Bags",
+    "modeExistingShort": "Own Pots"
+  },
   "landing": {
     "signInButton": "Sign in",
+    "savedPlansButton": "Saved Plans",
     "eyebrow": "Built for Indian Terraces & Balconies",
     "headline": "Plan your terrace garden without killing plants or overloading your roof.",
     "subheadline": "Tell us your pots and plants in 60 seconds. See exact 40-30-30 lightweight soil weights, roof wet-weight safety, and anti-scam nursery specs before you spend a rupee.",
@@ -51,6 +87,9 @@
     "otpSentPrefix": "6-digit code sent to",
     "otpSentSuffix": ". Check your inbox (or backend terminal in dev).",
     "savePromptBanner": "Sign in with Google or Email OTP to save your current terrace plan.",
+    "googleMissingCredential": "Google Sign-In did not return a credential.",
+    "googleFailed": "Google Sign-In failed.",
+    "googleCancelled": "Google Sign-In was cancelled or failed.",
     "skipGuest": "Skip for now (Try as Guest)"
   },
   "setup": {
@@ -160,7 +199,9 @@
     "unitKg": "kg",
     "unitG": "g",
     "bagsHeading": "Grow Bags Needed",
-    "bagsExistingNote": "Using your own existing pots — no new grow bags added to budget.",
+    "bagsExistingNote": "Using your own existing pots — adjust any pot size below to match what you own.",
+    "customizePotSizesHeading": "Customize Pot / Bag Sizes",
+    "potSizeLabel": "Pot size",
     "forPlantsPrefix": "For:",
     "sunlightPushbackLabel": "Sunlight Check:",
     "showMathToggle": "Show Math (How we calculated this)",
@@ -173,8 +214,23 @@
     "sendWhatsApp": "Send to WhatsApp",
     "savePlan": "Save My Garden Plan",
     "signInToSave": "Sign in to Save My Garden Plan",
+    "viewSavedPlans": "View Saved Plans",
     "statusPdfReady": "Print dialog opened — choose 'Save as PDF' to download.",
     "statusWhatsAppOpened": "Opened WhatsApp with your terrace garden plan.",
-    "statusPlanSaved": "Terrace garden plan saved to your account."
+    "statusPlanSaved": "Terrace garden plan saved to your account.",
+    "whatsappTitle": "terraceMaali Nursery Shopping List",
+    "whatsappExistingPots": "Using existing pots",
+    "whatsappSpecsHeading": "Buying Specs Checklist:"
+  },
+  "saved": {
+    "backAriaLabel": "Back",
+    "heading": "My Saved Plans",
+    "emptyTitle": "No saved terrace plans yet",
+    "emptyBody": "Calculate a soil & budget plan and tap Save My Garden Plan to keep it here for your nursery trip.",
+    "startNewButton": "Plan a New Garden",
+    "openPlanButton": "Open Plan",
+    "deleteAriaLabel": "Delete saved plan",
+    "potsLabel": "pots",
+    "wetWeightLabel": "wet"
   }
 }

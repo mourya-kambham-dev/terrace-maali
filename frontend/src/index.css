@@ -41,6 +41,12 @@
 
 @layer utilities {
   .warm-card {
+    background-color: var(--color-surface-elevated);
+    border: 1px solid var(--color-border);
+    box-shadow: 0 2px 12px rgba(35, 33, 20, 0.05);
+  }
+
+  .warm-card-tinted {
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
     box-shadow: 0 2px 10px rgba(35, 33, 20, 0.04);
@@ -49,13 +55,13 @@
   .warm-card-selected {
     background-color: var(--color-surface);
     border: 2px solid var(--color-primary);
-    box-shadow: 0 2px 10px rgba(35, 33, 20, 0.04);
+    box-shadow: 0 6px 18px rgba(200, 67, 43, 0.12);
   }
 
   .warm-elevated {
     background-color: var(--color-surface-elevated);
     border: 1px solid var(--color-border);
-    box-shadow: 0 2px 10px rgba(35, 33, 20, 0.04);
+    box-shadow: 0 4px 16px rgba(35, 33, 20, 0.06);
   }
 
   .step-enter {

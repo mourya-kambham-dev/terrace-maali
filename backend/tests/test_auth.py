@@ -20,7 +20,7 @@ def test_valid_otp_and_jwt_issuance() -> None:
     send_res = auth_router.send_otp(SendOtpRequest(email=email))
     assert send_res.expires_in_minutes == settings.otp_expiry_minutes
 
-    otp_code, _ = auth_router._otp_store[email]
+    otp_code, _, _ = auth_router._otp_store[email]
     assert len(otp_code) == 6
 
     auth_res = auth_router.verify_otp(VerifyOtpRequest(email=email, otp=otp_code))
@@ -42,10 +42,10 @@ def test_valid_otp_and_jwt_issuance() -> None:
 def test_expired_otp_rejected() -> None:
     email = "expired@example.com"
     auth_router.send_otp(SendOtpRequest(email=email))
-    otp_code, _ = auth_router._otp_store[email]
+    otp_code, _, _ = auth_router._otp_store[email]
 
     # Force expiry into the past
-    auth_router._otp_store[email] = (otp_code, time.time() - 10)
+    auth_router._otp_store[email] = (otp_code, time.time() - 10, 0)
 
     with pytest.raises(HTTPException) as exc_info:
         auth_router.verify_otp(VerifyOtpRequest(email=email, otp=otp_code))
@@ -56,7 +56,7 @@ def test_expired_otp_rejected() -> None:
 def test_invalid_otp_rejected() -> None:
     email = "wrong@example.com"
     auth_router.send_otp(SendOtpRequest(email=email))
-    otp_code, _ = auth_router._otp_store[email]
+    otp_code, _, _ = auth_router._otp_store[email]
     wrong_otp = "000000" if otp_code != "000000" else "999999"
 
     with pytest.raises(HTTPException) as exc_info:

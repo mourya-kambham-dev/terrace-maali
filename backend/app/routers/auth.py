@@ -24,9 +24,11 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 _EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 RATE_LIMIT_MAX_REQUESTS = 3
 RATE_LIMIT_WINDOW_SECONDS = 15 * 60
+MAX_OTP_VERIFY_ATTEMPTS = 5
 
 # In-memory stores (swap for Redis / DynamoDB in production)
-_otp_store: dict[str, tuple[str, float]] = {}
+# _otp_store maps email -> (otp_code, expires_at, failed_attempts)
+_otp_store: dict[str, tuple[str, float, int]] = {}
 _otp_rate_limit_store: dict[str, list[float]] = {}
 
 
@@ -86,7 +88,7 @@ def send_otp(payload: SendOtpRequest) -> SendOtpResponse:
     otp_code = f"{secrets.randbelow(1_000_000):06d}"
     expires_at = now + settings.otp_expiry_minutes * 60
 
-    _otp_store[email] = (otp_code, expires_at)
+    _otp_store[email] = (otp_code, expires_at, 0)
     recent_attempts.append(now)
     _otp_rate_limit_store[email] = recent_attempts
 
@@ -110,7 +112,7 @@ def verify_otp(payload: VerifyOtpRequest) -> AuthResponse:
             detail="No active verification code found. Please request a new OTP.",
         )
 
-    expected_otp, expires_at = record
+    expected_otp, expires_at, failed_attempts = record
     if time.time() > expires_at:
         _otp_store.pop(email, None)
         raise HTTPException(
@@ -119,6 +121,14 @@ def verify_otp(payload: VerifyOtpRequest) -> AuthResponse:
         )
 
     if not secrets.compare_digest(payload.otp, expected_otp):
+        next_attempts = failed_attempts + 1
+        if next_attempts >= MAX_OTP_VERIFY_ATTEMPTS:
+            _otp_store.pop(email, None)
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many incorrect OTP attempts. Please request a new verification code.",
+            )
+        _otp_store[email] = (expected_otp, expires_at, next_attempts)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid verification code. Please check and try again.",

@@ -137,7 +137,7 @@ export function LoginPage({
 
   const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
     if (!credentialResponse.credential) {
-      setFeedback({ text: 'Google Sign-In did not return a credential.', isError: true });
+      setFeedback({ text: t.login.googleMissingCredential, isError: true });
       return;
     }
     setIsSubmitting(true);
@@ -148,7 +148,7 @@ export function LoginPage({
       onContinue();
     } catch (err: unknown) {
       setFeedback({
-        text: err instanceof Error ? err.message : 'Google Sign-In failed.',
+        text: err instanceof Error ? err.message : t.login.googleFailed,
         isError: true,
       });
     } finally {
@@ -163,7 +163,7 @@ export function LoginPage({
   ];
 
   return (
-    <div className="step-enter min-h-[100dvh] w-full bg-bg flex flex-col justify-between px-4 sm:px-6 py-7 md:py-12 max-w-lg mx-auto">
+    <div className="step-enter min-h-[calc(100dvh-4rem)] w-full bg-bg flex flex-col justify-between px-4 sm:px-6 py-7 md:py-10 max-w-lg mx-auto">
       <main className="flex flex-col gap-6 w-full my-auto">
         <header className="flex flex-col items-center text-center gap-3">
           <BrandLogoMark size="md" />
@@ -207,7 +207,7 @@ export function LoginPage({
                 useOneTap
                 onSuccess={handleGoogleSuccess}
                 onError={() =>
-                  setFeedback({ text: 'Google Sign-In was cancelled or failed.', isError: true })
+                  setFeedback({ text: t.login.googleCancelled, isError: true })
                 }
                 width="360"
                 theme="outline"

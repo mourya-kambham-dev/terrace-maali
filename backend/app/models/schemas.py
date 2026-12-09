@@ -49,10 +49,11 @@ class WarningTip(BaseModel):
 
 
 class PlantSelection(BaseModel):
-    """Selected plant ID and pot/bag count requested by the user."""
+    """Selected plant ID, pot/bag count, and optional container size override."""
 
     plant_id: str = Field(..., min_length=1)
     count: int = Field(..., ge=1, le=50)
+    container_id: Optional[str] = Field(default=None, min_length=1)
 
 
 class PlanRequest(BaseModel):

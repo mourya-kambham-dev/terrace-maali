@@ -1,7 +1,7 @@
 import { Calculator, CaretDown, CaretUp, CheckSquare, Lightbulb, PottedPlant, Scales, SunHorizon, Tag } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { useLang } from '../context/LangContext';
-import { PlanResponseData, StartMode } from '../types/garden';
+import { ApiContainer, ApiPlant, PlanResponseData, PlantId, StartMode } from '../types/garden';
 
 export function PlanBudgetCard({
   plan,
@@ -27,7 +27,7 @@ export function PlanBudgetCard({
   ];
 
   return (
-    <article className="warm-card w-full rounded-xl border-t-[3px] border-t-secondary p-5 flex flex-col items-start gap-3">
+    <article className="warm-card-tinted w-full rounded-xl border-t-[3px] border-t-secondary p-5 flex flex-col items-start gap-3">
       <div className="w-full flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <span className="font-body text-body-md text-text-muted capitalize">
@@ -53,11 +53,10 @@ export function PlanBudgetCard({
           return (
             <div
               key={tierItem.tier}
-              className={`rounded-lg p-2.5 border ${
-                isCurrent
-                  ? 'bg-surface-elevated border-primary'
-                  : 'bg-bg border-border'
-              }`}
+              className={`rounded-lg p-2.5 border ${isCurrent
+                ? 'bg-surface-elevated border-primary'
+                : 'bg-bg border-border'
+                }`}
             >
               <div className="font-label text-[13px] text-text-muted capitalize">
                 {tierItem.tier}
@@ -383,6 +382,65 @@ export function BuyingSpecsCard({ plan }: { plan: PlanResponseData }) {
             </span>
           </li>
         ))}
+      </ul>
+    </article>
+  );
+}
+
+export function PotSizeCustomizerCard({
+  entries,
+  catalog,
+  containers,
+  potOverrides,
+  onChangePotSize,
+}: {
+  entries: { plant_id: string; count: number }[];
+  catalog: ApiPlant[];
+  containers: ApiContainer[];
+  potOverrides: Record<PlantId, string>;
+  onChangePotSize: (plantId: PlantId, containerId: string) => void;
+}) {
+  const { t } = useLang();
+  if (containers.length === 0 || entries.length === 0) return null;
+  const plantMap = new Map(catalog.map((p) => [p.id, p]));
+
+  return (
+    <article className="warm-elevated w-full rounded-xl p-5 flex flex-col gap-3">
+      <header className="flex items-center gap-2">
+        <PottedPlant size={20} weight="duotone" color="#E5A000" aria-hidden="true" />
+        <h2 className="font-title text-title-lg text-text-primary">
+          {t.result.customizePotSizesHeading}
+        </h2>
+      </header>
+      <ul className="divide-y divide-border">
+        {entries.map((entry) => {
+          const plant = plantMap.get(entry.plant_id);
+          const currentCid =
+            potOverrides[entry.plant_id] || plant?.recommended_container_id || '12x12';
+          const displayName = plant?.name.en ?? entry.plant_id.replace(/_/g, ' ');
+          return (
+            <li
+              key={entry.plant_id}
+              className="py-2.5 first:pt-1 last:pb-0 flex items-center justify-between gap-3"
+            >
+              <span className="font-body text-body-md text-text-primary tabular-nums">
+                {displayName} × {entry.count}
+              </span>
+              <select
+                aria-label={`${t.result.potSizeLabel} ${displayName}`}
+                value={currentCid}
+                onChange={(e) => onChangePotSize(entry.plant_id, e.target.value)}
+                className="no-print min-h-[38px] px-3 py-1 rounded-lg bg-surface border border-border font-mono text-[14px] text-text-primary focus:border-accent focus:outline-none"
+              >
+                {containers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.id.replace('x', '×')} ({c.volume_liters} L)
+                  </option>
+                ))}
+              </select>
+            </li>
+          );
+        })}
       </ul>
     </article>
   );

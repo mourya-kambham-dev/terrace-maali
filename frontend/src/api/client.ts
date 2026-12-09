@@ -1,4 +1,5 @@
 import {
+  ApiContainer,
   ApiPlant,
   AuthResponse,
   PlanRequestPayload,
@@ -40,6 +41,14 @@ export async function fetchPlants(filters?: PlantQueryFilters): Promise<ApiPlant
     throw new Error(`Failed to fetch plants (${response.status})`);
   }
   return response.json() as Promise<ApiPlant[]>;
+}
+
+export async function fetchContainers(): Promise<ApiContainer[]> {
+  const response = await fetch(`${API_BASE_URL}/api/containers`);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch containers (${response.status})`);
+  }
+  return response.json() as Promise<ApiContainer[]>;
 }
 
 export async function calculatePlan(
