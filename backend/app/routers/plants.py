@@ -2,8 +2,8 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Query
 
-from app.models.schemas import Container, Plant
-from app.services.soil_engine import get_all_containers, get_all_plants
+from app.models.schemas import BasicsResponse, Container, Plant
+from app.services.soil_engine import get_all_containers, get_all_plants, get_basics_cards
 
 router = APIRouter(prefix="/api", tags=["plants"])
 
@@ -41,4 +41,16 @@ def list_plants(
 def list_containers() -> list[Container]:
     """Return standard Indian HDPE grow-bag / pot sizes and base INR prices."""
     return get_all_containers()
+
+
+@router.get("/basics", response_model=BasicsResponse)
+def list_basics(
+    topic: Optional[str] = Query(
+        default=None,
+        description="Optional topic filter (soil, sun, containers, watering, pests, buying).",
+    ),
+) -> BasicsResponse:
+    """Return 5-Minute Basics gardening fundamental cards."""
+    cards = get_basics_cards(topic=topic)
+    return BasicsResponse(total=len(cards), cards=cards)
 

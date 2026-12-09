@@ -48,6 +48,24 @@ class WarningTip(BaseModel):
     message: LocalizedText
 
 
+class BasicsCard(BaseModel):
+    """Bite-sized gardening fundamental card (AWS-ready localized text)."""
+
+    id: str
+    topic: Literal["soil", "sun", "containers", "watering", "pests", "buying"]
+    title: LocalizedText
+    summary: LocalizedText
+    action_tip: LocalizedText
+    read_time_sec: int = Field(..., ge=5, le=300)
+
+
+class BasicsResponse(BaseModel):
+    """Response payload for GET /api/basics."""
+
+    total: int = Field(..., ge=0)
+    cards: list[BasicsCard]
+
+
 class PlantSelection(BaseModel):
     """Selected plant ID, pot/bag count, and optional container size override."""
 

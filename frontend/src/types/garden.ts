@@ -162,3 +162,25 @@ export interface SavedPlanRecord {
   potOverrides?: Record<PlantId, string>;
   plan: PlanResponseData;
 }
+
+export type BasicsTopic =
+  | 'soil'
+  | 'sun'
+  | 'containers'
+  | 'watering'
+  | 'pests'
+  | 'buying';
+
+export interface BasicsCard {
+  id: string;
+  topic: BasicsTopic;
+  title: LocalizedText;
+  summary: LocalizedText;
+  action_tip: LocalizedText;
+  read_time_sec: number;
+}
+
+export interface BasicsResponse {
+  total: number;
+  cards: BasicsCard[];
+}

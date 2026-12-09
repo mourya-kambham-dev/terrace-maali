@@ -4,13 +4,14 @@ from fastapi import HTTPException
 from app.main import app
 from app.models.schemas import PlanRequest, PlantSelection
 from app.routers.calculator import compute_garden_plan
-from app.routers.plants import list_plants
+from app.routers.plants import list_basics, list_plants
 from app.services.soil_engine import (
     calculate_plan,
     calculate_soil_mix,
     get_all_containers,
     get_all_plants,
     get_all_warnings,
+    get_basics_cards,
 )
 
 
@@ -202,4 +203,21 @@ def test_sunlight_warnings_pushback_for_partial_and_shade() -> None:
     )
     assert len(shade_with_leafy.sunlight_warnings) == 1
     assert shade_with_leafy.sunlight_warnings[0].id == "deep_shade_note"
+
+
+def test_basics_cards_loader_and_topic_filter() -> None:
+    all_res = list_basics(topic=None)
+    assert all_res.total == 18
+    assert len(all_res.cards) == 18
+    assert all(
+        c.title.en and c.summary.en and c.action_tip.en and c.read_time_sec > 0
+        for c in all_res.cards
+    )
+
+    soil_res = list_basics(topic="SOIL")
+    assert soil_res.total > 0
+    assert all(c.topic == "soil" for c in soil_res.cards)
+
+    direct_soil = get_basics_cards(topic="soil")
+    assert len(direct_soil) == soil_res.total
 

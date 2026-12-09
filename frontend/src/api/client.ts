@@ -2,6 +2,7 @@ import {
   ApiContainer,
   ApiPlant,
   AuthResponse,
+  BasicsResponse,
   PlanRequestPayload,
   PlanResponseData,
   SendOtpResponse,
@@ -49,6 +50,21 @@ export async function fetchContainers(): Promise<ApiContainer[]> {
     throw new Error(`Failed to fetch containers (${response.status})`);
   }
   return response.json() as Promise<ApiContainer[]>;
+}
+
+export async function fetchBasicsCards(topic?: string): Promise<BasicsResponse> {
+  const params = new URLSearchParams();
+  if (topic && topic !== 'all') {
+    params.set('topic', topic);
+  }
+  const query = params.toString();
+  const response = await fetch(
+    `${API_BASE_URL}/api/basics${query ? `?${query}` : ''}`
+  );
+  if (!response.ok) {
+    throw new Error(`Failed to fetch basics cards (${response.status})`);
+  }
+  return response.json() as Promise<BasicsResponse>;
 }
 
 export async function calculatePlan(

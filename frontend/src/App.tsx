@@ -5,6 +5,7 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-route
 import { AppShell } from './components/AppShell';
 import { AuthProvider } from './context/AuthContext';
 import { LangProvider } from './context/LangContext';
+import { BasicsDeck } from './pages/BasicsDeck';
 import { LoginPage } from './pages/LoginPage';
 import { SavedPlansPage } from './pages/SavedPlansPage';
 import { WorkspacePage } from './pages/WorkspacePage';
@@ -196,6 +197,7 @@ function AppRoutes() {
             />
           }
         />
+        <Route path="/basics" element={<BasicsDeck />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>

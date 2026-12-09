@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle, WarningCircle } from '@phosphor-icons/react';
+import { ArrowLeft, BookOpen, CheckCircle, ListChecks, SlidersHorizontal, WarningCircle } from '@phosphor-icons/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { calculatePlan, fetchContainers, fetchPlants } from '../api/client';
 import {
@@ -13,8 +13,10 @@ import {
   SoilMixCard,
   WetWeightCard,
 } from '../components/PlanResultCards';
+import { SetupChecklist } from '../components/SetupChecklist';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
+import { BasicsDeck } from './BasicsDeck';
 import {
   ApiContainer,
   ApiPlant,
@@ -112,6 +114,7 @@ export function PlanResult({
 }: PlanResultProps) {
   const { t } = useLang();
   const { isAuthenticated, user } = useAuth();
+  const [activeTab, setActiveTab] = useState<'plan' | 'checklist' | 'basics'>('plan');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [plan, setPlan] = useState<PlanResponseData | null>(null);
   const [catalog, setCatalog] = useState<ApiPlant[]>([]);
@@ -337,29 +340,92 @@ export function PlanResult({
 
         {!isLoading && plan && (
           <>
-            <PlanBudgetCard plan={plan} estimatedSavings={estimatedSavings} />
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-              <SoilMixCard plan={plan} cocopeatExpandedL={cocopeatExpandedL} />
-              <GrowBagsCard
-                plan={plan}
-                startMode={startMode}
-                plantsByContainer={plantsByContainer}
-              />
+            <div
+              role="tablist"
+              aria-label={t.result.heading}
+              className="no-print grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-surface border border-border"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'plan'}
+                onClick={() => setActiveTab('plan')}
+                className={`min-h-[40px] px-3 rounded-lg font-label text-[13px] inline-flex items-center justify-center gap-1.5 transition-colors ${
+                  activeTab === 'plan'
+                    ? 'bg-surface-elevated text-primary border border-border shadow-sm'
+                    : 'text-text-muted hover:text-text-primary'
+                }`}
+              >
+                <SlidersHorizontal size={15} aria-hidden="true" />
+                <span>{t.workspace.drawerTabPlan}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'checklist'}
+                onClick={() => setActiveTab('checklist')}
+                className={`min-h-[40px] px-3 rounded-lg font-label text-[13px] inline-flex items-center justify-center gap-1.5 transition-colors ${
+                  activeTab === 'checklist'
+                    ? 'bg-surface-elevated text-accent border border-border shadow-sm'
+                    : 'text-text-muted hover:text-text-primary'
+                }`}
+              >
+                <ListChecks size={15} aria-hidden="true" />
+                <span>{t.workspace.drawerTabChecklist}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'basics'}
+                onClick={() => setActiveTab('basics')}
+                className={`min-h-[40px] px-3 rounded-lg font-label text-[13px] inline-flex items-center justify-center gap-1.5 transition-colors ${
+                  activeTab === 'basics'
+                    ? 'bg-surface-elevated text-primary border border-border shadow-sm'
+                    : 'text-text-muted hover:text-text-primary'
+                }`}
+              >
+                <BookOpen size={15} aria-hidden="true" />
+                <span>{t.workspace.drawerTabBasics}</span>
+              </button>
             </div>
 
-            <PotSizeCustomizerCard
-              entries={selectedEntries}
-              catalog={catalog}
-              containers={containers}
-              potOverrides={potOverrides}
-              onChangePotSize={onChangePotSize}
-            />
+            {activeTab === 'basics' && <BasicsDeck embedded />}
 
-            <MathBreakdownDrawer plan={plan} />
-            <WetWeightCard plan={plan} />
-            <BuyingSpecsCard plan={plan} />
-            <PlanWarningsAndTips plan={plan} />
+            {activeTab === 'checklist' && (
+              <SetupChecklist
+                plan={plan}
+                startMode={startMode}
+                selectedPlantIds={selectedEntries.map((e) => e.plant_id)}
+              />
+            )}
+
+            {activeTab === 'plan' && (
+              <>
+                <PlanBudgetCard plan={plan} estimatedSavings={estimatedSavings} />
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+                  <SoilMixCard plan={plan} cocopeatExpandedL={cocopeatExpandedL} />
+                  <GrowBagsCard
+                    plan={plan}
+                    startMode={startMode}
+                    plantsByContainer={plantsByContainer}
+                  />
+                </div>
+
+                <PotSizeCustomizerCard
+                  entries={selectedEntries}
+                  catalog={catalog}
+                  containers={containers}
+                  potOverrides={potOverrides}
+                  onChangePotSize={onChangePotSize}
+                />
+
+                <MathBreakdownDrawer plan={plan} />
+                <WetWeightCard plan={plan} />
+                <BuyingSpecsCard plan={plan} />
+                <PlanWarningsAndTips plan={plan} />
+              </>
+            )}
           </>
         )}
 

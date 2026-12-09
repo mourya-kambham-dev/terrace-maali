@@ -1,0 +1,279 @@
+import { ArrowLeft, ArrowRight, Clock, Lightbulb, WarningCircle } from '@phosphor-icons/react';
+import { AnimatePresence, m, PanInfo } from 'framer-motion';
+import { useCallback, useEffect, useState } from 'react';
+import { fetchBasicsCards } from '../api/client';
+import { useLang } from '../context/LangContext';
+import { BasicsCard, BasicsTopic } from '../types/garden';
+
+type TopicFilter = 'all' | BasicsTopic;
+
+interface BasicsDeckProps {
+  embedded?: boolean;
+}
+
+export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
+  const { t } = useLang();
+  const [activeTopic, setActiveTopic] = useState<TopicFilter>('all');
+  const [cards, setCards] = useState<BasicsCard[]>([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setIsLoading(true);
+    setError(null);
+
+    fetchBasicsCards(activeTopic === 'all' ? undefined : activeTopic)
+      .then((res) => {
+        if (!cancelled) {
+          setCards(res.cards);
+          setCurrentIndex(0);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : t.basics.errorHint);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTopic, reloadKey, t.basics.errorHint]);
+
+  const goPrev = useCallback(() => {
+    setDirection(-1);
+    setCurrentIndex((prev) => Math.max(0, prev - 1));
+  }, []);
+
+  const goNext = useCallback(() => {
+    setDirection(1);
+    setCurrentIndex((prev) => Math.min(cards.length - 1, prev + 1));
+  }, [cards.length]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowLeft') goPrev();
+      if (event.key === 'ArrowRight') goNext();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [goNext, goPrev]);
+
+  const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    if (info.offset.x < -60 && currentIndex < cards.length - 1) {
+      goNext();
+    } else if (info.offset.x > 60 && currentIndex > 0) {
+      goPrev();
+    }
+  };
+
+  const topics: { id: TopicFilter; label: string }[] = [
+    { id: 'all', label: t.basics.topicAll },
+    { id: 'soil', label: t.basics.topicSoil },
+    { id: 'sun', label: t.basics.topicSun },
+    { id: 'containers', label: t.basics.topicContainers },
+    { id: 'watering', label: t.basics.topicWatering },
+    { id: 'pests', label: t.basics.topicPests },
+    { id: 'buying', label: t.basics.topicBuying },
+  ];
+
+  const activeCard = cards[currentIndex];
+  const progressRatio = cards.length > 0 ? (currentIndex + 1) / cards.length : 0;
+
+  return (
+    <div
+      className={
+        embedded
+          ? 'w-full flex flex-col gap-4'
+          : 'step-enter w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5'
+      }
+    >
+      {!embedded && (
+        <header className="flex flex-col gap-1">
+          <h1 className="font-display text-headline-md md:text-headline-lg text-text-primary">
+            {t.basics.heading}
+          </h1>
+          <p className="font-body text-body-md text-text-muted">
+            {t.basics.subheading}
+          </p>
+        </header>
+      )}
+
+      {/* Topic filter pills */}
+      <nav aria-label={t.basics.heading} className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        {topics.map((topic) => {
+          const isActive = activeTopic === topic.id;
+          return (
+            <button
+              key={topic.id}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => setActiveTopic(topic.id)}
+              className={`shrink-0 whitespace-nowrap min-h-[38px] px-3.5 rounded-full font-label text-[13px] transition-colors ${
+                isActive
+                  ? 'bg-primary text-on-primary'
+                  : 'bg-surface text-text-primary border border-border hover:border-primary'
+              }`}
+            >
+              {topic.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {error && (
+        <div
+          role="alert"
+          className="w-full rounded-xl bg-crimson-bg border border-border p-4 flex items-center justify-between gap-3"
+        >
+          <div className="flex items-center gap-2.5">
+            <WarningCircle size={20} weight="fill" className="text-crimson-icon shrink-0" aria-hidden="true" />
+            <span className="font-body text-body-md text-crimson-text">
+              {error}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setReloadKey((k) => k + 1)}
+            className="shrink-0 px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label text-label-md"
+          >
+            {t.basics.retryButton}
+          </button>
+        </div>
+      )}
+
+      {isLoading ? (
+        <div
+          aria-busy="true"
+          aria-label={t.basics.loadingLabel}
+          className="warm-card-tinted rounded-2xl p-6 h-64 flex flex-col justify-between animate-pulse"
+        >
+          <div className="h-4 w-24 rounded-full bg-warning-bg" />
+          <div className="space-y-2.5">
+            <div className="h-6 w-3/4 rounded bg-border" />
+            <div className="h-4 w-full rounded bg-border" />
+            <div className="h-4 w-5/6 rounded bg-border" />
+          </div>
+          <div className="h-12 w-full rounded-xl bg-warning-bg" />
+        </div>
+      ) : cards.length === 0 ? (
+        <p className="font-body text-body-md text-text-muted py-8 text-center">
+          {t.basics.emptyTopic}
+        </p>
+      ) : (
+        <>
+          {/* Turmeric progress bar & counter */}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between text-[13px] font-label text-text-muted tabular-nums">
+              <span>
+                {t.basics.cardCounterPrefix} {currentIndex + 1} {t.basics.cardCounterOf}{' '}
+                {cards.length}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Clock size={14} aria-hidden="true" />
+                <span>
+                  {activeCard.read_time_sec} {t.basics.readTimeSuffix}
+                </span>
+              </span>
+            </div>
+            <div
+              className="w-full h-2 rounded-full bg-border overflow-hidden"
+              role="progressbar"
+              aria-valuenow={currentIndex + 1}
+              aria-valuemin={1}
+              aria-valuemax={cards.length}
+            >
+              <div
+                className="progress-fill h-full w-full rounded-full bg-secondary"
+                style={{ transform: `scaleX(${progressRatio})` }}
+              />
+            </div>
+          </div>
+
+          {/* Swipeable card viewport */}
+          <div className="overflow-hidden">
+            <AnimatePresence mode="wait" custom={direction} initial={false}>
+              {activeCard && (
+                <m.article
+                  key={activeCard.id}
+                  custom={direction}
+                  initial={{ opacity: 0, x: direction * 36 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -direction * 36 }}
+                  transition={{ duration: 0.2 }}
+                  drag="x"
+                  dragConstraints={{ left: 0, right: 0 }}
+                  dragElastic={0.2}
+                  onDragEnd={handleDragEnd}
+                  className="warm-card-tinted rounded-2xl p-5 sm:p-6 flex flex-col gap-4 cursor-grab active:cursor-grabbing select-none"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-surface-elevated border border-border font-label text-[12px] text-primary uppercase tracking-wide">
+                      {activeCard.topic}
+                    </span>
+                  </div>
+
+                  <h2 className="font-display text-headline-md text-text-primary text-balance">
+                    {activeCard.title.en}
+                  </h2>
+
+                  <p className="font-body text-[16px] leading-[1.6] text-text-primary text-pretty">
+                    {activeCard.summary.en}
+                  </p>
+
+                  <div className="rounded-xl bg-warning-bg border border-secondary p-4 flex items-start gap-2.5">
+                    <Lightbulb
+                      size={20}
+                      weight="duotone"
+                      color="#B86B00"
+                      className="shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <p className="font-body text-body-md text-warning-text text-pretty">
+                      <strong className="font-label">{t.basics.quickActionLabel}</strong>{' '}
+                      {activeCard.action_tip.en}
+                    </p>
+                  </div>
+                </m.article>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Previous / Next controls */}
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              disabled={currentIndex === 0}
+              onClick={goPrev}
+              className="min-h-[44px] px-4 rounded-xl border border-border bg-surface-elevated text-text-primary font-label text-label-md inline-flex items-center gap-1.5 hover:border-primary disabled:opacity-40 transition-colors"
+            >
+              <ArrowLeft size={16} weight="bold" aria-hidden="true" />
+              <span>{t.basics.prevButton}</span>
+            </button>
+
+            <span className="hidden sm:inline font-body text-[13px] text-text-muted">
+              {t.basics.swipeHint}
+            </span>
+
+            <button
+              type="button"
+              disabled={currentIndex >= cards.length - 1}
+              onClick={goNext}
+              className="min-h-[44px] px-4 rounded-xl bg-accent text-on-accent font-label text-label-md inline-flex items-center gap-1.5 hover:bg-accent-hover disabled:opacity-40 transition-colors"
+            >
+              <span>{t.basics.nextButton}</span>
+              <ArrowRight size={16} weight="bold" aria-hidden="true" />
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

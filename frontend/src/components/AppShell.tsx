@@ -1,4 +1,4 @@
-import { BookmarkSimple, Compass, SignOut, UserCircle } from '@phosphor-icons/react';
+import { BookOpen, BookmarkSimple, Compass, SignOut, UserCircle } from '@phosphor-icons/react';
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -22,6 +22,7 @@ export function AppShell({
     location.pathname === '/setup' ||
     location.pathname === '/plants' ||
     location.pathname === '/plan';
+  const isBasics = location.pathname === '/basics';
   const isSaved = location.pathname === '/saved';
 
   return (
@@ -51,6 +52,19 @@ export function AppShell({
             >
               <Compass size={16} weight="duotone" aria-hidden="true" />
               <span>{t.nav.planner}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/basics')}
+              className={`min-h-[38px] px-3 py-1.5 rounded-full font-label text-[14px] inline-flex items-center gap-1.5 transition-colors ${
+                isBasics
+                  ? 'bg-primary text-on-primary'
+                  : 'bg-surface text-text-primary border border-border hover:border-primary'
+              }`}
+            >
+              <BookOpen size={16} weight="duotone" aria-hidden="true" />
+              <span className="hidden sm:inline">{t.nav.basics}</span>
             </button>
 
             <button

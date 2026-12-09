@@ -1,0 +1,254 @@
+[
+  {
+    "id": "npk_plain_english",
+    "topic": "soil",
+    "title": {
+      "en": "NPK in Plain English"
+    },
+    "summary": {
+      "en": "Every plant needs three main nutrients: Nitrogen (N) for leafy growth, Phosphorus (P) for strong roots, and Potassium (K) for flowers and fruiting. In a home terrace garden, vermicompost and neem cake supply gentle, slow-release NPK without burning roots."
+    },
+    "action_tip": {
+      "en": "Add 2 handfuls of vermicompost per pot every 15 days instead of buying chemical NPK granules."
+    },
+    "read_time_sec": 20
+  },
+  {
+    "id": "why_40_30_30_protects_slab",
+    "topic": "soil",
+    "title": {
+      "en": "Why 40-30-30 Protects Your Terrace Slab"
+    },
+    "summary": {
+      "en": "Pure red or garden soil turns heavy and waterlogged when rained on, adding unnecessary dead-load to your roof. Mixing 40% soil, 30% cocopeat, and 30% vermicompost cuts saturated weight by roughly 40% while keeping roots airy."
+    },
+    "action_tip": {
+      "en": "Never fill a terrace grow bag with 100% nursery soil; always blend in cocopeat and compost first."
+    },
+    "read_time_sec": 20
+  },
+  {
+    "id": "cocopeat_wash_and_expand",
+    "topic": "soil",
+    "title": {
+      "en": "Expand & Wash Low-EC Cocopeat Blocks"
+    },
+    "summary": {
+      "en": "A dry 5 kg cocopeat brick expands to roughly 60 liters when soaked in water. Unwashed high-salt cocopeat can scorch tender seedling roots, so rinsing or buying low-EC washed blocks makes a huge difference."
+    },
+    "action_tip": {
+      "en": "Soak a 5 kg block in 25–30 L water for 20 minutes, squeeze out excess water, and fluff before mixing."
+    },
+    "read_time_sec": 25
+  },
+  {
+    "id": "soil_squeeze_moisture_test",
+    "topic": "soil",
+    "title": {
+      "en": "The 5-Second Soil Squeeze Test"
+    },
+    "summary": {
+      "en": "Good terrace potting mix should feel like a wrung-out sponge—damp and crumbly, never muddy or dripping. If water drips when you squeeze a handful, the mix needs more cocopeat or drainage holes."
+    },
+    "action_tip": {
+      "en": "Before planting, squeeze a handful of moist mix: it should hold shape briefly and crumble when poked."
+    },
+    "read_time_sec": 15
+  },
+  {
+    "id": "full_sun_vs_partial_shade",
+    "topic": "sun",
+    "title": {
+      "en": "Full Sun (6+ hrs) vs. Partial Shade (3–5 hrs)"
+    },
+    "summary": {
+      "en": "Fruiting crops like Tomato, Green Chilli, Brinjal, and Okra need 6+ hours of direct Indian sunlight to set fruit. Leafy greens and herbs like Coriander, Spinach, and Mint actually prefer 3–5 hours and bolt less in afternoon shade."
+    },
+    "action_tip": {
+      "en": "Track where sunlight hits your terrace at 9 AM, 1 PM, and 4 PM before placing heavy 15×15 bags."
+    },
+    "read_time_sec": 25
+  },
+  {
+    "id": "summer_afternoon_heat_shield",
+    "topic": "sun",
+    "title": {
+      "en": "Protecting Pots from Harsh Afternoon Heat"
+    },
+    "summary": {
+      "en": "In Indian summers (40°C+), black HDPE bags and concrete slabs radiate intense heat that cooks surface roots. Grouping pots together and mulching the top inch with dry leaves keeps root zones cooler."
+    },
+    "action_tip": {
+      "en": "Place taller fruiting bags on the west side to cast light afternoon shade onto leafy greens."
+    },
+    "read_time_sec": 20
+  },
+  {
+    "id": "dry_twig_bottom_fill_hack",
+    "topic": "containers",
+    "title": {
+      "en": "Save 25% Soil in 15×15+ Bags with Dry Twigs"
+    },
+    "summary": {
+      "en": "Deep 15×15 and 18×18 grow bags take 43–75 liters of mix, which gets pricey and heavy fast. Lining the bottom 25% with dry twigs, fallen leaves, and torn brown cardboard cuts soil cost and creates a natural drainage layer."
+    },
+    "action_tip": {
+      "en": "Pack 3–4 inches of dry leaves and twigs at the bottom of any 15×15 or 18×18 bag before adding soil."
+    },
+    "read_time_sec": 20
+  },
+  {
+    "id": "drainage_holes_and_risers",
+    "topic": "containers",
+    "title": {
+      "en": "Drainage Holes & Brick Risers Save Roofs"
+    },
+    "summary": {
+      "en": "Grow bags sitting flat on a terrace trap stagnant water underneath, staining tiles and causing dampness. Raising bags on 2-inch bricks or drain-cell mats lets air circulate and excess water flow straight to the drain."
+    },
+    "action_tip": {
+      "en": "Check that side-bottom holes are open, and rest every bag on two flat bricks or a drain mat."
+    },
+    "read_time_sec": 20
+  },
+  {
+    "id": "hdpe_gsm_quality_rule",
+    "topic": "containers",
+    "title": {
+      "en": "Why 220–260 GSM UV-Stabilized HDPE Matters"
+    },
+    "summary": {
+      "en": "Ultra-cheap 120–150 GSM grow bags turn brittle and split within a single Indian summer. UV-stabilized 220–260 GSM HDPE bags last 3–5 years even in direct rooftop sun."
+    },
+    "action_tip": {
+      "en": "Check the GSM spec and stitched handles before buying online—avoid listings that hide thickness."
+    },
+    "read_time_sec": 20
+  },
+  {
+    "id": "finger_knuckle_watering_rule",
+    "topic": "watering",
+    "title": {
+      "en": "The Finger-Knuckle Watering Rule"
+    },
+    "summary": {
+      "en": "More beginner terrace plants die from overwatering than underwatering. Even if the top looks dry in the sun, cocopeat underneath often stays wet."
+    },
+    "action_tip": {
+      "en": "Poke your index finger 2 inches into the soil—only water if it feels dry at your middle knuckle."
+    },
+    "read_time_sec": 15
+  },
+  {
+    "id": "best_time_to_water_terrace",
+    "topic": "watering",
+    "title": {
+      "en": "Water Early Morning, Not Midday"
+    },
+    "summary": {
+      "en": "Watering at 1 PM wastes moisture to rapid evaporation and can scald leaves if droplets sit in harsh sun. Morning watering (6–9 AM) hydrates roots for the whole day; evening is your backup in peak summer."
+    },
+    "action_tip": {
+      "en": "Aim water gently at the base of the stem rather than soaking leaves late at night."
+    },
+    "read_time_sec": 20
+  },
+  {
+    "id": "tissue_germination_test",
+    "topic": "watering",
+    "title": {
+      "en": "3-Day Damp Tissue Seed Test"
+    },
+    "summary": {
+      "en": "Old seed packets often fail silently in soil, wasting weeks of waiting. Testing 5–10 seeds inside a damp paper towel or cotton cloth tells you in 3 days whether the packet is viable."
+    },
+    "action_tip": {
+      "en": "Fold seeds in a damp tissue inside a closed dabba for 3 days; sow the sprouted ones immediately."
+    },
+    "read_time_sec": 20
+  },
+  {
+    "id": "wait_5_days_nursery_saplings",
+    "topic": "pests",
+    "title": {
+      "en": "Wait 5–7 Days Before Repotting Nursery Plants"
+    },
+    "summary": {
+      "en": "Nursery saplings are raised under shade nets with frequent misting. Moving them straight into harsh terrace sun and a new pot on Day 1 causes transplant shock and leaf drop."
+    },
+    "action_tip": {
+      "en": "Keep new nursery saplings in partial shade on your balcony for 5–7 days before transplanting."
+    },
+    "read_time_sec": 20
+  },
+  {
+    "id": "neem_cake_vs_neem_oil",
+    "topic": "pests",
+    "title": {
+      "en": "Neem Cake (Soil) vs. Neem Oil (Leaves)"
+    },
+    "summary": {
+      "en": "Beginners often confuse the two: neem cake powder is mixed into soil to stop root grubs and nematodes, while cold-pressed neem oil is diluted in water with a drop of mild soap and sprayed under leaves for aphids and mealybugs."
+    },
+    "action_tip": {
+      "en": "Mix 5 ml neem oil + 2 drops mild liquid soap in 1 L water and spray leaf undersides at dusk."
+    },
+    "read_time_sec": 25
+  },
+  {
+    "id": "check_leaf_undersides_weekly",
+    "topic": "pests",
+    "title": {
+      "en": "Flip Leaves Once a Week"
+    },
+    "summary": {
+      "en": "Aphids, whiteflies, and mealybugs almost always hide on the underside of tender new leaves before you notice curling on top. Catching 5 bugs early takes a quick water jet; waiting two weeks ruins the plant."
+    },
+    "action_tip": {
+      "en": "Every Sunday morning, flip 3–4 young leaves per plant and wash off any clusters with a spray bottle."
+    },
+    "read_time_sec": 15
+  },
+  {
+    "id": "skip_chemical_dap_urea_upsells",
+    "topic": "buying",
+    "title": {
+      "en": "Skip Chemical DAP & Urea Upsells"
+    },
+    "summary": {
+      "en": "Local nurseries often bundle tiny packets of white urea or grey DAP granules for beginners. In small pots, even a half-spoon too much chemically burns roots and kills beneficial soil microbes."
+    },
+    "action_tip": {
+      "en": "Stick to vermicompost and neem cake for your first 60 days—your 30% compost mix is plenty."
+    },
+    "read_time_sec": 20
+  },
+  {
+    "id": "avoid_premixed_heavy_potting_bags",
+    "topic": "buying",
+    "title": {
+      "en": "Why Pre-Mixed 'Magic Potting Soil' Costs 2× More"
+    },
+    "summary": {
+      "en": "Ready-made 5 kg 'garden soil' bags sold online are often mostly sand or heavy red clay priced at ₹40–₹60/kg. Buying a 5 kg dry cocopeat block, local garden soil, and vermicompost separately saves ~30–40%."
+    },
+    "action_tip": {
+      "en": "Use the terraceMaali 40-30-30 calculator weights to buy individual inputs in bulk."
+    },
+    "read_time_sec": 20
+  },
+  {
+    "id": "check_seed_pack_date_not_photo",
+    "topic": "buying",
+    "title": {
+      "en": "Check Seed Packing Date, Not the Cover Photo"
+    },
+    "summary": {
+      "en": "Glossy online seed combos with 30 varieties for ₹199 often contain old or low-germination stock. Fresh, open-pollinated (OP) seeds packed within the last 6 months sprout reliably for beginners."
+    },
+    "action_tip": {
+      "en": "Start with 3–5 reliable varieties packed within 6 months rather than a 30-seed mega combo."
+    },
+    "read_time_sec": 20
+  }
+]

@@ -1,7 +1,9 @@
-import { CheckCircle, X } from '@phosphor-icons/react';
+import { BookOpen, CheckCircle, ListChecks, SlidersHorizontal, X } from '@phosphor-icons/react';
 import { AnimatePresence, m } from 'framer-motion';
+import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
+import { BasicsDeck } from '../pages/BasicsDeck';
 import {
   ApiContainer,
   ApiPlant,
@@ -20,6 +22,7 @@ import {
   SoilMixCard,
   WetWeightCard,
 } from './PlanResultCards';
+import { SetupChecklist } from './SetupChecklist';
 
 interface ShoppingListDrawerProps {
   isOpen: boolean;
@@ -58,6 +61,7 @@ export function ShoppingListDrawer({
 }: ShoppingListDrawerProps) {
   const { t } = useLang();
   const { isAuthenticated } = useAuth();
+  const [activeTab, setActiveTab] = useState<'plan' | 'checklist' | 'basics'>('plan');
 
   const cocopeatExpandedL = plan ? Math.round(plan.soil_mix.cocopeat_kg * 12) : 0;
   const estimatedSavings = plan
@@ -87,22 +91,83 @@ export function ShoppingListDrawer({
             transition={{ type: 'spring', stiffness: 380, damping: 36 }}
             className="print-container relative z-50 w-full max-w-lg h-full bg-bg border-l border-border shadow-2xl flex flex-col"
           >
-            <header className="no-print px-5 py-4 border-b border-border bg-bg flex items-center justify-between gap-3">
-              <h2 className="font-display text-headline-md text-text-primary">
-                {t.workspace.drawerTitle}
-              </h2>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label={t.workspace.closeDrawerAria}
-                className="w-10 h-10 rounded-full border border-border bg-surface-elevated text-text-primary inline-flex items-center justify-center hover:bg-surface"
+            <header className="no-print px-5 py-4 border-b border-border bg-bg flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-headline-md text-text-primary">
+                  {t.workspace.drawerTitle}
+                </h2>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label={t.workspace.closeDrawerAria}
+                  className="w-10 h-10 rounded-full border border-border bg-surface-elevated text-text-primary inline-flex items-center justify-center hover:bg-surface"
+                >
+                  <X size={18} weight="bold" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div
+                role="tablist"
+                aria-label={t.workspace.drawerTitle}
+                className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-surface border border-border"
               >
-                <X size={18} weight="bold" aria-hidden="true" />
-              </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'plan'}
+                  onClick={() => setActiveTab('plan')}
+                  className={`min-h-[36px] px-2 rounded-lg font-label text-[12px] inline-flex items-center justify-center gap-1 transition-colors ${
+                    activeTab === 'plan'
+                      ? 'bg-surface-elevated text-primary border border-border shadow-sm'
+                      : 'text-text-muted hover:text-text-primary'
+                  }`}
+                >
+                  <SlidersHorizontal size={14} aria-hidden="true" />
+                  <span>{t.workspace.drawerTabPlan}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'checklist'}
+                  onClick={() => setActiveTab('checklist')}
+                  className={`min-h-[36px] px-2 rounded-lg font-label text-[12px] inline-flex items-center justify-center gap-1 transition-colors ${
+                    activeTab === 'checklist'
+                      ? 'bg-surface-elevated text-accent border border-border shadow-sm'
+                      : 'text-text-muted hover:text-text-primary'
+                  }`}
+                >
+                  <ListChecks size={14} aria-hidden="true" />
+                  <span>{t.workspace.drawerTabChecklist}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'basics'}
+                  onClick={() => setActiveTab('basics')}
+                  className={`min-h-[36px] px-2 rounded-lg font-label text-[12px] inline-flex items-center justify-center gap-1 transition-colors ${
+                    activeTab === 'basics'
+                      ? 'bg-surface-elevated text-primary border border-border shadow-sm'
+                      : 'text-text-muted hover:text-text-primary'
+                  }`}
+                >
+                  <BookOpen size={14} aria-hidden="true" />
+                  <span>{t.workspace.drawerTabBasics}</span>
+                </button>
+              </div>
             </header>
 
             <div className="flex-1 overflow-y-auto px-5 py-5 flex flex-col gap-4">
-              {plan && (
+              {activeTab === 'basics' && <BasicsDeck embedded />}
+
+              {activeTab === 'checklist' && plan && (
+                <SetupChecklist
+                  plan={plan}
+                  startMode={startMode}
+                  selectedPlantIds={selectedEntries.map((e) => e.plant_id)}
+                />
+              )}
+
+              {activeTab === 'plan' && plan && (
                 <>
                   <PlanBudgetCard plan={plan} estimatedSavings={estimatedSavings} />
                   <SoilMixCard plan={plan} cocopeatExpandedL={cocopeatExpandedL} />

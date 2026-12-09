@@ -5,6 +5,7 @@ from typing import Any, Literal
 
 from app.models.schemas import (
     BagVolumeDetail,
+    BasicsCard,
     BudgetTierComparison,
     BuyingSpec,
     Container,
@@ -73,6 +74,16 @@ def get_all_containers() -> list[Container]:
 def get_all_warnings() -> list[WarningTip]:
     """Return all beginner buying traps and soil tips."""
     return [WarningTip(**item) for item in _load_json_file("warnings.json")]
+
+
+def get_basics_cards(topic: str | None = None) -> list[BasicsCard]:
+    """Return 5-Minute Basics cards, optionally filtered by topic (case-insensitive)."""
+    cards = [BasicsCard(**item) for item in _load_json_file("basics_cards.json")]
+    if topic is not None:
+        normalized = topic.strip().lower()
+        if normalized:
+            cards = [c for c in cards if c.topic.lower() == normalized]
+    return cards
 
 
 # ---------------------------------------------------------------------------

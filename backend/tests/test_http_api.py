@@ -25,6 +25,12 @@ def test_http_plants_and_containers_endpoints() -> None:
     containers = containers_res.json()
     assert [c["id"] for c in containers] == ["9x9", "12x12", "15x12", "15x15", "18x18"]
 
+    basics_res = client.get("/api/basics?topic=soil")
+    assert basics_res.status_code == 200
+    basics = basics_res.json()
+    assert basics["total"] == len(basics["cards"]) > 0
+    assert all(c["topic"] == "soil" for c in basics["cards"])
+
 
 def test_http_calculate_plan_validation_and_container_override() -> None:
     # Empty plants list should trigger Pydantic 422 validation
