@@ -34,7 +34,7 @@ export function EmailInputForm({
           placeholder={t.login.emailPlaceholder}
           aria-invalid={hasError ? 'true' : undefined}
           required
-          className="w-full min-h-[48px] px-4 py-2 rounded-lg bg-surface-elevated border border-border font-body text-body-lg text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent-90 focus:outline-none"
+          className="w-full min-h-[48px] px-4 py-2 rounded-lg bg-surface-elevated border border-border font-body text-body-lg text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-secondary-200 focus:outline-none"
         />
       </label>
 
@@ -98,7 +98,7 @@ export function OtpVerifyForm({
               onChange={(e) => onDigitChange(index, e.target.value)}
               onKeyDown={(e) => onDigitKeyDown(index, e)}
               onPaste={onDigitPaste}
-              className="w-full h-12 rounded-lg bg-surface-elevated border border-border font-mono text-title-lg text-center tabular-nums text-text-primary focus:border-accent focus:ring-2 focus:ring-accent-90 focus:outline-none"
+              className="w-full h-12 rounded-lg bg-surface-elevated border border-border font-mono text-title-lg text-center tabular-nums text-text-primary focus:border-accent focus:ring-2 focus:ring-secondary-200 focus:outline-none"
             />
           ))}
         </div>

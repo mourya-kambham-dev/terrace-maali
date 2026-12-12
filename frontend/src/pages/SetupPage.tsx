@@ -53,7 +53,7 @@ export function SetupPage({
         </div>
 
         <div
-          className="w-full h-1.5 rounded-full bg-border overflow-hidden"
+          className="w-full h-1.5 rounded-full bg-progress-track overflow-hidden"
           role="progressbar"
           aria-valuenow={50}
           aria-valuemin={0}
@@ -61,7 +61,7 @@ export function SetupPage({
           aria-label={t.setup.progressAriaLabel}
         >
           <div
-            className="progress-fill h-full w-full rounded-full bg-secondary"
+            className="progress-fill h-full w-full rounded-full bg-progress-fill-color"
             style={{ transform: 'scaleX(0.5)' }}
           />
         </div>
@@ -100,7 +100,7 @@ export function SetupPage({
 
             {startMode === 'scratch' && (
               <span
-                className="absolute top-4 right-4 w-6 h-6 rounded-full bg-accent text-on-accent flex items-center justify-center"
+                className="absolute top-4 right-4 w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center"
                 aria-hidden="true"
               >
                 <Check size={14} weight="bold" />
@@ -108,10 +108,10 @@ export function SetupPage({
             )}
 
             <div
-              className="w-12 h-12 rounded-xl bg-surface-elevated border border-border flex items-center justify-center shrink-0 text-primary"
+              className="w-12 h-12 rounded-xl bg-surface border border-border flex items-center justify-center shrink-0 text-primary"
               aria-hidden="true"
             >
-              <Bag size={26} weight="duotone" color="#C8432B" />
+              <Bag size={26} weight="duotone" className="text-selected-border" />
             </div>
 
             <div className="flex flex-col gap-1.5 pr-7">
@@ -121,8 +121,8 @@ export function SetupPage({
               <span className="font-body text-body-md text-text-muted text-pretty">
                 {t.setup.scratchDesc}
               </span>
-              <span className="inline-flex self-start items-center gap-1 px-2.5 py-0.5 rounded-full bg-warning-bg text-warning-text font-label text-[13px]">
-                <Sparkle size={13} weight="fill" color="#E5A000" aria-hidden="true" />
+              <span className="inline-flex self-start items-center gap-1 px-2.5 py-0.5 rounded-full bg-badge-sun-bg text-badge-sun-text font-label text-[13px]">
+                <Sparkle size={13} weight="fill" className="text-status-warning" aria-hidden="true" />
                 <span>{t.setup.scratchTag}</span>
               </span>
             </div>
@@ -146,7 +146,7 @@ export function SetupPage({
 
             {startMode === 'existing' && (
               <span
-                className="absolute top-4 right-4 w-6 h-6 rounded-full bg-accent text-on-accent flex items-center justify-center"
+                className="absolute top-4 right-4 w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center"
                 aria-hidden="true"
               >
                 <Check size={14} weight="bold" />
@@ -154,10 +154,10 @@ export function SetupPage({
             )}
 
             <div
-              className="w-12 h-12 rounded-xl bg-surface-elevated border border-border flex items-center justify-center shrink-0"
+              className="w-12 h-12 rounded-xl bg-surface border border-border flex items-center justify-center shrink-0"
               aria-hidden="true"
             >
-              <Plant size={26} weight="duotone" color="#E5A000" />
+              <Plant size={26} weight="duotone" className="text-accent-text" />
             </div>
 
             <div className="flex flex-col gap-1.5 pr-7">
@@ -167,7 +167,7 @@ export function SetupPage({
               <span className="font-body text-body-md text-text-muted text-pretty">
                 {t.setup.existingDesc}
               </span>
-              <span className="inline-flex self-start items-center gap-1 px-2.5 py-0.5 rounded-full bg-info-bg text-info-text font-label text-[13px]">
+              <span className="inline-flex self-start items-center gap-1 px-2.5 py-0.5 rounded-full bg-badge-shade-bg text-badge-shade-text font-label text-[13px]">
                 <span>{t.setup.existingTag}</span>
               </span>
             </div>
@@ -207,7 +207,7 @@ export function SetupPage({
 
         <article className="warm-card rounded-xl p-5 flex flex-col gap-3">
           <div className="flex items-center gap-2">
-            <Sun size={18} weight="duotone" color="#E5A000" aria-hidden="true" />
+            <Sun size={18} weight="duotone" className="text-icon-gold" aria-hidden="true" />
             <span className="font-label text-label-md text-text-primary">
               {t.setup.sunlightLabel}
             </span>
@@ -243,7 +243,7 @@ export function SetupPage({
         <button
           type="button"
           onClick={onNext}
-          className="w-full min-h-[52px] px-6 py-2.5 rounded-lg bg-accent text-on-accent font-label text-label-lg inline-flex items-center justify-center gap-2 transition-colors duration-150 hover:bg-accent-hover active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="w-full min-h-[52px] px-6 py-2.5 rounded-lg bg-primary text-white font-label text-label-lg inline-flex items-center justify-center gap-2 transition-colors duration-150 hover:bg-primary-hover active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <span>{t.setup.nextButton}</span>
         </button>

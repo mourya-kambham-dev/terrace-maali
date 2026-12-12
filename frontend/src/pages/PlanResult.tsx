@@ -1,6 +1,5 @@
 import { ArrowLeft, BookOpen, CheckCircle, ListChecks, SlidersHorizontal, WarningCircle } from '@phosphor-icons/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { calculatePlan, fetchContainers, fetchPlants } from '../api/client';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BuyingSpecsCard,
   GrowBagsCard,
@@ -16,72 +15,15 @@ import {
 import { SetupChecklist } from '../components/SetupChecklist';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
+import { usePlanner } from '../context/PlannerContext';
 import { BasicsDeck } from './BasicsDeck';
 import {
-  ApiContainer,
-  ApiPlant,
   BudgetTier,
-  PlanResponseData,
   PlantId,
-  SavedPlanRecord,
   StartMode,
   SunlightBand,
 } from '../types/garden';
-
-const SAVED_PLANS_KEY = 'terraceMaali_saved_plans_v1';
-
-function buildWhatsAppShareUrl(
-  plan: PlanResponseData,
-  selectedEntries: { plant_id: string; count: number }[],
-  cocopeatExpandedL: number,
-  labels: {
-    whatsappTitle: string;
-    potsLabel: string;
-    soilHeading: string;
-    soilGardenSoil: string;
-    soilCocopeat: string;
-    soilCocopeatExpandsPrefix: string;
-    soilCocopeatExpandsSuffix: string;
-    soilVermicompost: string;
-    soilNeemCake: string;
-    unitKg: string;
-    unitG: string;
-    bagsHeading: string;
-    whatsappExistingPots: string;
-    wetWeightHeading: string;
-    budgetHeading: string;
-    whatsappSpecsHeading: string;
-  }
-): string {
-  const plantsLine = selectedEntries
-    .map((item) => `${item.plant_id.replace(/_/g, ' ')} × ${item.count}`)
-    .join(', ');
-  const bagsLine =
-    plan.mode === 'existing_pots'
-      ? labels.whatsappExistingPots
-      : plan.containers.map((c) => `${c.count} × ${c.label.en}`).join(', ');
-  const specsLines = plan.buying_specs.map((spec) => `✓ ${spec.title.en}`).join('\n');
-
-  const text = [
-    `🌱 *${labels.whatsappTitle}*`,
-    `${plantsLine} (${plan.total_pots} ${labels.potsLabel})`,
-    '',
-    `🪴 *${labels.soilHeading} (${plan.soil_mix.total_volume_liters} L):*`,
-    `• ${labels.soilGardenSoil}: ${plan.soil_mix.garden_soil_kg} ${labels.unitKg}`,
-    `• ${labels.soilCocopeat}: ${plan.soil_mix.cocopeat_kg} ${labels.unitKg} ${labels.soilCocopeatExpandsPrefix}${cocopeatExpandedL} ${labels.soilCocopeatExpandsSuffix}`,
-    `• ${labels.soilVermicompost}: ${plan.soil_mix.vermicompost_kg} ${labels.unitKg}`,
-    `• ${labels.soilNeemCake}: ${plan.soil_mix.neem_cake_g} ${labels.unitG}`,
-    '',
-    `🛍️ *${labels.bagsHeading}:* ${bagsLine}`,
-    `⚖️ *${labels.wetWeightHeading}* ~${plan.wet_weight_kg} ${labels.unitKg}`,
-    `💰 *${labels.budgetHeading} (${plan.budget_tier}):* ₹${plan.cost_breakdown.total_inr.toLocaleString('en-IN')}`,
-    '',
-    `*${labels.whatsappSpecsHeading}*`,
-    specsLines,
-  ].join('\n');
-
-  return `https://wa.me/?text=${encodeURIComponent(text)}`;
-}
+import { buildWhatsAppShareUrl } from '../utils/planShare';
 
 interface PlanResultProps {
   startMode: StartMode;
@@ -100,9 +42,6 @@ interface PlanResultProps {
 
 export function PlanResult({
   startMode,
-  budgetTier,
-  sunlightBand,
-  selectedPlants,
   potOverrides,
   onChangePotSize,
   onBack,
@@ -113,69 +52,19 @@ export function PlanResult({
   onAutoSaveHandled,
 }: PlanResultProps) {
   const { t } = useLang();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
+  const {
+    planResult: plan,
+    isCalculating: isLoading,
+    planError: error,
+    catalog,
+    containers,
+    selectedEntries,
+    savePlanToStorage,
+    recalculate,
+  } = usePlanner();
   const [activeTab, setActiveTab] = useState<'plan' | 'checklist' | 'basics'>('plan');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [plan, setPlan] = useState<PlanResponseData | null>(null);
-  const [catalog, setCatalog] = useState<ApiPlant[]>([]);
-  const [containers, setContainers] = useState<ApiContainer[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState<number>(0);
-
-  const selectedEntries = useMemo(
-    () =>
-      Object.entries(selectedPlants)
-        .filter(([, count]) => count > 0)
-        .map(([plant_id, count]) => ({
-          plant_id,
-          count,
-          ...(potOverrides[plant_id] ? { container_id: potOverrides[plant_id] } : {}),
-        })),
-    [potOverrides, selectedPlants]
-  );
-
-  useEffect(() => {
-    if (selectedEntries.length === 0) {
-      setPlan(null);
-      setIsLoading(false);
-      return;
-    }
-
-    let cancelled = false;
-    setIsLoading(true);
-    setError(null);
-
-    Promise.all([
-      calculatePlan({
-        mode: startMode === 'existing' ? 'existing_pots' : 'scratch',
-        budget_tier: budgetTier,
-        sunlight_hours_band: sunlightBand,
-        plants: selectedEntries,
-      }),
-      fetchPlants().catch(() => [] as ApiPlant[]),
-      fetchContainers().catch(() => [] as ApiContainer[]),
-    ])
-      .then(([planData, plantsData, containersData]) => {
-        if (!cancelled) {
-          setPlan(planData);
-          setCatalog(plantsData);
-          setContainers(containersData);
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : t.result.errorHint);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedEntries, startMode, budgetTier, sunlightBand, reloadKey, t.result.errorHint]);
 
   const plantsByContainer = useMemo(() => {
     const map: Record<string, string[]> = {};
@@ -206,45 +95,13 @@ export function PlanResult({
     ? Math.max(150, Math.round(plan.cost_breakdown.total_inr * 0.24))
     : 0;
 
-  const persistPlanToLocalStorage = useCallback(
-    (currentPlan: PlanResponseData) => {
-      try {
-        const existingRaw = localStorage.getItem(SAVED_PLANS_KEY);
-        const existing = existingRaw ? (JSON.parse(existingRaw) as SavedPlanRecord[]) : [];
-        const record: SavedPlanRecord = {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          savedAt: new Date().toISOString(),
-          userEmail: user?.email ?? 'guest',
-          startMode,
-          budgetTier,
-          sunlightBand,
-          selectedPlants,
-          potOverrides,
-          plan: currentPlan,
-        };
-        localStorage.setItem(SAVED_PLANS_KEY, JSON.stringify([record, ...existing]));
-      } catch {
-        // ignore storage errors
-      }
-      setStatusMessage(t.result.statusPlanSaved);
-    },
-    [
-      budgetTier,
-      potOverrides,
-      selectedPlants,
-      startMode,
-      sunlightBand,
-      t.result.statusPlanSaved,
-      user?.email,
-    ]
-  );
-
   useEffect(() => {
     if (autoSaveOnMount && isAuthenticated && plan) {
-      persistPlanToLocalStorage(plan);
+      savePlanToStorage(plan);
+      setStatusMessage(t.result.statusPlanSaved);
       onAutoSaveHandled?.();
     }
-  }, [autoSaveOnMount, isAuthenticated, onAutoSaveHandled, persistPlanToLocalStorage, plan]);
+  }, [autoSaveOnMount, isAuthenticated, onAutoSaveHandled, plan, savePlanToStorage, t.result.statusPlanSaved]);
 
   const handleDownloadPdf = () => {
     setStatusMessage(t.result.statusPdfReady);
@@ -267,7 +124,8 @@ export function PlanResult({
       onRequireAuth();
       return;
     }
-    persistPlanToLocalStorage(plan);
+    savePlanToStorage(plan);
+    setStatusMessage(t.result.statusPlanSaved);
   };
 
   return (
@@ -297,7 +155,7 @@ export function PlanResult({
           <button
             type="button"
             onClick={onEdit}
-            className="min-h-[44px] px-3 rounded-lg bg-transparent text-accent font-label text-label-md inline-flex items-center justify-center hover:bg-accent-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="min-h-[44px] px-3 rounded-lg bg-transparent text-accent font-label text-label-md inline-flex items-center justify-center hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <span>{t.result.editButton}</span>
           </button>
@@ -313,22 +171,22 @@ export function PlanResult({
         {error && (
           <div
             role="alert"
-            className="no-print w-full rounded-xl bg-crimson-bg border border-border p-4 flex items-center justify-between gap-3"
+            className="no-print w-full rounded-xl bg-surface-elevated border-l-4 border-l-status-error border border-border p-4 flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2.5">
               <WarningCircle
                 size={20}
                 weight="fill"
-                className="text-crimson-icon shrink-0"
+                className="text-status-error shrink-0"
                 aria-hidden="true"
               />
-              <span className="font-body text-body-md text-crimson-text">
+              <span className="font-body text-body-md text-text-primary">
                 {error} {t.result.errorHint}
               </span>
             </div>
             <button
               type="button"
-              onClick={() => setReloadKey((k) => k + 1)}
+              onClick={recalculate}
               className="shrink-0 px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label text-label-md"
             >
               {t.result.retryButton}
@@ -439,17 +297,16 @@ export function PlanResult({
           <div
             role="status"
             aria-live="polite"
-            className="no-print w-full rounded-xl bg-clear-sky-tint border border-accent p-4 flex items-center justify-between gap-3"
+            className="no-print w-full rounded-xl bg-surface-elevated border-l-4 border-l-status-success border border-accent p-4 flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2.5">
               <CheckCircle
                 size={20}
                 weight="fill"
-                color="#006CA8"
-                className="shrink-0"
+                className="text-accent-text shrink-0"
                 aria-hidden="true"
               />
-              <span className="font-body text-body-md text-deep-sky">{statusMessage}</span>
+              <span className="font-body text-body-md text-text-primary">{statusMessage}</span>
             </div>
             {isAuthenticated && (
               <button

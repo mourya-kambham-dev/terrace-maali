@@ -57,14 +57,14 @@ export function PlantCard({
             </h2>
             <div className="flex flex-wrap items-center gap-1.5">
               {plant.sun === 'full' ? (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning-bg text-warning-text font-label text-[12px] leading-none">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-badge-sun-bg text-badge-sun-text font-label text-[12px] leading-none">
                   <SunIcon />
                   <span>
                     {t.picker.sunFull} · {plant.sunlight_hours}
                   </span>
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-info-bg text-info-text font-label text-[12px] leading-none">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-badge-shade-bg text-badge-shade-text font-label text-[12px] leading-none">
                   <PartialShadeIcon />
                   <span>
                     {t.picker.sunPartial} · {plant.sunlight_hours}
@@ -86,7 +86,7 @@ export function PlantCard({
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.5, opacity: 0 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 28 }}
-                className="w-6 h-6 rounded-full bg-accent text-on-accent flex items-center justify-center"
+                className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center"
                 aria-hidden="true"
               >
                 <Check size={14} weight="bold" />
@@ -115,7 +115,7 @@ export function PlantCard({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.15 }}
-            className="rounded-lg bg-warning-bg border border-border px-2.5 py-2 font-body text-[13px] leading-snug text-warning-text"
+            className="rounded-lg bg-raised border border-line border-l-4 border-l-status-warning px-2.5 py-2 font-body text-[13px] leading-snug text-main"
           >
             {plant.tip.en}
           </m.p>

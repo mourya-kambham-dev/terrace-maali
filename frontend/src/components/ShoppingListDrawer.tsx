@@ -196,17 +196,16 @@ export function ShoppingListDrawer({
                 <div
                   role="status"
                   aria-live="polite"
-                  className="w-full rounded-xl bg-clear-sky-tint border border-accent px-3.5 py-2.5 flex items-center justify-between gap-2"
+                  className="w-full rounded-xl bg-surface-elevated border-l-4 border-l-status-success border border-accent px-3.5 py-2.5 flex items-center justify-between gap-2"
                 >
                   <div className="flex items-center gap-2">
                     <CheckCircle
                       size={18}
                       weight="fill"
-                      color="#006CA8"
-                      className="shrink-0"
+                      className="text-accent-text shrink-0"
                       aria-hidden="true"
                     />
-                    <span className="font-body text-[14px] text-deep-sky">{statusMessage}</span>
+                    <span className="font-body text-[14px] text-text-primary">{statusMessage}</span>
                   </div>
                   {isAuthenticated && (
                     <button

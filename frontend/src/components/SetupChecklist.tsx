@@ -178,8 +178,8 @@ export function SetupChecklist({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-clear-sky-tint border border-accent/30 font-label text-[13px] text-deep-sky tabular-nums">
-            <CheckCircle size={15} weight="fill" color="#006CA8" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-200 font-label text-[13px] text-text-primary tabular-nums">
+            <CheckCircle size={15} weight="fill" className="text-accent-text" aria-hidden="true" />
             <span>
               {completedCount} / {tasks.length} {t.checklist.progressSuffix}
             </span>
@@ -208,14 +208,14 @@ export function SetupChecklist({
                 onClick={() => toggleTask(task.id)}
                 className={`w-full text-left rounded-xl p-4 border transition-colors flex items-start gap-3.5 ${
                   isDone
-                    ? 'bg-clear-sky-tint/50 border-accent/40'
+                    ? 'warm-card border-l-4 border-l-status-success'
                     : 'bg-surface-elevated border-border hover:border-primary'
                 }`}
               >
                 <span
                   className={`mt-0.5 w-6 h-6 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
                     isDone
-                      ? 'bg-accent border-accent text-on-accent'
+                      ? 'bg-status-success border-status-success text-on-secondary'
                       : 'bg-surface border-border'
                   }`}
                   aria-hidden="true"
@@ -225,7 +225,7 @@ export function SetupChecklist({
 
                 <div className="flex flex-col gap-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-full bg-warning-bg text-warning-text font-label text-[12px] tabular-nums">
+                    <span className="px-2 py-0.5 rounded-full bg-badge-sun-bg text-badge-sun-text font-label text-[12px] tabular-nums">
                       {task.dayBadge}
                     </span>
                     <span

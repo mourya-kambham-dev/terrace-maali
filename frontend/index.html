@@ -1,10 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="bright">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>terraceMaali</title>
     <link rel="icon" type="image/svg+xml" href="/TerraceMaali.svg" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('tm_theme');
+          var theme = saved === 'dark' ? 'dark' : 'bright';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'bright');
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -16,7 +27,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-bg text-text-primary font-body antialiased">
+  <body class="bg-page text-main font-body antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

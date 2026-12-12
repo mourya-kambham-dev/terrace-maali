@@ -63,7 +63,7 @@ export function SavedPlansPage({
         {plans.length === 0 ? (
           <div className="warm-card rounded-xl p-8 flex flex-col items-center text-center gap-4 my-auto">
             <div className="w-12 h-12 rounded-xl bg-surface-elevated border border-border flex items-center justify-center">
-              <PottedPlant size={26} weight="duotone" color="#C8432B" aria-hidden="true" />
+              <PottedPlant size={26} weight="duotone" className="text-selected-border" aria-hidden="true" />
             </div>
             <div className="flex flex-col gap-1.5 max-w-sm">
               <h2 className="font-title text-title-lg text-text-primary">
@@ -103,7 +103,7 @@ export function SavedPlansPage({
                         <span className="font-mono text-title-lg text-text-primary tabular-nums">
                           ₹{item.plan.cost_breakdown.total_inr.toLocaleString('en-IN')}
                         </span>
-                        <span className="px-2.5 py-0.5 rounded-full bg-warning-bg text-warning-text font-label text-[12px] capitalize">
+                        <span className="px-2.5 py-0.5 rounded-full bg-badge-sun-bg text-badge-sun-text font-label text-[12px] capitalize">
                           {item.budgetTier}
                         </span>
                         <span className="font-body text-[13px] text-text-muted tabular-nums">
@@ -124,7 +124,7 @@ export function SavedPlansPage({
                       type="button"
                       onClick={() => handleDelete(item.id, idx)}
                       aria-label={t.saved.deleteAriaLabel}
-                      className="w-9 h-9 rounded-lg border border-border bg-surface-elevated text-text-muted hover:text-crimson-icon inline-flex items-center justify-center shrink-0"
+                      className="w-9 h-9 rounded-lg border border-border bg-surface-elevated text-text-muted hover:text-status-error inline-flex items-center justify-center shrink-0"
                     >
                       <Trash size={17} aria-hidden="true" />
                     </button>
@@ -133,7 +133,7 @@ export function SavedPlansPage({
                   <button
                     type="button"
                     onClick={() => onOpenPlan(item)}
-                    className="w-full min-h-[42px] px-4 rounded-lg bg-surface-elevated border border-accent text-accent font-label text-label-md hover:bg-accent-95 transition-colors"
+                    className="w-full min-h-[42px] px-4 rounded-lg bg-surface-elevated border border-accent text-accent font-label text-label-md hover:bg-surface transition-colors"
                   >
                     {t.saved.openPlanButton}
                   </button>

@@ -27,7 +27,7 @@ export function PlanBudgetCard({
   ];
 
   return (
-    <article className="warm-card-tinted w-full rounded-xl border-t-[3px] border-t-secondary p-5 flex flex-col items-start gap-3">
+    <article className="warm-card-tinted w-full rounded-xl border-t-[3px] border-t-tertiary p-5 flex flex-col items-start gap-3">
       <div className="w-full flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <span className="font-body text-body-md text-text-muted capitalize">
@@ -132,8 +132,8 @@ export function SoilMixCard({
           aria-hidden="true"
         >
           <div className="h-full bg-primary" style={{ width: '40%' }} />
+          <div className="h-full bg-tertiary" style={{ width: '30%' }} />
           <div className="h-full bg-secondary" style={{ width: '30%' }} />
-          <div className="h-full bg-accent" style={{ width: '30%' }} />
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] font-body text-text-muted">
           <span className="inline-flex items-center gap-1.5">
@@ -141,11 +141,11 @@ export function SoilMixCard({
             <span>{t.result.ratioSoilLegend}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-secondary" aria-hidden="true" />
+            <span className="w-2.5 h-2.5 rounded-full bg-tertiary" aria-hidden="true" />
             <span>{t.result.ratioCocopeatLegend}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-accent" aria-hidden="true" />
+            <span className="w-2.5 h-2.5 rounded-full bg-secondary" aria-hidden="true" />
             <span>{t.result.ratioCompostLegend}</span>
           </span>
         </div>
@@ -225,8 +225,7 @@ export function GrowBagsCard({
                   <PottedPlant
                     size={20}
                     weight="duotone"
-                    color="#C8432B"
-                    className="shrink-0 mt-0.5"
+                    className="text-selected-border shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
                   <div className="flex flex-col">
@@ -271,7 +270,7 @@ export function PlanShareActions({
         type="button"
         disabled={!hasPlan}
         onClick={onDownloadPdf}
-        className="w-full min-h-[48px] px-3 py-2.5 rounded-lg bg-surface-elevated border-[1.5px] border-accent text-accent font-label text-label-md inline-flex items-center justify-center transition-colors duration-150 hover:bg-accent-95 active:scale-[0.985] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="w-full min-h-[48px] px-3 py-2.5 rounded-lg bg-btn-secondary-bg border-[1.5px] border-btn-secondary-border text-btn-secondary-text font-label text-label-md inline-flex items-center justify-center transition-colors duration-150 hover:bg-raised active:scale-[0.985] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
       >
         <span>{t.result.downloadPdf}</span>
       </button>
@@ -280,7 +279,7 @@ export function PlanShareActions({
         type="button"
         disabled={!hasPlan}
         onClick={onSendWhatsApp}
-        className="w-full min-h-[48px] px-3 py-2.5 rounded-lg bg-primary text-on-primary font-label text-label-md inline-flex items-center justify-center transition-colors duration-150 hover:bg-primary-hover active:scale-[0.985] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="w-full min-h-[48px] px-3 py-2.5 rounded-lg bg-btn-primary-bg text-btn-primary-text font-label text-label-md inline-flex items-center justify-center transition-colors duration-150 hover:bg-btn-primary-hover active:scale-[0.985] disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         <span>{t.result.sendWhatsApp}</span>
       </button>
@@ -301,7 +300,7 @@ export function MathBreakdownDrawer({ plan }: { plan: PlanResponseData }) {
         className="w-full flex items-center justify-between gap-3 text-left font-label text-label-md text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded"
       >
         <span className="inline-flex items-center gap-2">
-          <Calculator size={18} weight="duotone" color="#006CA8" aria-hidden="true" />
+          <Calculator size={18} weight="duotone" className="text-accent-text" aria-hidden="true" />
           <span>{isOpen ? t.result.hideMathToggle : t.result.showMathToggle}</span>
         </span>
         {isOpen ? (
@@ -340,20 +339,20 @@ export function MathBreakdownDrawer({ plan }: { plan: PlanResponseData }) {
 export function WetWeightCard({ plan }: { plan: PlanResponseData }) {
   const { t } = useLang();
   return (
-    <article className="w-full rounded-xl bg-info-bg border border-border p-5 flex items-start gap-3">
-      <div className="w-10 h-10 rounded-lg bg-surface-elevated border border-border flex items-center justify-center shrink-0">
-        <Scales size={22} weight="duotone" color="#4A6583" aria-hidden="true" />
+    <article className="warm-card w-full rounded-xl border-l-4 border-l-status-success p-5 flex items-start gap-3">
+      <div className="w-10 h-10 rounded-lg bg-raised border border-line flex items-center justify-center shrink-0">
+        <Scales size={22} weight="duotone" className="text-status-success" aria-hidden="true" />
       </div>
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-baseline gap-2">
-          <h2 className="font-title text-title-lg text-info-text">
+          <h2 className="font-title text-title-lg text-main">
             {t.result.wetWeightHeading}
           </h2>
-          <span className="font-mono text-title-lg text-info-text tabular-nums">
+          <span className="font-mono text-title-lg text-accent-text tabular-nums">
             ~{plan.wet_weight_kg} {t.result.unitKg}
           </span>
         </div>
-        <p className="font-body text-body-md text-info-text text-pretty">
+        <p className="font-body text-body-md text-text-muted text-pretty">
           {plan.slab_safety_note.en}
         </p>
       </div>
@@ -366,7 +365,7 @@ export function BuyingSpecsCard({ plan }: { plan: PlanResponseData }) {
   return (
     <article className="warm-card w-full rounded-xl p-5 flex flex-col gap-3">
       <header className="flex items-center gap-2">
-        <CheckSquare size={20} weight="duotone" color="#C8432B" aria-hidden="true" />
+        <CheckSquare size={20} weight="duotone" className="text-selected-border" aria-hidden="true" />
         <h2 className="font-title text-title-lg text-text-primary">
           {t.result.buyingSpecsHeading}
         </h2>
@@ -407,7 +406,7 @@ export function PotSizeCustomizerCard({
   return (
     <article className="warm-elevated w-full rounded-xl p-5 flex flex-col gap-3">
       <header className="flex items-center gap-2">
-        <PottedPlant size={20} weight="duotone" color="#E5A000" aria-hidden="true" />
+        <PottedPlant size={20} weight="duotone" className="text-icon-gold" aria-hidden="true" />
         <h2 className="font-title text-title-lg text-text-primary">
           {t.result.customizePotSizesHeading}
         </h2>
@@ -475,16 +474,15 @@ export function PlanWarningsAndTips({ plan }: { plan: PlanResponseData }) {
         <aside
           key={warning.id}
           role="status"
-          className="w-full rounded-xl bg-warning-bg border border-secondary p-4 flex items-start gap-2.5"
+          className="warm-card w-full rounded-xl border-l-4 border-l-status-warning p-4 flex items-start gap-2.5"
         >
           <SunHorizon
             size={22}
             weight="duotone"
-            color="#B86B00"
-            className="shrink-0 mt-0.5"
+            className="text-status-warning shrink-0 mt-0.5"
             aria-hidden="true"
           />
-          <p className="font-body text-body-md text-warning-text text-pretty">
+          <p className="font-body text-body-md text-main text-pretty">
             <strong className="font-label">{t.result.sunlightPushbackLabel}</strong>{' '}
             {warning.message.en}
           </p>
@@ -493,17 +491,16 @@ export function PlanWarningsAndTips({ plan }: { plan: PlanResponseData }) {
       {plan.tips.map((tip) => (
         <aside
           key={tip.id}
-          className="w-full rounded-xl bg-warning-bg border border-secondary p-4 flex items-start gap-2.5"
+          className="warm-card w-full rounded-xl border-l-4 border-l-status-warning p-4 flex items-start gap-2.5"
           aria-label={tip.title.en}
         >
           <Lightbulb
             size={22}
             weight="duotone"
-            color="#B86B00"
-            className="shrink-0 mt-0.5"
+            className="text-status-warning shrink-0 mt-0.5"
             aria-hidden="true"
           />
-          <p className="font-body text-body-md text-warning-text text-pretty">
+          <p className="font-body text-body-md text-main text-pretty">
             <strong className="font-label">{tip.title.en}:</strong> {tip.message.en}
           </p>
         </aside>

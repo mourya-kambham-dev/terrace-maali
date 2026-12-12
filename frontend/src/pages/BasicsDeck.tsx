@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Clock, Lightbulb, WarningCircle } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowRight, BookOpen, Clock, Lightbulb, WarningCircle } from '@phosphor-icons/react';
 import { AnimatePresence, m, PanInfo } from 'framer-motion';
 import { useCallback, useEffect, useState } from 'react';
 import { fetchBasicsCards } from '../api/client';
@@ -92,12 +92,12 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
       className={
         embedded
           ? 'w-full flex flex-col gap-4'
-          : 'step-enter w-full max-w-2xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5'
+          : 'step-enter w-full max-w-2xl lg:max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6'
       }
     >
       {!embedded && (
         <header className="flex flex-col gap-1">
-          <h1 className="font-display text-headline-md md:text-headline-lg text-text-primary">
+          <h1 className="font-display text-headline-md md:text-display-lg-mobile text-text-primary">
             {t.basics.heading}
           </h1>
           <p className="font-body text-body-md text-text-muted">
@@ -107,7 +107,7 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
       )}
 
       {/* Topic filter pills */}
-      <nav aria-label={t.basics.heading} className="flex items-center gap-1.5 overflow-x-auto pb-1">
+      <nav aria-label={t.basics.heading} className="flex items-center gap-2 overflow-x-auto pb-1">
         {topics.map((topic) => {
           const isActive = activeTopic === topic.id;
           return (
@@ -116,7 +116,7 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
               type="button"
               aria-pressed={isActive}
               onClick={() => setActiveTopic(topic.id)}
-              className={`shrink-0 whitespace-nowrap min-h-[38px] px-3.5 rounded-full font-label text-[13px] transition-colors ${
+              className={`shrink-0 whitespace-nowrap min-h-[38px] px-4 rounded-full font-label text-[13px] transition-colors ${
                 isActive
                   ? 'bg-primary text-on-primary'
                   : 'bg-surface text-text-primary border border-border hover:border-primary'
@@ -131,11 +131,11 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
       {error && (
         <div
           role="alert"
-          className="w-full rounded-xl bg-crimson-bg border border-border p-4 flex items-center justify-between gap-3"
+          className="w-full rounded-xl bg-surface-elevated border-l-4 border-l-status-error border border-border p-4 flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2.5">
-            <WarningCircle size={20} weight="fill" className="text-crimson-icon shrink-0" aria-hidden="true" />
-            <span className="font-body text-body-md text-crimson-text">
+            <WarningCircle size={20} weight="fill" className="text-status-error shrink-0" aria-hidden="true" />
+            <span className="font-body text-body-md text-text-primary">
               {error}
             </span>
           </div>
@@ -155,13 +155,13 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
           aria-label={t.basics.loadingLabel}
           className="warm-card-tinted rounded-2xl p-6 h-64 flex flex-col justify-between animate-pulse"
         >
-          <div className="h-4 w-24 rounded-full bg-warning-bg" />
+          <div className="h-4 w-24 rounded-full bg-tertiary-200" />
           <div className="space-y-2.5">
             <div className="h-6 w-3/4 rounded bg-border" />
             <div className="h-4 w-full rounded bg-border" />
             <div className="h-4 w-5/6 rounded bg-border" />
           </div>
-          <div className="h-12 w-full rounded-xl bg-warning-bg" />
+          <div className="h-12 w-full rounded-xl bg-tertiary-200" />
         </div>
       ) : cards.length === 0 ? (
         <p className="font-body text-body-md text-text-muted py-8 text-center">
@@ -169,38 +169,154 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
         </p>
       ) : (
         <>
-          {/* Turmeric progress bar & counter */}
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between text-[13px] font-label text-text-muted tabular-nums">
-              <span>
-                {t.basics.cardCounterPrefix} {currentIndex + 1} {t.basics.cardCounterOf}{' '}
-                {cards.length}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Clock size={14} aria-hidden="true" />
-                <span>
-                  {activeCard.read_time_sec} {t.basics.readTimeSuffix}
-                </span>
-              </span>
-            </div>
-            <div
-              className="w-full h-2 rounded-full bg-border overflow-hidden"
-              role="progressbar"
-              aria-valuenow={currentIndex + 1}
-              aria-valuemin={1}
-              aria-valuemax={cards.length}
-            >
-              <div
-                className="progress-fill h-full w-full rounded-full bg-secondary"
-                style={{ transform: `scaleX(${progressRatio})` }}
-              />
-            </div>
-          </div>
+          {/* Desktop 3-Column Grid + Spotlight Reader (>= 1024px when not embedded) */}
+          {!embedded && (
+            <div className="hidden lg:grid grid-cols-12 gap-8 items-start">
+              {/* Left 7 cols: 3-column filterable card grid */}
+              <div className="col-span-7 grid grid-cols-3 gap-4">
+                {cards.map((card, idx) => {
+                  const isCurrent = idx === currentIndex;
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      onClick={() => {
+                        setDirection(idx >= currentIndex ? 1 : -1);
+                        setCurrentIndex(idx);
+                      }}
+                      className={`text-left rounded-xl p-4 flex flex-col justify-between gap-3 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
+                        isCurrent
+                          ? 'warm-card-selected'
+                          : 'warm-card hover:border-primary'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2 py-0.5 rounded-full bg-surface-elevated border border-border font-label text-[11px] text-primary uppercase tracking-wide">
+                          {card.topic}
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-label text-[11px] text-text-muted tabular-nums">
+                          <Clock size={12} aria-hidden="true" />
+                          <span>{card.read_time_sec}s</span>
+                        </span>
+                      </div>
 
-          {/* Swipeable card viewport */}
-          <div className="overflow-hidden">
-            <AnimatePresence mode="wait" custom={direction} initial={false}>
+                      <h2 className="font-title text-[15px] leading-snug text-text-primary">
+                        {card.title.en}
+                      </h2>
+
+                      <p className="font-body text-[13px] text-text-muted line-clamp-2">
+                        {card.summary.en}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Right 5 cols: Sticky Spotlight Reader Card */}
               {activeCard && (
+                <aside className="col-span-5 sticky top-24 warm-card-tinted rounded-2xl p-6 flex flex-col gap-4 border-t-[3px] border-t-secondary">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-label text-[12px] text-primary uppercase tracking-wide">
+                      <BookOpen size={15} weight="duotone" aria-hidden="true" />
+                      <span>{t.basics.spotlightLabel}</span>
+                    </span>
+                    <span className="font-label text-[12px] text-text-muted tabular-nums">
+                      {t.basics.cardCounterPrefix} {currentIndex + 1} {t.basics.cardCounterOf}{' '}
+                      {cards.length}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-surface-elevated border border-border font-label text-[12px] text-primary uppercase tracking-wide">
+                      {activeCard.topic}
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-label text-[12px] text-text-muted tabular-nums">
+                      <Clock size={14} aria-hidden="true" />
+                      <span>
+                        {activeCard.read_time_sec} {t.basics.readTimeSuffix}
+                      </span>
+                    </span>
+                  </div>
+
+                  <h2 className="font-display text-headline-md text-text-primary text-balance">
+                    {activeCard.title.en}
+                  </h2>
+
+                  <p className="font-body text-[16px] leading-[1.65] text-text-primary text-pretty">
+                    {activeCard.summary.en}
+                  </p>
+
+                  <div className="rounded-xl bg-surface border border-border border-l-4 border-l-status-warning p-4 flex items-start gap-2.5">
+                    <Lightbulb
+                      size={20}
+                      weight="duotone"
+                      className="text-status-warning shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <p className="font-body text-body-md text-text-primary text-pretty">
+                      <strong className="font-label">{t.basics.quickActionLabel}</strong>{' '}
+                      {activeCard.action_tip.en}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 pt-2 border-t border-border">
+                    <button
+                      type="button"
+                      onClick={goPrev}
+                      disabled={currentIndex === 0}
+                      className="min-h-[42px] px-4 py-2 rounded-xl bg-surface-elevated border border-border font-label text-[14px] text-text-primary inline-flex items-center gap-1.5 disabled:opacity-45 hover:border-primary"
+                    >
+                      <ArrowLeft size={16} weight="bold" aria-hidden="true" />
+                      <span>{t.basics.prevButton}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={goNext}
+                      disabled={currentIndex >= cards.length - 1}
+                      className="min-h-[42px] px-4 py-2 rounded-xl bg-accent text-on-accent font-label text-[14px] inline-flex items-center gap-1.5 disabled:opacity-45 hover:bg-accent-hover"
+                    >
+                      <span>{t.basics.nextButton}</span>
+                      <ArrowRight size={16} weight="bold" aria-hidden="true" />
+                    </button>
+                  </div>
+                </aside>
+              )}
+            </div>
+          )}
+
+          {/* Mobile / Embedded Swipeable Deck */}
+          <div className={embedded ? 'flex flex-col gap-4' : 'lg:hidden flex flex-col gap-4'}>
+            {/* Turmeric progress bar & counter */}
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between text-[13px] font-label text-text-muted tabular-nums">
+                <span>
+                  {t.basics.cardCounterPrefix} {currentIndex + 1} {t.basics.cardCounterOf}{' '}
+                  {cards.length}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Clock size={14} aria-hidden="true" />
+                  <span>
+                    {activeCard.read_time_sec} {t.basics.readTimeSuffix}
+                  </span>
+                </span>
+              </div>
+              <div
+                className="w-full h-2 rounded-full bg-progress-track overflow-hidden"
+                role="progressbar"
+                aria-valuenow={currentIndex + 1}
+                aria-valuemin={1}
+                aria-valuemax={cards.length}
+              >
+                <div
+                  className="progress-fill h-full w-full rounded-full bg-progress-fill-color"
+                  style={{ transform: `scaleX(${progressRatio})` }}
+                />
+              </div>
+            </div>
+
+            {/* Swipeable card viewport */}
+            <div className="overflow-hidden">
+              <AnimatePresence mode="wait" custom={direction} initial={false}>
                 <m.article
                   key={activeCard.id}
                   custom={direction}
@@ -228,49 +344,48 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
                     {activeCard.summary.en}
                   </p>
 
-                  <div className="rounded-xl bg-warning-bg border border-secondary p-4 flex items-start gap-2.5">
+                  <div className="rounded-xl bg-surface border border-border border-l-4 border-l-status-warning p-4 flex items-start gap-2.5">
                     <Lightbulb
                       size={20}
                       weight="duotone"
-                      color="#B86B00"
-                      className="shrink-0 mt-0.5"
+                      className="text-status-warning shrink-0 mt-0.5"
                       aria-hidden="true"
                     />
-                    <p className="font-body text-body-md text-warning-text text-pretty">
+                    <p className="font-body text-body-md text-text-primary text-pretty">
                       <strong className="font-label">{t.basics.quickActionLabel}</strong>{' '}
                       {activeCard.action_tip.en}
                     </p>
                   </div>
                 </m.article>
-              )}
-            </AnimatePresence>
-          </div>
+              </AnimatePresence>
+            </div>
 
-          {/* Previous / Next controls */}
-          <div className="flex items-center justify-between gap-3">
-            <button
-              type="button"
-              disabled={currentIndex === 0}
-              onClick={goPrev}
-              className="min-h-[44px] px-4 rounded-xl border border-border bg-surface-elevated text-text-primary font-label text-label-md inline-flex items-center gap-1.5 hover:border-primary disabled:opacity-40 transition-colors"
-            >
-              <ArrowLeft size={16} weight="bold" aria-hidden="true" />
-              <span>{t.basics.prevButton}</span>
-            </button>
+            {/* Previous / Next controls */}
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={goPrev}
+                disabled={currentIndex === 0}
+                className="min-h-[46px] px-4 py-2 rounded-xl bg-surface-elevated border border-border font-label text-label-md text-text-primary inline-flex items-center gap-1.5 disabled:opacity-45 hover:border-primary"
+              >
+                <ArrowLeft size={16} weight="bold" aria-hidden="true" />
+                <span>{t.basics.prevButton}</span>
+              </button>
 
-            <span className="hidden sm:inline font-body text-[13px] text-text-muted">
-              {t.basics.swipeHint}
-            </span>
+              <span className="hidden sm:inline font-body text-[13px] text-text-muted">
+                {t.basics.swipeHint}
+              </span>
 
-            <button
-              type="button"
-              disabled={currentIndex >= cards.length - 1}
-              onClick={goNext}
-              className="min-h-[44px] px-4 rounded-xl bg-accent text-on-accent font-label text-label-md inline-flex items-center gap-1.5 hover:bg-accent-hover disabled:opacity-40 transition-colors"
-            >
-              <span>{t.basics.nextButton}</span>
-              <ArrowRight size={16} weight="bold" aria-hidden="true" />
-            </button>
+              <button
+                type="button"
+                onClick={goNext}
+                disabled={currentIndex >= cards.length - 1}
+                className="min-h-[46px] px-4 py-2 rounded-xl bg-accent text-on-accent font-label text-label-md inline-flex items-center gap-1.5 disabled:opacity-45 hover:bg-accent-hover"
+              >
+                <span>{t.basics.nextButton}</span>
+                <ArrowRight size={16} weight="bold" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </>
       )}

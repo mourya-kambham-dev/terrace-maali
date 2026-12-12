@@ -1,0 +1,375 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { calculatePlan, fetchContainers, fetchPlants } from '../api/client';
+import { useAuth } from './AuthContext';
+import {
+  ApiContainer,
+  ApiPlant,
+  BudgetTier,
+  PlanResponseData,
+  PlantId,
+  SavedPlanRecord,
+  StartMode,
+  SunlightBand,
+} from '../types/garden';
+
+const DRAFT_STORAGE_KEY = 'terraceMaali_draft_v1';
+const SAVED_PLANS_KEY = 'terraceMaali_saved_plans_v1';
+
+interface DraftState {
+  startMode: StartMode;
+  budgetTier: BudgetTier;
+  sunlightBand: SunlightBand;
+  selectedPlants: Record<PlantId, number>;
+  potOverrides: Record<PlantId, string>;
+}
+
+const DEFAULT_DRAFT: DraftState = {
+  startMode: 'scratch',
+  budgetTier: 'starter',
+  sunlightBand: 'full',
+  selectedPlants: { tomato: 1, coriander: 1, chilli: 1 },
+  potOverrides: {},
+};
+
+function loadDraft(): DraftState {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return DEFAULT_DRAFT;
+    const parsed = JSON.parse(raw) as Partial<DraftState>;
+    return {
+      startMode: parsed.startMode ?? DEFAULT_DRAFT.startMode,
+      budgetTier: parsed.budgetTier ?? DEFAULT_DRAFT.budgetTier,
+      sunlightBand: parsed.sunlightBand ?? DEFAULT_DRAFT.sunlightBand,
+      selectedPlants: parsed.selectedPlants ?? DEFAULT_DRAFT.selectedPlants,
+      potOverrides: parsed.potOverrides ?? {},
+    };
+  } catch {
+    return DEFAULT_DRAFT;
+  }
+}
+
+function readSavedCount(): number {
+  try {
+    const raw = localStorage.getItem(SAVED_PLANS_KEY);
+    if (!raw) return 0;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.length : 0;
+  } catch {
+    return 0;
+  }
+}
+
+interface PlannerContextValue {
+  startMode: StartMode;
+  budgetTier: BudgetTier;
+  sunlightBand: SunlightBand;
+  selectedPlants: Record<PlantId, number>;
+  potOverrides: Record<PlantId, string>;
+  selectedEntries: { plant_id: string; count: number; container_id?: string }[];
+  planResult: PlanResponseData | null;
+  isCalculating: boolean;
+  planError: string | null;
+  catalog: ApiPlant[];
+  containers: ApiContainer[];
+  savedCount: number;
+  returnToSave: boolean;
+  autoSaveOnMount: boolean;
+  setStartMode: (mode: StartMode) => void;
+  setBudgetTier: (tier: BudgetTier) => void;
+  setSunlightBand: (band: SunlightBand) => void;
+  togglePlant: (id: PlantId) => void;
+  changeQuantity: (id: PlantId, delta: number) => void;
+  changePotSize: (plantId: PlantId, containerId: string) => void;
+  applyPreset: (plants: Record<PlantId, number>) => void;
+  clearPlants: () => void;
+  openSavedPlan: (record: SavedPlanRecord) => void;
+  savePlanToStorage: (plan: PlanResponseData) => void;
+  refreshSavedCount: () => void;
+  recalculate: () => void;
+  setReturnToSave: (val: boolean) => void;
+  setAutoSaveOnMount: (val: boolean) => void;
+}
+
+const PlannerContext = createContext<PlannerContextValue | undefined>(undefined);
+
+export function PlannerProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const [draft, setDraft] = useState<DraftState>(() => loadDraft());
+  const [savedCount, setSavedCount] = useState<number>(() => readSavedCount());
+  const [returnToSave, setReturnToSave] = useState(false);
+  const [autoSaveOnMount, setAutoSaveOnMount] = useState(false);
+
+  const [catalog, setCatalog] = useState<ApiPlant[]>([]);
+  const [containers, setContainers] = useState<ApiContainer[]>([]);
+  const [planResult, setPlanResult] = useState<PlanResponseData | null>(null);
+  const [isCalculating, setIsCalculating] = useState(false);
+  const [planError, setPlanError] = useState<string | null>(null);
+  const [recalcToken, setRecalcToken] = useState(0);
+
+  const requestSeqRef = useRef(0);
+
+  const refreshSavedCount = useCallback(() => {
+    setSavedCount(readSavedCount());
+  }, []);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+    } catch {
+      // ignore storage errors
+    }
+  }, [draft]);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      fetchPlants().catch(() => [] as ApiPlant[]),
+      fetchContainers().catch(() => [] as ApiContainer[]),
+    ]).then(([allPlants, allContainers]) => {
+      if (!cancelled) {
+        setCatalog(allPlants);
+        setContainers(allContainers);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selectedEntries = useMemo(
+    () =>
+      Object.entries(draft.selectedPlants)
+        .filter(([, count]) => count > 0)
+        .map(([plant_id, count]) => ({
+          plant_id,
+          count,
+          ...(draft.potOverrides[plant_id]
+            ? { container_id: draft.potOverrides[plant_id] }
+            : {}),
+        })),
+    [draft.potOverrides, draft.selectedPlants]
+  );
+
+  // Debounced 250ms POST /api/calculate-plan shared by desktop & mobile
+  useEffect(() => {
+    if (selectedEntries.length === 0) {
+      setPlanResult(null);
+      setIsCalculating(false);
+      setPlanError(null);
+      return;
+    }
+
+    const seq = ++requestSeqRef.current;
+    setIsCalculating(true);
+    setPlanError(null);
+
+    const timer = window.setTimeout(() => {
+      calculatePlan({
+        mode: draft.startMode === 'existing' ? 'existing_pots' : 'scratch',
+        budget_tier: draft.budgetTier,
+        sunlight_hours_band: draft.sunlightBand,
+        plants: selectedEntries,
+      })
+        .then((data) => {
+          if (seq === requestSeqRef.current) {
+            setPlanResult(data);
+            setPlanError(null);
+          }
+        })
+        .catch((err: unknown) => {
+          if (seq === requestSeqRef.current) {
+            setPlanError(err instanceof Error ? err.message : 'Failed to calculate plan');
+          }
+        })
+        .finally(() => {
+          if (seq === requestSeqRef.current) {
+            setIsCalculating(false);
+          }
+        });
+    }, 250);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [selectedEntries, draft.startMode, draft.budgetTier, draft.sunlightBand, recalcToken]);
+
+  const setStartMode = useCallback((startMode: StartMode) => {
+    setDraft((prev) => ({ ...prev, startMode }));
+  }, []);
+
+  const setBudgetTier = useCallback((budgetTier: BudgetTier) => {
+    setDraft((prev) => ({ ...prev, budgetTier }));
+  }, []);
+
+  const setSunlightBand = useCallback((sunlightBand: SunlightBand) => {
+    setDraft((prev) => ({ ...prev, sunlightBand }));
+  }, []);
+
+  const togglePlant = useCallback((id: PlantId) => {
+    setDraft((prev) => ({
+      ...prev,
+      selectedPlants: {
+        ...prev.selectedPlants,
+        [id]: prev.selectedPlants[id] > 0 ? 0 : 1,
+      },
+    }));
+  }, []);
+
+  const changeQuantity = useCallback((id: PlantId, delta: number) => {
+    setDraft((prev) => {
+      const current = prev.selectedPlants[id] || 0;
+      const next = current + delta;
+      if (next <= 0) {
+        return {
+          ...prev,
+          selectedPlants: { ...prev.selectedPlants, [id]: 0 },
+        };
+      }
+      return {
+        ...prev,
+        selectedPlants: { ...prev.selectedPlants, [id]: Math.min(12, next) },
+      };
+    });
+  }, []);
+
+  const changePotSize = useCallback((plantId: PlantId, containerId: string) => {
+    setDraft((prev) => ({
+      ...prev,
+      potOverrides: { ...prev.potOverrides, [plantId]: containerId },
+    }));
+  }, []);
+
+  const applyPreset = useCallback((plants: Record<PlantId, number>) => {
+    setDraft((prev) => ({
+      ...prev,
+      selectedPlants: plants,
+      potOverrides: {},
+    }));
+  }, []);
+
+  const clearPlants = useCallback(() => {
+    setDraft((prev) => ({
+      ...prev,
+      selectedPlants: {},
+      potOverrides: {},
+    }));
+  }, []);
+
+  const openSavedPlan = useCallback((record: SavedPlanRecord) => {
+    setDraft({
+      startMode: record.startMode,
+      budgetTier: record.budgetTier,
+      sunlightBand: record.sunlightBand ?? 'full',
+      selectedPlants: record.selectedPlants,
+      potOverrides: record.potOverrides ?? {},
+    });
+  }, []);
+
+  const savePlanToStorage = useCallback(
+    (currentPlan: PlanResponseData) => {
+      try {
+        const existingRaw = localStorage.getItem(SAVED_PLANS_KEY);
+        const existing = existingRaw ? (JSON.parse(existingRaw) as SavedPlanRecord[]) : [];
+        const record: SavedPlanRecord = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          savedAt: new Date().toISOString(),
+          userEmail: user?.email ?? 'guest',
+          startMode: draft.startMode,
+          budgetTier: draft.budgetTier,
+          sunlightBand: draft.sunlightBand,
+          selectedPlants: draft.selectedPlants,
+          potOverrides: draft.potOverrides,
+          plan: currentPlan,
+        };
+        localStorage.setItem(SAVED_PLANS_KEY, JSON.stringify([record, ...existing]));
+        setSavedCount(existing.length + 1);
+      } catch {
+        // ignore storage errors
+      }
+    },
+    [draft.budgetTier, draft.potOverrides, draft.selectedPlants, draft.startMode, draft.sunlightBand, user?.email]
+  );
+
+  const recalculate = useCallback(() => {
+    setRecalcToken((k) => k + 1);
+  }, []);
+
+  const value = useMemo<PlannerContextValue>(
+    () => ({
+      startMode: draft.startMode,
+      budgetTier: draft.budgetTier,
+      sunlightBand: draft.sunlightBand,
+      selectedPlants: draft.selectedPlants,
+      potOverrides: draft.potOverrides,
+      selectedEntries,
+      planResult,
+      isCalculating,
+      planError,
+      catalog,
+      containers,
+      savedCount,
+      returnToSave,
+      autoSaveOnMount,
+      setStartMode,
+      setBudgetTier,
+      setSunlightBand,
+      togglePlant,
+      changeQuantity,
+      changePotSize,
+      applyPreset,
+      clearPlants,
+      openSavedPlan,
+      savePlanToStorage,
+      refreshSavedCount,
+      recalculate,
+      setReturnToSave,
+      setAutoSaveOnMount,
+    }),
+    [
+      applyPreset,
+      autoSaveOnMount,
+      catalog,
+      changePotSize,
+      changeQuantity,
+      clearPlants,
+      containers,
+      draft.budgetTier,
+      draft.potOverrides,
+      draft.selectedPlants,
+      draft.startMode,
+      draft.sunlightBand,
+      isCalculating,
+      openSavedPlan,
+      planError,
+      planResult,
+      recalculate,
+      refreshSavedCount,
+      returnToSave,
+      savePlanToStorage,
+      savedCount,
+      selectedEntries,
+      setBudgetTier,
+      setStartMode,
+      setSunlightBand,
+      togglePlant,
+    ]
+  );
+
+  return <PlannerContext.Provider value={value}>{children}</PlannerContext.Provider>;
+}
+
+export function usePlanner(): PlannerContextValue {
+  const ctx = useContext(PlannerContext);
+  if (!ctx) {
+    throw new Error('usePlanner must be used within a PlannerProvider');
+  }
+  return ctx;
+}

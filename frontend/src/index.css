@@ -2,66 +2,141 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+[data-theme="bright"] {
+  --color-bg: #F5D698;
+  --color-surface: #FAE4B5;
+  --color-raised: #EEC878;
+  --color-border: #DDB05A;
+  --color-text: #2E2008;
+  --color-text-muted: #5C4300;
+
+  --color-primary: #AE3721;
+  --color-primary-hover: #8C2C1A;
+  --color-on-primary: #FFFFFF;
+
+  --color-secondary: #134540;
+  --color-secondary-hover: #0E322F;
+  --color-on-secondary: #FFFFFF;
+
+  --color-tertiary: #E5A000;
+  --color-on-tertiary: #2E2008;
+
+  --color-accent-text: #134540;
+  --color-icon-gold: #AE3721;
+  --color-progress-track: #8A5F00;
+  --color-progress-fill: #AE3721;
+
+  --color-btn-primary-bg: #AE3721;
+  --color-btn-primary-hover: #8C2C1A;
+  --color-btn-primary-text: #FFFFFF;
+
+  --color-btn-secondary-bg: transparent;
+  --color-btn-secondary-border: #134540;
+  --color-btn-secondary-text: #134540;
+
+  --color-selected-border: #AE3721;
+
+  --color-badge-sun-bg: #8A5F00;
+  --color-badge-sun-text: #FFDC80;
+  --color-badge-shade-bg: #A7D2CE;
+  --color-badge-shade-text: #0A2220;
+
+  --color-savings-bg: #8C2C1A;
+  --color-savings-text: #FFDC80;
+
+  --color-status-error: #8C2C1A;
+  --color-status-warning: #5C4000;
+  --color-status-success: #134540;
+}
+
+[data-theme="dark"] {
+  --color-bg: #0E1B1A;
+  --color-surface: #152625;
+  --color-raised: #1D3331;
+  --color-border: #2B4644;
+  --color-text: #E6E1D8;
+  --color-text-muted: #9DB3B0;
+
   --color-primary: #C8432B;
   --color-primary-hover: #AE3721;
   --color-on-primary: #FFFFFF;
-  --color-secondary: #E5A000;
-  --color-on-secondary: #232120;
-  --color-accent: #006CA8;
-  --color-accent-hover: #005585;
-  --color-on-accent: #FFFFFF;
-  --color-bg: #FFFBF7;
-  --color-surface: #FFF2E8;
-  --color-surface-elevated: #FFFFFF;
-  --color-border: #EADCD0;
-  --color-text-primary: #232120;
-  --color-text-muted: #5C5753;
-  --color-savings-bg: #FFB703;
+
+  --color-secondary: #76B5B0;
+  --color-secondary-hover: #478F8A;
+  --color-on-secondary: #0E1B1A;
+
+  --color-tertiary: #EDAE1C;
+  --color-on-tertiary: #0E1B1A;
+
+  --color-accent-text: #76B5B0;
+  --color-icon-gold: #EDAE1C;
+  --color-progress-track: #2B4644;
+  --color-progress-fill: #EDAE1C;
+
+  --color-btn-primary-bg: #C8432B;
+  --color-btn-primary-hover: #AE3721;
+  --color-btn-primary-text: #FFFFFF;
+
+  --color-btn-secondary-bg: transparent;
+  --color-btn-secondary-border: #76B5B0;
+  --color-btn-secondary-text: #76B5B0;
+
+  --color-selected-border: #D76A42;
+
+  --color-badge-sun-bg: #5C4000;
+  --color-badge-sun-text: #FFDC80;
+  --color-badge-shade-bg: #0E322F;
+  --color-badge-shade-text: #A7D2CE;
+
+  --color-savings-bg: #E5A000;
   --color-savings-text: #232120;
-  --color-warning: #B86B00;
-  --color-warning-bg: #FFF4D6;
-  --color-warning-text: #6E3F00;
-  --color-info: #4A6583;
-  --color-info-bg: #EEF3F8;
-  --color-info-text: #2E4257;
+
+  --color-status-error: #D76A42;
+  --color-status-warning: #EDAE1C;
+  --color-status-success: #76B5B0;
 }
 
 @layer base {
   html,
   body {
     background-color: var(--color-bg);
-    color: var(--color-text-primary);
+    color: var(--color-text);
     font-family: 'DM Sans', 'Plus Jakarta Sans', sans-serif;
     font-size: 16px;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+    transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
   }
 }
 
 @layer utilities {
   .warm-card {
-    background-color: var(--color-surface-elevated);
+    background-color: var(--color-surface);
     border: 1px solid var(--color-border);
-    box-shadow: 0 2px 12px rgba(35, 33, 20, 0.05);
+    box-shadow: 0 2px 10px rgba(35, 33, 32, 0.06);
+    transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
   }
 
   .warm-card-tinted {
-    background-color: var(--color-surface);
+    background-color: var(--color-raised);
     border: 1px solid var(--color-border);
-    box-shadow: 0 2px 10px rgba(35, 33, 20, 0.04);
+    box-shadow: 0 2px 10px rgba(35, 33, 32, 0.05);
+    transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
   }
 
   .warm-card-selected {
     background-color: var(--color-surface);
-    border: 2px solid var(--color-primary);
-    box-shadow: 0 6px 18px rgba(200, 67, 43, 0.12);
+    border: 2px solid var(--color-selected-border);
+    box-shadow: 0 4px 14px rgba(35, 33, 32, 0.08);
+    transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
   }
 
   .warm-elevated {
-    background-color: var(--color-surface-elevated);
+    background-color: var(--color-surface);
     border: 1px solid var(--color-border);
-    box-shadow: 0 4px 16px rgba(35, 33, 20, 0.06);
+    box-shadow: 0 4px 16px rgba(35, 33, 32, 0.07);
+    transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
   }
 
   .step-enter {
@@ -86,6 +161,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html,
+  body,
+  .warm-card,
+  .warm-card-tinted,
+  .warm-card-selected,
+  .warm-elevated {
+    transition: none;
+  }
   .step-enter {
     animation: none;
   }
@@ -116,10 +199,27 @@
     margin: 14mm;
   }
 
+  :root,
+  [data-theme="bright"],
+  [data-theme="dark"] {
+    --color-bg: #FFFFFF;
+    --color-surface: #FFFFFF;
+    --color-raised: #FAE4B5;
+    --color-border: #DDB05A;
+    --color-text: #2E2008;
+    --color-text-muted: #5C4300;
+    --color-accent-text: #134540;
+    --color-icon-gold: #AE3721;
+    --color-progress-track: #8A5F00;
+    --color-progress-fill: #AE3721;
+    --color-savings-bg: #8C2C1A;
+    --color-savings-text: #FFDC80;
+  }
+
   html,
   body {
-    background-color: #ffffff !important;
-    color: #232120 !important;
+    background-color: #FFFFFF !important;
+    color: #2E2008 !important;
   }
 
   .no-print {
@@ -131,9 +231,10 @@
   }
 
   .warm-card,
-  .warm-elevated {
-    background-color: #ffffff !important;
-    border: 1px solid #eadcd0 !important;
+  .warm-elevated,
+  .warm-card-tinted {
+    background-color: #FFFFFF !important;
+    border: 1px solid #DDB05A !important;
     box-shadow: none !important;
     break-inside: avoid;
   }

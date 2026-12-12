@@ -194,7 +194,7 @@ export function LoginPage({
         {promptSavePlan && (
           <div
             role="status"
-            className="w-full rounded-xl bg-clear-sky-tint border border-accent p-3.5 text-center font-body text-body-md text-deep-sky"
+            className="w-full rounded-xl bg-surface-elevated border-l-4 border-l-status-success border border-accent p-3.5 text-center font-body text-body-md text-text-primary"
           >
             {t.login.savePromptBanner}
           </div>
@@ -224,10 +224,10 @@ export function LoginPage({
               className="warm-elevated w-full min-h-[52px] px-6 py-2.5 rounded-lg text-text-primary font-label text-label-lg inline-flex items-center justify-center gap-2.5 transition-colors duration-150 hover:bg-surface active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-                <path d="M21.805 10.023H12.18v3.955h5.523c-.238 1.273-.957 2.352-2.039 3.074v2.555h3.297c1.93-1.777 3.044-4.395 3.044-7.504 0-.715-.064-1.402-.2-2.08Z" fill="#232120" />
-                <path d="M12.18 22c2.758 0 5.07-.914 6.76-2.473l-3.297-2.555c-.914.613-2.084.977-3.463.977-2.662 0-4.918-1.797-5.724-4.213H3.05v2.637C4.73 19.71 8.187 22 12.18 22Z" fill="#232120" />
-                <path d="M6.456 13.736A5.995 5.995 0 0 1 6.143 12c0-.602.105-1.188.313-1.736V7.627H3.05A9.978 9.978 0 0 0 2 12c0 1.613.387 3.14 1.05 4.373l3.406-2.637Z" fill="#5C5753" />
-                <path d="M12.18 6.05c1.5 0 2.848.516 3.908 1.528l2.931-2.931C17.246 2.996 14.934 2 12.18 2 8.187 2 4.73 4.29 3.05 7.627l3.406 2.637c.806-2.416 3.062-4.214 5.724-4.214Z" fill="#232120" />
+                <path d="M21.805 10.023H12.18v3.955h5.523c-.238 1.273-.957 2.352-2.039 3.074v2.555h3.297c1.93-1.777 3.044-4.395 3.044-7.504 0-.715-.064-1.402-.2-2.08Z" fill="currentColor" />
+                <path d="M12.18 22c2.758 0 5.07-.914 6.76-2.473l-3.297-2.555c-.914.613-2.084.977-3.463.977-2.662 0-4.918-1.797-5.724-4.213H3.05v2.637C4.73 19.71 8.187 22 12.18 22Z" fill="currentColor" />
+                <path d="M6.456 13.736A5.995 5.995 0 0 1 6.143 12c0-.602.105-1.188.313-1.736V7.627H3.05A9.978 9.978 0 0 0 2 12c0 1.613.387 3.14 1.05 4.373l3.406-2.637Z" fill="currentColor" fillOpacity="0.7" />
+                <path d="M12.18 6.05c1.5 0 2.848.516 3.908 1.528l2.931-2.931C17.246 2.996 14.934 2 12.18 2 8.187 2 4.73 4.29 3.05 7.627l3.406 2.637c.806-2.416 3.062-4.214 5.724-4.214Z" fill="currentColor" />
               </svg>
               <span>{t.login.continueWithGoogle}</span>
             </button>
@@ -273,15 +273,15 @@ export function LoginPage({
                 aria-live="polite"
                 className={`rounded-lg px-3.5 py-2.5 flex items-center gap-2 font-body text-body-md ${
                   feedback.isError
-                    ? 'bg-crimson-bg text-crimson-text'
-                    : 'bg-clear-sky-tint text-deep-sky'
+                    ? 'bg-surface-elevated border-l-4 border-l-status-error text-text-primary'
+                    : 'bg-surface-elevated border-l-4 border-l-status-success text-text-primary'
                 }`}
               >
                 {feedback.isError && (
                   <WarningCircle
                     size={18}
                     weight="fill"
-                    className="text-crimson-icon shrink-0"
+                    className="text-status-error shrink-0"
                     aria-hidden="true"
                   />
                 )}
@@ -296,7 +296,7 @@ export function LoginPage({
         <button
           type="button"
           onClick={onSkipGuest ?? onContinue}
-          className="w-full min-h-[48px] px-4 py-2 rounded-lg border border-border bg-surface-elevated text-primary font-label text-label-lg inline-flex items-center justify-center gap-1 transition-colors hover:bg-primary-95 active:bg-primary-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="w-full min-h-[48px] px-4 py-2 rounded-lg border border-border bg-surface-elevated text-primary font-label text-label-lg inline-flex items-center justify-center gap-1 transition-colors hover:bg-surface active:bg-primary-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <span>{t.login.skipGuest}</span>
         </button>

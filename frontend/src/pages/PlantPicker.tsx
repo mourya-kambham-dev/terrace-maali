@@ -123,7 +123,7 @@ export function PlantPicker({
         </div>
 
         <div
-          className="w-full h-1.5 rounded-full bg-border overflow-hidden"
+          className="w-full h-1.5 rounded-full bg-progress-track overflow-hidden"
           role="progressbar"
           aria-valuenow={100}
           aria-valuemin={0}
@@ -131,7 +131,7 @@ export function PlantPicker({
           aria-label={t.picker.progressAriaLabel}
         >
           <div
-            className="progress-fill h-full w-full rounded-full bg-secondary"
+            className="progress-fill h-full w-full rounded-full bg-progress-fill-color"
             style={{ transform: 'scaleX(1)' }}
           />
         </div>
@@ -150,7 +150,7 @@ export function PlantPicker({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t.picker.searchPlaceholder}
             aria-label={t.picker.searchAriaLabel}
-            className="w-full min-h-[46px] pl-10 pr-10 py-2 rounded-xl bg-surface-elevated border border-border font-body text-body-md text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent-90 focus:outline-none"
+            className="w-full min-h-[46px] pl-10 pr-10 py-2 rounded-xl bg-surface-elevated border border-border font-body text-body-md text-text-primary placeholder:text-text-muted focus:border-secondary focus:ring-2 focus:ring-secondary-200 focus:outline-none"
           />
           {searchQuery && (
             <button
@@ -198,16 +198,16 @@ export function PlantPicker({
         {error && (
           <div
             role="alert"
-            className="w-full rounded-xl bg-crimson-bg border border-border p-4 flex items-center justify-between gap-3"
+            className="warm-card w-full rounded-xl border-l-4 border-l-status-error p-4 flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2.5">
               <WarningCircle
                 size={20}
                 weight="fill"
-                className="text-crimson-icon shrink-0"
+                className="text-status-error shrink-0"
                 aria-hidden="true"
               />
-              <span className="font-body text-body-md text-crimson-text">
+              <span className="font-body text-body-md text-text-primary">
                 {error} {t.picker.errorHint}
               </span>
             </div>
@@ -235,7 +235,7 @@ export function PlantPicker({
                 <div className="w-11 h-11 rounded-xl bg-surface-elevated border border-border" />
                 <div className="space-y-2">
                   <div className="h-4 w-3/4 rounded bg-border" />
-                  <div className="h-5 w-2/3 rounded-full bg-warning-bg" />
+                  <div className="h-5 w-2/3 rounded-full bg-surface" />
                   <div className="h-3 w-1/2 rounded bg-border" />
                 </div>
               </div>

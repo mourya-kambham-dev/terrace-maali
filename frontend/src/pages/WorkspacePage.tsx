@@ -355,7 +355,7 @@ export function WorkspacePage({
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-label text-[13px] text-text-muted inline-flex items-center gap-1">
-            <Sparkle size={14} weight="fill" color="#E5A000" aria-hidden="true" />
+            <Sparkle size={14} weight="fill" className="text-icon-gold" aria-hidden="true" />
             <span>{t.workspace.presetsLabel}</span>
           </span>
           {presets.map((preset) => (
@@ -395,7 +395,7 @@ export function WorkspacePage({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.picker.searchPlaceholder}
               aria-label={t.picker.searchAriaLabel}
-              className="w-full min-h-[44px] pl-10 pr-10 py-2 rounded-xl bg-surface-elevated border border-border font-body text-body-md text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent-90 focus:outline-none"
+              className="w-full min-h-[44px] pl-10 pr-10 py-2 rounded-xl bg-surface-elevated border border-border font-body text-body-md text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-secondary-200 focus:outline-none"
             />
             {searchQuery && (
               <button
@@ -442,16 +442,16 @@ export function WorkspacePage({
         {plantsError && (
           <div
             role="alert"
-            className="w-full rounded-xl bg-crimson-bg border border-border p-4 flex items-center justify-between gap-3"
+            className="w-full rounded-xl bg-surface-elevated border-l-4 border-l-status-error border border-border p-4 flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2.5">
               <WarningCircle
                 size={20}
                 weight="fill"
-                className="text-crimson-icon shrink-0"
+                className="text-status-error shrink-0"
                 aria-hidden="true"
               />
-              <span className="font-body text-body-md text-crimson-text">
+              <span className="font-body text-body-md text-text-primary">
                 {plantsError} {t.picker.errorHint}
               </span>
             </div>
@@ -475,7 +475,7 @@ export function WorkspacePage({
                 <div className="w-10 h-10 rounded-xl bg-surface border border-border" />
                 <div className="space-y-2">
                   <div className="h-4 w-3/4 rounded bg-border" />
-                  <div className="h-4 w-1/2 rounded-full bg-warning-bg" />
+                  <div className="h-4 w-1/2 rounded-full bg-tertiary-200" />
                 </div>
               </div>
             ))}
@@ -521,7 +521,7 @@ export function WorkspacePage({
             </div>
             <div className="flex flex-col">
               <span className="font-body text-[12px] text-text-muted">{t.workspace.kpiWeight}</span>
-              <span className="font-mono text-title-lg text-info-text tabular-nums">
+              <span className="font-mono text-title-lg text-text-primary tabular-nums">
                 {plan ? `~${plan.wet_weight_kg} kg` : '0 kg'}
               </span>
             </div>
