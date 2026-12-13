@@ -1,0 +1,191 @@
+[
+  {
+    "id": "yellow_lower_leaves",
+    "symptom_title": {
+      "en": "Older lower leaves turning yellow"
+    },
+    "short_label": {
+      "en": "Yellow lower leaves"
+    },
+    "applies_to_tags": ["vegetable", "fruiting", "leafy", "herb", "climber", "perennial"],
+    "likely_causes": [
+      "Nitrogen depletion in older potting mix (especially after 25–35 days without top-dressing).",
+      "Normal aging of bottom shade leaves, OR persistent wet feet flushing nutrients out."
+    ],
+    "five_sec_check": {
+      "en": "Check two things: (1) Are ONLY the oldest bottom 2–3 leaves yellow while new top shoots are bright green? That points to hungry soil or normal aging. (2) Poke 2 inches deep—if the mix is soggy and smells sour, waterlogging is blocking nutrient uptake."
+    },
+    "immediate_fix_steps": [
+      "Pinch or snip fully yellowed lower leaves cleanly at the stem so the plant stops wasting energy.",
+      "If top 2 inches of soil feel damp-crumbly (not soggy), gently scratch the top 1 inch and mix in 2 handfuls of sieved vermicompost + 1 tsp neem cake per 12×12 bag, then water lightly.",
+      "If soil is waterlogged, skip feeding for 4 days, clear bottom drain holes with a stick, and elevate the bag on 2-inch bricks."
+    ],
+    "what_not_to_do": {
+      "en": "Do not add raw kitchen waste directly on top or dump chemical urea granules—both burn stressed roots and attract fungus gnats."
+    },
+    "expected_recovery_window": "Yellow leaves won't turn green again, but new top growth should deepen in color within 7–10 days.",
+    "source_basis": "ICAR-IIHR container nutrition & nitrogen mobility in potting media"
+  },
+  {
+    "id": "flower_drop",
+    "symptom_title": {
+      "en": "Flowers blooming then dropping without fruit"
+    },
+    "short_label": {
+      "en": "Flowers dropping"
+    },
+    "applies_to_tags": ["fruiting", "climber"],
+    "likely_causes": [
+      "Peak afternoon terrace heat (>35–38°C) making pollen sterile or stressing the plant.",
+      "Erratic watering (bone-dry then flooded) or lack of bee/wind pollination on enclosed balconies.",
+      "Excess nitrogen / low potassium & phosphorus or a pot too small for a fruiting crop."
+    ],
+    "five_sec_check": {
+      "en": "Inspect a fallen flower stem: if the tiny green stem behind the flower turns yellow and snaps cleanly, it is heat, thirst swing, or unpollinated drop. Also check if afternoon sun hits black HDPE bags directly without mulch."
+    },
+    "immediate_fix_steps": [
+      "Water steadily every morning (6–9 AM) so soil stays evenly like a wrung-out sponge—never let flowering fruiting crops wilt hard.",
+      "Tap tomato/chilli/brinjal flower clusters gently at 9–11 AM to shake pollen loose; for bottle gourd, hand-pollinate female flowers in the evening.",
+      "Mulch the top 1 inch of soil with dry leaves to cool roots, and top-dress with 2 handfuls of vermicompost + 1 tbsp wood ash or banana-peel compost for gentle potassium."
+    ],
+    "what_not_to_do": {
+      "en": "Do not spray neem oil directly onto open flowers during morning hours—it coats pollen and keeps bees away."
+    },
+    "expected_recovery_window": "Next flower flush should hold and set tiny fruit within 7–14 days once watering and pollination stabilize.",
+    "source_basis": "TNAU & IIHR summer vegetable fruit-set and pollination guidelines"
+  },
+  {
+    "id": "curling_leaves",
+    "symptom_title": {
+      "en": "New leaves curling, puckering, or feeling sticky"
+    },
+    "short_label": {
+      "en": "Curling / sticky leaves"
+    },
+    "applies_to_tags": ["vegetable", "fruiting", "herb", "leafy", "perennial"],
+    "likely_causes": [
+      "Sap-sucking pests (aphids, thrips, whiteflies, or spider mites) hiding on leaf undersides.",
+      "Afternoon heat curl (leaves roll upward like boats to reduce sun loss) or early viral leaf curl spread by whiteflies."
+    ],
+    "five_sec_check": {
+      "en": "Flip 3–4 curled young leaves and look closely under good light: tiny green/black dots, pale specks, fine webbing, or sticky honeydew mean sap-suckers. If undersides are completely clean and leaves uncurl after sunset, it is heat protection."
+    },
+    "immediate_fix_steps": [
+      "If pests are present, spray the undersides first with a firm plain-water jet to knock colonies off.",
+      "At dusk (after 5:30 PM), mix 5 ml cold-pressed neem oil + 2 drops mild liquid soap in 1 L water (shake vigorously) and coat leaf undersides thoroughly.",
+      "Repeat the dusk spray every 4 days for 2 weeks; prune severely crinkled tips if whitefly viral curl is spreading."
+    ],
+    "what_not_to_do": {
+      "en": "Never spray neem oil in midday sun—the oil cooks leaf tissue within hours."
+    },
+    "expected_recovery_window": "Existing curled leaves stay wrinkled, but fresh central shoots should emerge flat within 10–14 days.",
+    "source_basis": "ICAR Integrated Pest Management (IPM) botanical spray protocol for solanaceous crops"
+  },
+  {
+    "id": "soggy_soil_root_rot",
+    "symptom_title": {
+      "en": "Soil stays wet/smelly or plant wilts despite wet soil"
+    },
+    "short_label": {
+      "en": "Soggy soil / wilting"
+    },
+    "applies_to_tags": ["vegetable", "fruiting", "leafy", "herb", "root", "perennial", "flower", "climber"],
+    "likely_causes": [
+      "Blocked grow-bag drainage holes or pots sitting flat on wet terrace tiles without risers.",
+      "100% heavy red/clay garden soil compacting around roots and suffocating oxygen."
+    ],
+    "five_sec_check": {
+      "en": "Poke a finger 2 inches deep and smell it: cool, mud-like, sour, or swampy soil while the plant droops confirms root suffocation—adding more water will kill it faster."
+    },
+    "immediate_fix_steps": [
+      "Stop watering immediately and move the bag to bright morning sun/breezy spot (not harsh afternoon scorch if badly wilted).",
+      "Lift the bag onto two flat bricks or a drain-cell mat and poke the side-bottom drainage holes open with a pencil or stick.",
+      "Use a fork to gently aerate the top 2 inches of crusted soil without snapping thick roots; once half-dry, water with 1 tsp neem cake soaked in 1 L water."
+    ],
+    "what_not_to_do": {
+      "en": "Do not water a drooping plant without checking knuckle-depth moisture first."
+    },
+    "expected_recovery_window": "Stems should perk back up within 24–72 hours once oxygen returns to the root zone.",
+    "source_basis": "Container aeration & root-zone porosity principles for rooftop RCC terraces"
+  },
+  {
+    "id": "leggy_weak_stems",
+    "symptom_title": {
+      "en": "Tall, thin, pale stems leaning toward light"
+    },
+    "short_label": {
+      "en": "Leggy / weak stems"
+    },
+    "applies_to_tags": ["vegetable", "fruiting", "leafy", "herb", "flower"],
+    "likely_causes": [
+      "Too little direct sun (<4 hours for fruiting crops or <2.5 hours for greens) behind a parapet wall or grille.",
+      "Overcrowded seedlings competing in one pot without thinning."
+    ],
+    "five_sec_check": {
+      "en": "Track sunlight directly on the pot's soil surface at 9 AM, 1 PM, and 4 PM—if it gets under 4 hours of direct sun, stems stretch for light. Also check if more than 1–2 fruiting stems share a single 12×12 bag."
+    },
+    "immediate_fix_steps": [
+      "Shift the bag onto a brick/stand away from parapet wall shadows or to the sunniest terrace edge.",
+      "For leggy Tomato seedlings, repot deeper—bury up to two-thirds of the bare lower stem horizontally/deeply so extra roots form along the buried stem.",
+      "Thin crowded Coriander/Spinach/Methi seedlings with scissors so remaining stems have breathing room, and stake tall fruiting stems early."
+    ],
+    "what_not_to_do": {
+      "en": "Do not push extra fertilizer to 'strengthen' a shaded plant—fertilizer without sunlight only creates softer, taller growth."
+    },
+    "expected_recovery_window": "Thicker new leaves and side shoots appear within 7–12 days after increasing direct sunlight.",
+    "source_basis": "Photomorphogenesis & spacing standards for urban kitchen gardens"
+  },
+  {
+    "id": "white_cottony_pests",
+    "symptom_title": {
+      "en": "White cottony tufts or ants crawling up stems"
+    },
+    "short_label": {
+      "en": "White bugs / mealybugs"
+    },
+    "applies_to_tags": ["vegetable", "fruiting", "herb", "perennial", "flower", "climber"],
+    "likely_causes": [
+      "Mealybugs protected by waxy white fluff, often farmed and carried up stems by terrace ants."
+    ],
+    "five_sec_check": {
+      "en": "Look closely at stem joints, leaf axils, and under leaves: cottony white blobs that smear yellowish/pinkish when dabbed with a wet cotton bud—plus a trail of ants—confirm mealybugs."
+    },
+    "immediate_fix_steps": [
+      "Isolate the affected pot 3–4 feet away from healthy plants so crawlers cannot hop across touching leaves.",
+      "Wipe off visible white clusters using a cotton swab dipped in mild soapy water (or 50% diluted rubbing alcohol for heavy woody stems like Curry Leaf/Tulsi).",
+      "Spray 5 ml neem oil + 3 drops mild liquid dish soap in 1 L water thoroughly into stem joints at dusk every 4 days for 3 rounds, and sprinkle turmeric/cinnamon around the pot rim to deter ants."
+    ],
+    "what_not_to_do": {
+      "en": "Do not rely on plain water misting alone—mealybug wax repels plain water unless a drop of soap breaks surface tension."
+    },
+    "expected_recovery_window": "Visible infestations clear in 10–14 days with 3 consistent soap-neem rounds.",
+    "source_basis": "ICAR horticultural organic mealybug suppression with soap-emulsified neem oil"
+  },
+  {
+    "id": "stunted_in_small_pot",
+    "symptom_title": {
+      "en": "Plant stopped growing & pot dries out twice a day"
+    },
+    "short_label": {
+      "en": "Stunted / dries fast"
+    },
+    "applies_to_tags": ["vegetable", "fruiting", "root", "perennial", "climber"],
+    "likely_causes": [
+      "Root-bound plant outgrowing a small pot (< recommended bag size) with roots circling the bottom.",
+      "Mix depleted of organic matter (cocopeat/compost washed down) leaving hard, fast-drying soil."
+    ],
+    "five_sec_check": {
+      "en": "Gently tilt or feel the pot sides / peek at bottom drain holes: if white roots are poking out of drainage holes or water runs straight down the gap between soil and bag wall, it is root-bound."
+    },
+    "immediate_fix_steps": [
+      "Step up into the plant's minimum recommended HDPE bag size (e.g., 12×12 for Tomato/Chilli, 15×15 for Brinjal/Curry Leaf, 18×18 for Bottle Gourd) filled with fresh 40-30-30 mix.",
+      "Transplant in the late evening (after 5 PM) keeping the root ball intact; water deeply once and keep in bright indirect light for 2 days.",
+      "If repotting isn't possible right now, top-dress with 1 inch of vermicompost + cocopeat and add a dry-leaf mulch layer to slow evaporation."
+    ],
+    "what_not_to_do": {
+      "en": "Do not yank the plant out by its stem at midday—midday root disturbance causes severe wilt."
+    },
+    "expected_recovery_window": "Root recovery takes 3–5 days, followed by steady fresh shoot growth within 2 weeks.",
+    "source_basis": "Container root-volume guidelines for Indian terrace vegetable cultivation"
+  }
+]

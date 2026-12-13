@@ -1,5 +1,6 @@
 import { m } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { MemberGateCard } from '../components/MemberGateCard';
 import {
@@ -54,6 +55,7 @@ export function PlanResult({
   onAutoSaveHandled,
 }: PlanResultProps) {
   const { t } = useLang();
+  const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const {
     planResult: plan,
@@ -62,6 +64,9 @@ export function PlanResult({
     catalog,
     containers,
     selectedEntries,
+    unitCosts,
+    setUnitCosts,
+    resetUnitCosts,
     savePlanToStorage,
     recalculate,
   } = usePlanner();
@@ -313,7 +318,12 @@ export function PlanResult({
                   onChangePotSize={onChangePotSize}
                 />
 
-                <MathBreakdownDrawer plan={plan} />
+                <MathBreakdownDrawer
+                  plan={plan}
+                  unitCosts={unitCosts}
+                  onChangeUnitCosts={setUnitCosts}
+                  onResetUnitCosts={resetUnitCosts}
+                />
                 <PlanWarningsAndTips plan={plan} />
 
                 {/* Post-Plan Next Steps Action Hub */}
@@ -326,11 +336,11 @@ export function PlanResult({
                       Ready to set up your terrace?
                     </h2>
                     <p className="font-body text-[13px] text-text-muted">
-                      Follow your Day 1–30 checklist or brush up on quick soil &amp; container basics.
+                      Follow your Day 1–30 checklist, review basics, or troubleshoot existing plants.
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <button
                       type="button"
                       onClick={() => setActiveTab('checklist')}
@@ -385,6 +395,27 @@ export function PlanResult({
                             {startMode === 'scratch'
                               ? 'Pre-filtered: Grow Bags & Containers'
                               : 'Pre-filtered: 40-30-30 Soil Mix'}
+                          </div>
+                        </div>
+                      </div>
+                      <MaterialIcon name="arrow_forward" size={17} weight={600} className="text-primary" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => navigate('/care')}
+                      className="text-left rounded-xl bg-surface-elevated border border-border p-3.5 flex items-center justify-between gap-3 hover:border-primary transition-colors group"
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-lg bg-raised border border-border flex items-center justify-center shrink-0">
+                          <MaterialIcon name="healing" size={19} className="text-primary" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-label text-label-md text-text-primary">
+                            {t.workspace.tabCare}
+                          </div>
+                          <div className="font-body text-[12px] text-text-muted">
+                            5-sec check &amp; stage care
                           </div>
                         </div>
                       </div>

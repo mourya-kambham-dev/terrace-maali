@@ -80,3 +80,33 @@ def test_http_otp_verify_lockout_after_five_failed_attempts() -> None:
     fifth_res = client.post("/auth/verify-otp", json={"email": email, "otp": wrong_otp})
     assert fifth_res.status_code == 429
     assert email not in auth_router._otp_store
+
+
+def test_http_care_symptoms_and_diagnose_endpoints() -> None:
+    symptoms_res = client.get("/api/care/symptoms")
+    assert symptoms_res.status_code == 200
+    symptoms = symptoms_res.json()
+    assert len(symptoms) >= 7
+
+    diagnose_res = client.post(
+        "/api/care/diagnose",
+        json={
+            "plant_id": "brinjal",
+            "stage": "fruiting",
+            "container_id": "12x12",
+            "sunlight_hours_band": "full",
+            "symptom_id": "curling_leaves",
+        },
+    )
+    assert diagnose_res.status_code == 200
+    body = diagnose_res.json()
+    assert body["plant"]["id"] == "brinjal"
+    assert body["pot_check"]["recommended_container_id"] == "15x15"
+    assert body["sunlight_check"] is None
+    assert body["matched_symptom"]["id"] == "curling_leaves"
+
+    missing_res = client.post(
+        "/api/care/diagnose",
+        json={"plant_id": "nonexistent_crop", "stage": "vegetative"},
+    )
+    assert missing_res.status_code == 404

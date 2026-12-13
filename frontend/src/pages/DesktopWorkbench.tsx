@@ -36,10 +36,13 @@ export function DesktopWorkbench({
     planError,
     catalog,
     containers,
+    unitCosts,
     autoSaveOnMount,
     setStartMode,
     setBudgetTier,
     setSunlightBand,
+    setUnitCosts,
+    resetUnitCosts,
     togglePlant,
     changeQuantity,
     changePotSize,
@@ -57,7 +60,7 @@ export function DesktopWorkbench({
   const [plantsLoading, setPlantsLoading] = useState(catalog.length === 0);
   const [plantsError, setPlantsError] = useState<string | null>(null);
   const [plantsReloadKey, setPlantsReloadKey] = useState(0);
-  const [rightTab, setRightTab] = useState<'plan' | 'checklist'>('plan');
+  const [rightTab, setRightTab] = useState<'plan' | 'checklist' | 'care'>('plan');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -264,6 +267,9 @@ export function DesktopWorkbench({
           containers={containers}
           potOverrides={potOverrides}
           onChangePotSize={changePotSize}
+          unitCosts={unitCosts}
+          onChangeUnitCosts={setUnitCosts}
+          onResetUnitCosts={resetUnitCosts}
           onRecalculate={recalculate}
           statusMessage={statusMessage}
           isAuthenticated={isAuthenticated}

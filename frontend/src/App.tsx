@@ -9,6 +9,7 @@ import { LangProvider } from './context/LangContext';
 import { PlannerProvider, usePlanner } from './context/PlannerContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { BasicsDeck } from './pages/BasicsDeck';
+import { CarePage } from './pages/CarePage';
 import { ChecklistPage } from './pages/ChecklistPage';
 import { DesktopWorkbench } from './pages/DesktopWorkbench';
 import { LandingPage } from './pages/LandingPage';
@@ -80,6 +81,7 @@ function AppRoutes() {
             <LandingPage
               onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/setup')}
               onBrowseBasics={() => navigate('/basics')}
+              onOpenCare={() => navigate('/care')}
             />
           }
         />
@@ -98,6 +100,7 @@ function AppRoutes() {
                 onChangeBudgetTier={setBudgetTier}
                 onChangeSunlightBand={setSunlightBand}
                 onNext={() => navigate('/plants')}
+                onOpenCare={() => navigate('/care')}
               />
             )
           }
@@ -117,6 +120,7 @@ function AppRoutes() {
                 onChangeBudgetTier={setBudgetTier}
                 onChangeSunlightBand={setSunlightBand}
                 onNext={() => navigate('/plants')}
+                onOpenCare={() => navigate('/care')}
               />
             )
           }
@@ -163,6 +167,16 @@ function AppRoutes() {
                 onAutoSaveHandled={() => setAutoSaveOnMount(false)}
               />
             )
+          }
+        />
+
+        <Route
+          path="/care"
+          element={
+            <CarePage
+              onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/setup')}
+              onOpenBasics={() => navigate('/basics')}
+            />
           }
         />
 

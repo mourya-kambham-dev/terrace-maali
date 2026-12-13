@@ -1,7 +1,15 @@
 import { m } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../context/LangContext';
-import { ApiContainer, ApiPlant, PlanResponseData, PlantId, StartMode } from '../types/garden';
+import {
+  ApiContainer,
+  ApiPlant,
+  PlanResponseData,
+  PlantId,
+  StartMode,
+  UnitCostOverrides,
+} from '../types/garden';
+import { CareTroubleshooter } from './CareTroubleshooter';
 import { MaterialIcon } from './MaterialIcon';
 import { MemberGateCard } from './MemberGateCard';
 import {
@@ -19,8 +27,8 @@ import {
 import { SetupChecklist } from './SetupChecklist';
 
 interface WorkbenchLivePanelProps {
-  rightTab: 'plan' | 'checklist';
-  onChangeRightTab: (tab: 'plan' | 'checklist') => void;
+  rightTab: 'plan' | 'checklist' | 'care';
+  onChangeRightTab: (tab: 'plan' | 'checklist' | 'care') => void;
   isCalculating: boolean;
   selectedEntries: { plant_id: string; count: number; container_id?: string }[];
   planError: string | null;
@@ -31,6 +39,9 @@ interface WorkbenchLivePanelProps {
   containers: ApiContainer[];
   potOverrides: Record<PlantId, string>;
   onChangePotSize: (plantId: PlantId, containerId: string) => void;
+  unitCosts?: UnitCostOverrides;
+  onChangeUnitCosts?: (costs: UnitCostOverrides) => void;
+  onResetUnitCosts?: () => void;
   onRecalculate: () => void;
   statusMessage: string | null;
   isAuthenticated: boolean;
@@ -54,6 +65,9 @@ export function WorkbenchLivePanel({
   containers,
   potOverrides,
   onChangePotSize,
+  unitCosts,
+  onChangeUnitCosts,
+  onResetUnitCosts,
   onRecalculate,
   statusMessage,
   isAuthenticated,
@@ -75,13 +89,13 @@ export function WorkbenchLivePanel({
   return (
     <aside className="col-span-5 lg:sticky lg:top-24 flex flex-col gap-3 max-h-[calc(100vh-7rem)]">
       <div className="no-print shrink-0 flex items-center justify-between gap-3 bg-surface-elevated border border-border rounded-xl p-2">
-        <div className="grid grid-cols-2 gap-1 flex-1" role="tablist">
+        <div className="grid grid-cols-3 gap-1 flex-1" role="tablist">
           <button
             type="button"
             role="tab"
             aria-selected={rightTab === 'plan'}
             onClick={() => onChangeRightTab('plan')}
-            className={`relative py-2 px-3 rounded-lg font-label text-[13px] inline-flex items-center justify-center gap-1.5 transition-colors ${
+            className={`relative py-2 px-2 rounded-lg font-label text-[12px] inline-flex items-center justify-center gap-1 transition-colors ${
               rightTab === 'plan' ? 'text-on-primary' : 'text-text-primary hover:bg-surface'
             }`}
           >
@@ -93,8 +107,8 @@ export function WorkbenchLivePanel({
                 aria-hidden="true"
               />
             )}
-            <MaterialIcon name="eco" size={16} className="relative z-10" />
-            <span className="relative z-10">{t.workspace.tabLivePlan}</span>
+            <MaterialIcon name="eco" size={15} className="relative z-10" />
+            <span className="relative z-10 truncate">{t.workspace.tabLivePlan}</span>
           </button>
 
           <button
@@ -102,7 +116,7 @@ export function WorkbenchLivePanel({
             role="tab"
             aria-selected={rightTab === 'checklist'}
             onClick={() => onChangeRightTab('checklist')}
-            className={`relative py-2 px-3 rounded-lg font-label text-[13px] inline-flex items-center justify-center gap-1.5 transition-colors ${
+            className={`relative py-2 px-2 rounded-lg font-label text-[12px] inline-flex items-center justify-center gap-1 transition-colors ${
               rightTab === 'checklist' ? 'text-on-primary' : 'text-text-primary hover:bg-surface'
             }`}
           >
@@ -114,11 +128,32 @@ export function WorkbenchLivePanel({
                 aria-hidden="true"
               />
             )}
-            <MaterialIcon name="checklist" size={16} className="relative z-10" />
-            <span className="relative z-10">{t.workspace.tabChecklist}</span>
+            <MaterialIcon name="checklist" size={15} className="relative z-10" />
+            <span className="relative z-10 truncate">Day 1–30</span>
             {!isAuthenticated && (
-              <MaterialIcon name="lock" size={13} filled className="relative z-10 opacity-80" />
+              <MaterialIcon name="lock" size={12} filled className="relative z-10 opacity-80" />
             )}
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={rightTab === 'care'}
+            onClick={() => onChangeRightTab('care')}
+            className={`relative py-2 px-2 rounded-lg font-label text-[12px] inline-flex items-center justify-center gap-1 transition-colors ${
+              rightTab === 'care' ? 'text-on-primary' : 'text-text-primary hover:bg-surface'
+            }`}
+          >
+            {rightTab === 'care' && (
+              <m.span
+                layoutId="workbenchRightTabPill"
+                transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                className="absolute inset-0 rounded-lg bg-primary"
+                aria-hidden="true"
+              />
+            )}
+            <MaterialIcon name="healing" size={15} className="relative z-10" />
+            <span className="relative z-10 truncate">{t.workspace.tabCare}</span>
           </button>
         </div>
 
@@ -171,7 +206,9 @@ export function WorkbenchLivePanel({
 
       <div className="flex-1 overflow-y-auto pr-1">
 
-      {selectedEntries.length === 0 ? (
+      {rightTab === 'care' ? (
+        <CareTroubleshooter embedded />
+      ) : selectedEntries.length === 0 ? (
         <div className="warm-card-tinted rounded-2xl p-8 flex flex-col items-center text-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-surface-elevated border border-border flex items-center justify-center">
             <MaterialIcon name="eco" size={26} className="text-selected-border" />
@@ -234,7 +271,12 @@ export function WorkbenchLivePanel({
 
           <PlanBudgetCard plan={planResult} estimatedSavings={estimatedSavings} />
           <SoilMixCard plan={planResult} cocopeatExpandedL={cocopeatExpandedL} />
-          <MathBreakdownDrawer plan={planResult} />
+          <MathBreakdownDrawer
+            plan={planResult}
+            unitCosts={unitCosts}
+            onChangeUnitCosts={onChangeUnitCosts}
+            onResetUnitCosts={onResetUnitCosts}
+          />
           <WetWeightCard plan={planResult} />
           <PlanWarningsAndTips plan={planResult} />
           <GrowBagsCard

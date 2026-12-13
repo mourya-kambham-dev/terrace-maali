@@ -74,6 +74,15 @@ class PlantSelection(BaseModel):
     container_id: Optional[str] = Field(default=None, min_length=1)
 
 
+class UnitCostOverrides(BaseModel):
+    """Optional local nursery INR unit rates so users can verify & customize pricing."""
+
+    garden_soil_inr_per_kg: Optional[float] = Field(default=None, ge=1, le=200)
+    cocopeat_inr_per_kg: Optional[float] = Field(default=None, ge=1, le=300)
+    vermicompost_inr_per_kg: Optional[float] = Field(default=None, ge=1, le=200)
+    neem_cake_inr_per_g: Optional[float] = Field(default=None, ge=0.01, le=5)
+
+
 class PlanRequest(BaseModel):
     """Request payload for terrace garden plan calculation."""
 
@@ -81,6 +90,7 @@ class PlanRequest(BaseModel):
     plants: list[PlantSelection] = Field(..., min_length=1)
     budget_tier: Optional[Literal["starter", "balanced", "full"]] = "starter"
     sunlight_hours_band: Literal["full", "partial", "shade"] = "full"
+    unit_costs: Optional[UnitCostOverrides] = None
 
 
 class ContainerSummary(BaseModel):
@@ -159,6 +169,29 @@ class SunlightWarning(BaseModel):
     message: LocalizedText
 
 
+class ContainerWarning(BaseModel):
+    """Honest pushback when a chosen container is smaller than a plant's minimum bag size."""
+
+    id: str
+    plant_id: str
+    chosen_container_id: str
+    recommended_container_id: str
+    message: LocalizedText
+
+
+class PlanAssumptions(BaseModel):
+    """Transparent rates, bulk densities, and horticultural sources behind the calculation."""
+
+    garden_soil_inr_per_kg: float
+    cocopeat_inr_per_kg: float
+    vermicompost_inr_per_kg: float
+    neem_cake_inr_per_g: float
+    soil_density_kg_per_l: float
+    cocopeat_expanded_l_per_5kg: float
+    vermicompost_density_kg_per_l: float
+    sources: list[str]
+
+
 class PlanResponse(BaseModel):
     """Complete terrace garden soil, container, cost, and tips plan."""
 
@@ -175,6 +208,57 @@ class PlanResponse(BaseModel):
     math_breakdown: MathBreakdown
     buying_specs: list[BuyingSpec]
     sunlight_warnings: list[SunlightWarning]
+    container_warnings: list[ContainerWarning]
+    assumptions: PlanAssumptions
+
+
+GrowthStage = Literal["seedling", "vegetative", "flowering", "fruiting"]
+
+
+class CareSymptom(BaseModel):
+    """Verifiable mid-garden symptom guide with physical check and 48-hour action steps."""
+
+    id: str
+    symptom_title: LocalizedText
+    short_label: LocalizedText
+    applies_to_tags: list[str]
+    likely_causes: list[str]
+    five_sec_check: LocalizedText
+    immediate_fix_steps: list[str]
+    what_not_to_do: LocalizedText
+    expected_recovery_window: str
+    source_basis: str
+
+
+class CareStageGuidance(BaseModel):
+    """Stage-specific care baseline for an active terrace plant."""
+
+    stage: GrowthStage
+    watering_rule: str
+    feeding_rule: str
+    watchout: str
+
+
+class CareDiagnoseRequest(BaseModel):
+    """Request payload for mid-garden plant care & symptom verification."""
+
+    plant_id: str = Field(..., min_length=1)
+    stage: GrowthStage = "vegetative"
+    container_id: Optional[str] = Field(default=None, min_length=1)
+    sunlight_hours_band: Literal["full", "partial", "shade"] = "full"
+    symptom_id: Optional[str] = Field(default=None, min_length=1)
+
+
+class CareDiagnoseResponse(BaseModel):
+    """Verifiable mid-garden care plan, mismatch checks, and optional symptom diagnosis."""
+
+    plant: Plant
+    stage_guidance: CareStageGuidance
+    pot_check: Optional[ContainerWarning] = None
+    sunlight_check: Optional[SunlightWarning] = None
+    matched_symptom: Optional[CareSymptom] = None
+    plant_specific_tip: LocalizedText
+    verification_note: str
 
 
 class SendOtpRequest(BaseModel):

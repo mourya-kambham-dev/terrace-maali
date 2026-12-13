@@ -2,12 +2,19 @@ import pytest
 from fastapi import HTTPException
 
 from app.main import app
-from app.models.schemas import PlanRequest, PlantSelection
+from app.models.schemas import (
+    CareDiagnoseRequest,
+    PlanRequest,
+    PlantSelection,
+    UnitCostOverrides,
+)
 from app.routers.calculator import compute_garden_plan
 from app.routers.plants import list_basics, list_plants
 from app.services.soil_engine import (
     calculate_plan,
     calculate_soil_mix,
+    diagnose_plant_care,
+    get_all_care_symptoms,
     get_all_containers,
     get_all_plants,
     get_all_warnings,
@@ -220,4 +227,48 @@ def test_basics_cards_loader_and_topic_filter() -> None:
 
     direct_soil = get_basics_cards(topic="soil")
     assert len(direct_soil) == soil_res.total
+
+
+def test_container_warnings_and_unit_cost_overrides() -> None:
+    plan = calculate_plan(
+        PlanRequest(
+            mode="existing_pots",
+            plants=[PlantSelection(plant_id="brinjal", count=1, container_id="9x9")],
+            unit_costs=UnitCostOverrides(garden_soil_inr_per_kg=20.0),
+        )
+    )
+    assert len(plan.container_warnings) == 1
+    assert plan.container_warnings[0].plant_id == "brinjal"
+    assert plan.container_warnings[0].chosen_container_id == "9x9"
+    assert plan.container_warnings[0].recommended_container_id == "15x15"
+    assert plan.assumptions.garden_soil_inr_per_kg == 20.0
+    assert len(plan.assumptions.sources) >= 2
+    assert plan.cost_breakdown.garden_soil_inr == round(plan.soil_mix.garden_soil_kg * 20.0)
+
+
+def test_care_symptoms_and_diagnose_engine() -> None:
+    symptoms = get_all_care_symptoms()
+    assert len(symptoms) >= 7
+    assert all(
+        s.five_sec_check.en and s.immediate_fix_steps and s.what_not_to_do.en and s.source_basis
+        for s in symptoms
+    )
+
+    diagnosis = diagnose_plant_care(
+        CareDiagnoseRequest(
+            plant_id="tomato",
+            stage="flowering",
+            container_id="9x9",
+            sunlight_hours_band="partial",
+            symptom_id="flower_drop",
+        )
+    )
+    assert diagnosis.plant.id == "tomato"
+    assert diagnosis.stage_guidance.stage == "flowering"
+    assert diagnosis.pot_check is not None
+    assert diagnosis.pot_check.recommended_container_id == "12x12"
+    assert diagnosis.sunlight_check is not None
+    assert diagnosis.matched_symptom is not None
+    assert diagnosis.matched_symptom.id == "flower_drop"
+    assert "knuckle" in diagnosis.verification_note.lower()
 

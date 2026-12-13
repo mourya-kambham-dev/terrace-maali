@@ -13,6 +13,7 @@ interface NavMenuDrawerProps {
   onOpenLogin: () => void;
   onOpenBasics?: () => void;
   onOpenChecklist?: () => void;
+  onOpenCare?: () => void;
 }
 
 export function NavMenuDrawer({
@@ -23,6 +24,7 @@ export function NavMenuDrawer({
   onOpenLogin,
   onOpenBasics,
   onOpenChecklist,
+  onOpenCare,
 }: NavMenuDrawerProps) {
   const { t } = useLang();
   const { isAuthenticated, user, logout } = useAuth();
@@ -108,11 +110,29 @@ export function NavMenuDrawer({
                   </span>
                 </button>
 
-                {(onOpenBasics || onOpenChecklist) && (
+                {(onOpenBasics || onOpenChecklist || onOpenCare) && (
                   <div className="pt-2 border-t border-line flex flex-col gap-2">
                     <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
-                      Guides &amp; Prep
+                      Guides &amp; Care
                     </span>
+                    {onOpenCare && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenCare();
+                        }}
+                        className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-raised border border-line text-main font-label text-[14px] flex items-center justify-between gap-2 hover:border-selected-border transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <MaterialIcon name="healing" size={18} className="text-primary" />
+                          <span>{t.nav.care}</span>
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-savings-bg text-savings-text font-label text-[11px]">
+                          Free
+                        </span>
+                      </button>
+                    )}
                     {onOpenChecklist && (
                       <button
                         type="button"

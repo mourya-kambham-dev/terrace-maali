@@ -36,11 +36,19 @@ export interface ApiContainer {
   price_inr: number;
 }
 
+export interface UnitCostOverrides {
+  garden_soil_inr_per_kg?: number;
+  cocopeat_inr_per_kg?: number;
+  vermicompost_inr_per_kg?: number;
+  neem_cake_inr_per_g?: number;
+}
+
 export interface PlanRequestPayload {
   mode: 'scratch' | 'existing_pots';
   plants: { plant_id: string; count: number; container_id?: string }[];
   budget_tier: BudgetTier;
   sunlight_hours_band?: SunlightBand;
+  unit_costs?: UnitCostOverrides;
 }
 
 export interface ContainerSummary {
@@ -111,6 +119,25 @@ export interface SunlightWarning {
   message: LocalizedText;
 }
 
+export interface ContainerWarning {
+  id: string;
+  plant_id: string;
+  chosen_container_id: string;
+  recommended_container_id: string;
+  message: LocalizedText;
+}
+
+export interface PlanAssumptions {
+  garden_soil_inr_per_kg: number;
+  cocopeat_inr_per_kg: number;
+  vermicompost_inr_per_kg: number;
+  neem_cake_inr_per_g: number;
+  soil_density_kg_per_l: number;
+  cocopeat_expanded_l_per_5kg: number;
+  vermicompost_density_kg_per_l: number;
+  sources: string[];
+}
+
 export interface PlanResponseData {
   mode: 'scratch' | 'existing_pots';
   budget_tier: BudgetTier;
@@ -125,6 +152,48 @@ export interface PlanResponseData {
   math_breakdown: MathBreakdown;
   buying_specs: BuyingSpec[];
   sunlight_warnings: SunlightWarning[];
+  container_warnings?: ContainerWarning[];
+  assumptions?: PlanAssumptions;
+}
+
+export type GrowthStage = 'seedling' | 'vegetative' | 'flowering' | 'fruiting';
+
+export interface CareSymptom {
+  id: string;
+  symptom_title: LocalizedText;
+  short_label: LocalizedText;
+  applies_to_tags: string[];
+  likely_causes: string[];
+  five_sec_check: LocalizedText;
+  immediate_fix_steps: string[];
+  what_not_to_do: LocalizedText;
+  expected_recovery_window: string;
+  source_basis: string;
+}
+
+export interface CareStageGuidance {
+  stage: GrowthStage;
+  watering_rule: string;
+  feeding_rule: string;
+  watchout: string;
+}
+
+export interface CareDiagnosePayload {
+  plant_id: string;
+  stage: GrowthStage;
+  container_id?: string;
+  sunlight_hours_band: SunlightBand;
+  symptom_id?: string;
+}
+
+export interface CareDiagnoseResponse {
+  plant: ApiPlant;
+  stage_guidance: CareStageGuidance;
+  pot_check: ContainerWarning | null;
+  sunlight_check: SunlightWarning | null;
+  matched_symptom: CareSymptom | null;
+  plant_specific_tip: LocalizedText;
+  verification_note: string;
 }
 
 export interface GardenState {

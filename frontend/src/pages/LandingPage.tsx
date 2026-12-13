@@ -1,4 +1,4 @@
-import { AnimatePresence, m, PanInfo, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { AnimatePresence, m, PanInfo, useReducedMotion } from 'framer-motion';
 import { useCallback, useEffect, useState } from 'react';
 import { BrandLogoMark } from '../components/BrandMark';
 import { MaterialIcon } from '../components/MaterialIcon';
@@ -11,6 +11,7 @@ const COVER_HERO_IMAGE =
 interface LandingPageProps {
   onOpenPlanner: () => void;
   onBrowseBasics: () => void;
+  onOpenCare?: () => void;
 }
 
 const SAMPLE_MODES = {
@@ -105,7 +106,7 @@ const FEATURE_SLIDES: {
   },
 ];
 
-export function LandingPage({ onOpenPlanner, onBrowseBasics }: LandingPageProps) {
+export function LandingPage({ onOpenPlanner, onBrowseBasics, onOpenCare }: LandingPageProps) {
   const { t } = useLang();
   const shouldReduceMotion = useReducedMotion();
   const [sampleMode, setSampleMode] = useState<'scratch' | 'existing'>('scratch');
@@ -113,9 +114,6 @@ export function LandingPage({ onOpenPlanner, onBrowseBasics }: LandingPageProps)
   const [slideDirection, setSlideDirection] = useState(1);
   const [isPaused, setIsPaused] = useState(false);
   const activeSample = SAMPLE_MODES[sampleMode];
-
-  const { scrollY } = useScroll();
-  const scrollCueOpacity = useTransform(scrollY, [0, 140], [1, 0]);
 
   // Preload all 4 hero slide photos on mount so switching tabs never flashes
   useEffect(() => {
@@ -411,7 +409,7 @@ export function LandingPage({ onOpenPlanner, onBrowseBasics }: LandingPageProps)
   return (
     <div className="step-enter w-full bg-page">
       {/* Opening Full-Bleed Architectural Cover (Telha Clarke-inspired reveal) */}
-      <section className="relative overflow-hidden min-h-[100dvh] w-full flex flex-col justify-between">
+      <section className="relative overflow-hidden min-h-[100dvh] w-full flex flex-col justify-center">
         {/* Full-bleed Unsplash Terrace Background */}
         <m.img
           src={COVER_HERO_IMAGE}
@@ -426,9 +424,6 @@ export function LandingPage({ onOpenPlanner, onBrowseBasics }: LandingPageProps)
           className="absolute inset-0 bg-gradient-to-b from-black/65 via-black/50 to-black/80"
           aria-hidden="true"
         />
-
-        {/* Top Spacer */}
-        <div className="relative z-10 h-10" aria-hidden="true" />
 
         {/* Center Content: Hero Logo + Copy */}
         <div className="relative z-10 w-full max-w-5xl mx-auto px-5 sm:px-8 py-8 flex flex-col items-center lg:items-start text-center lg:text-left gap-6">
@@ -536,39 +531,27 @@ export function LandingPage({ onOpenPlanner, onBrowseBasics }: LandingPageProps)
               />
             </button>
 
-            <button
-              type="button"
-              onClick={scrollToDetails}
-              className="w-full sm:w-auto min-h-[52px] px-6 py-3 rounded-xl bg-white/15 backdrop-blur-sm border border-white/30 text-white font-label text-label-md inline-flex items-center justify-center gap-2 hover:bg-white/25 transition-colors"
-            >
-              <span>See How It Works</span>
-              <MaterialIcon name="arrow_downward" size={17} weight={600} />
-            </button>
+            {onOpenCare ? (
+              <button
+                type="button"
+                onClick={onOpenCare}
+                className="w-full sm:w-auto min-h-[52px] px-6 py-3 rounded-xl bg-white/15 backdrop-blur-sm border border-white/30 text-white font-label text-label-md inline-flex items-center justify-center gap-2 hover:bg-white/25 transition-colors"
+              >
+                <MaterialIcon name="healing" size={18} />
+                <span>{t.landing.openCareCta}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={scrollToDetails}
+                className="w-full sm:w-auto min-h-[52px] px-6 py-3 rounded-xl bg-white/15 backdrop-blur-sm border border-white/30 text-white font-label text-label-md inline-flex items-center justify-center gap-2 hover:bg-white/25 transition-colors"
+              >
+                <span>See How It Works</span>
+                <MaterialIcon name="arrow_downward" size={17} weight={600} />
+              </button>
+            )}
           </m.div>
         </div>
-
-        {/* Bottom Scroll Cue */}
-        <m.div
-          style={shouldReduceMotion ? undefined : { opacity: scrollCueOpacity }}
-          className="relative z-10 pb-6 flex justify-center"
-        >
-          <button
-            type="button"
-            onClick={scrollToDetails}
-            aria-label="Scroll down to explore TerraceMaali"
-            className="inline-flex flex-col items-center gap-1.5 text-white/80 hover:text-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white rounded-lg px-3 py-1"
-          >
-            <span className="font-label text-[12px] tracking-widest uppercase">
-              Scroll to explore
-            </span>
-            <m.span
-              animate={shouldReduceMotion ? undefined : { y: [0, 5, 0] }}
-              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              <MaterialIcon name="arrow_downward" size={18} weight={600} />
-            </m.span>
-          </button>
-        </m.div>
       </section>
 
       {/* Second Fold: Unified Responsive Option 1 (Interactive Story Rail + Synced Showcase) */}
@@ -675,6 +658,17 @@ export function LandingPage({ onOpenPlanner, onBrowseBasics }: LandingPageProps)
                 <MaterialIcon name="menu_book" size={19} />
                 <span>{t.landing.browseBasicsCta}</span>
               </button>
+
+              {onOpenCare && (
+                <button
+                  type="button"
+                  onClick={onOpenCare}
+                  className="min-h-[52px] px-5 py-3 rounded-xl bg-raised border border-border text-main font-label text-label-md inline-flex items-center justify-center gap-2 transition-colors hover:border-selected-border"
+                >
+                  <MaterialIcon name="healing" size={18} className="text-primary" />
+                  <span>{t.landing.openCareCta}</span>
+                </button>
+              )}
             </div>
 
             {/* Mobile Secondary Action + Sticky Bottom Primary CTA */}

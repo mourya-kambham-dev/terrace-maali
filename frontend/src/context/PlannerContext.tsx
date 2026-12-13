@@ -18,6 +18,7 @@ import {
   SavedPlanRecord,
   StartMode,
   SunlightBand,
+  UnitCostOverrides,
 } from '../types/garden';
 
 const DRAFT_STORAGE_KEY = 'terraceMaali_draft_v1';
@@ -29,6 +30,7 @@ interface DraftState {
   sunlightBand: SunlightBand;
   selectedPlants: Record<PlantId, number>;
   potOverrides: Record<PlantId, string>;
+  unitCosts: UnitCostOverrides;
 }
 
 const DEFAULT_DRAFT: DraftState = {
@@ -37,6 +39,7 @@ const DEFAULT_DRAFT: DraftState = {
   sunlightBand: 'full',
   selectedPlants: { tomato: 1, coriander: 1, chilli: 1 },
   potOverrides: {},
+  unitCosts: {},
 };
 
 function loadDraft(): DraftState {
@@ -50,6 +53,7 @@ function loadDraft(): DraftState {
       sunlightBand: parsed.sunlightBand ?? DEFAULT_DRAFT.sunlightBand,
       selectedPlants: parsed.selectedPlants ?? DEFAULT_DRAFT.selectedPlants,
       potOverrides: parsed.potOverrides ?? {},
+      unitCosts: parsed.unitCosts ?? {},
     };
   } catch {
     return DEFAULT_DRAFT;
@@ -73,6 +77,7 @@ interface PlannerContextValue {
   sunlightBand: SunlightBand;
   selectedPlants: Record<PlantId, number>;
   potOverrides: Record<PlantId, string>;
+  unitCosts: UnitCostOverrides;
   selectedEntries: { plant_id: string; count: number; container_id?: string }[];
   planResult: PlanResponseData | null;
   isCalculating: boolean;
@@ -85,6 +90,8 @@ interface PlannerContextValue {
   setStartMode: (mode: StartMode) => void;
   setBudgetTier: (tier: BudgetTier) => void;
   setSunlightBand: (band: SunlightBand) => void;
+  setUnitCosts: (costs: UnitCostOverrides) => void;
+  resetUnitCosts: () => void;
   togglePlant: (id: PlantId) => void;
   changeQuantity: (id: PlantId, delta: number) => void;
   changePotSize: (plantId: PlantId, containerId: string) => void;
@@ -172,11 +179,15 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     setPlanError(null);
 
     const timer = window.setTimeout(() => {
+      const hasUnitOverrides = Object.values(draft.unitCosts).some(
+        (v) => typeof v === 'number' && Number.isFinite(v) && v > 0
+      );
       calculatePlan({
         mode: draft.startMode === 'existing' ? 'existing_pots' : 'scratch',
         budget_tier: draft.budgetTier,
         sunlight_hours_band: draft.sunlightBand,
         plants: selectedEntries,
+        ...(hasUnitOverrides ? { unit_costs: draft.unitCosts } : {}),
       })
         .then((data) => {
           if (seq === requestSeqRef.current) {
@@ -199,7 +210,14 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     return () => {
       window.clearTimeout(timer);
     };
-  }, [selectedEntries, draft.startMode, draft.budgetTier, draft.sunlightBand, recalcToken]);
+  }, [
+    selectedEntries,
+    draft.startMode,
+    draft.budgetTier,
+    draft.sunlightBand,
+    draft.unitCosts,
+    recalcToken,
+  ]);
 
   const setStartMode = useCallback((startMode: StartMode) => {
     setDraft((prev) => ({ ...prev, startMode }));
@@ -211,6 +229,14 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
 
   const setSunlightBand = useCallback((sunlightBand: SunlightBand) => {
     setDraft((prev) => ({ ...prev, sunlightBand }));
+  }, []);
+
+  const setUnitCosts = useCallback((unitCosts: UnitCostOverrides) => {
+    setDraft((prev) => ({ ...prev, unitCosts }));
+  }, []);
+
+  const resetUnitCosts = useCallback(() => {
+    setDraft((prev) => ({ ...prev, unitCosts: {} }));
   }, []);
 
   const togglePlant = useCallback((id: PlantId) => {
@@ -270,6 +296,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       sunlightBand: record.sunlightBand ?? 'full',
       selectedPlants: record.selectedPlants,
       potOverrides: record.potOverrides ?? {},
+      unitCosts: {},
     });
   }, []);
 
@@ -309,6 +336,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       sunlightBand: draft.sunlightBand,
       selectedPlants: draft.selectedPlants,
       potOverrides: draft.potOverrides,
+      unitCosts: draft.unitCosts,
       selectedEntries,
       planResult,
       isCalculating,
@@ -321,6 +349,8 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       setStartMode,
       setBudgetTier,
       setSunlightBand,
+      setUnitCosts,
+      resetUnitCosts,
       togglePlant,
       changeQuantity,
       changePotSize,
@@ -346,12 +376,14 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       draft.selectedPlants,
       draft.startMode,
       draft.sunlightBand,
+      draft.unitCosts,
       isCalculating,
       openSavedPlan,
       planError,
       planResult,
       recalculate,
       refreshSavedCount,
+      resetUnitCosts,
       returnToSave,
       savePlanToStorage,
       savedCount,
@@ -359,6 +391,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       setBudgetTier,
       setStartMode,
       setSunlightBand,
+      setUnitCosts,
       togglePlant,
     ]
   );

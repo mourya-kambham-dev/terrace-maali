@@ -131,6 +131,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         onOpenLogin={() => navigate('/login')}
         onOpenBasics={() => navigate('/basics')}
         onOpenChecklist={() => navigate('/checklist')}
+        onOpenCare={() => navigate('/care')}
       />
 
       <div className="flex-1 w-full">{children}</div>

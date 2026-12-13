@@ -11,6 +11,7 @@ interface SetupPageProps {
   onChangeBudgetTier: (tier: BudgetTier) => void;
   onChangeSunlightBand: (band: SunlightBand) => void;
   onNext: () => void;
+  onOpenCare?: () => void;
 }
 
 export function SetupPage({
@@ -21,6 +22,7 @@ export function SetupPage({
   onChangeBudgetTier,
   onChangeSunlightBand,
   onNext,
+  onOpenCare,
 }: SetupPageProps) {
   const { t } = useLang();
 
@@ -201,6 +203,26 @@ export function SetupPage({
             );
           })}
         </m.div>
+
+        {onOpenCare && (
+          <div className="warm-card rounded-xl p-3.5 border-l-4 border-l-accent-text flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="font-label text-label-md text-text-primary">
+                {t.setup.midGardenPrompt}
+              </div>
+              <p className="font-body text-[12px] text-text-muted leading-snug">
+                {t.setup.midGardenDesc}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenCare}
+              className="shrink-0 min-h-[38px] px-3 py-1.5 rounded-lg bg-raised border border-border font-label text-[12px] text-accent-text hover:border-selected-border transition-colors"
+            >
+              {t.setup.midGardenCta}
+            </button>
+          </div>
+        )}
 
         {/* Budget tier: equal-width 3-column segmented strip */}
         <m.article

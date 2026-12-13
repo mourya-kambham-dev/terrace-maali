@@ -3,6 +3,9 @@ import {
   ApiPlant,
   AuthResponse,
   BasicsResponse,
+  CareDiagnosePayload,
+  CareDiagnoseResponse,
+  CareSymptom,
   PlanRequestPayload,
   PlanResponseData,
   SendOtpResponse,
@@ -65,6 +68,29 @@ export async function fetchBasicsCards(topic?: string): Promise<BasicsResponse> 
     throw new Error(`Failed to fetch basics cards (${response.status})`);
   }
   return response.json() as Promise<BasicsResponse>;
+}
+
+export async function fetchCareSymptoms(): Promise<CareSymptom[]> {
+  const response = await fetch(`${API_BASE_URL}/api/care/symptoms`);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch care symptoms (${response.status})`);
+  }
+  return response.json() as Promise<CareSymptom[]>;
+}
+
+export async function diagnosePlantCare(
+  payload: CareDiagnosePayload
+): Promise<CareDiagnoseResponse> {
+  const response = await fetch(`${API_BASE_URL}/api/care/diagnose`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    throw new Error(errText || `Care diagnosis failed (${response.status})`);
+  }
+  return response.json() as Promise<CareDiagnoseResponse>;
 }
 
 export async function calculatePlan(

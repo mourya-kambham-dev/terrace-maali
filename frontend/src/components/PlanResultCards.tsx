@@ -1,7 +1,14 @@
 import { AnimatePresence, m } from 'framer-motion';
 import { useState } from 'react';
 import { useLang } from '../context/LangContext';
-import { ApiContainer, ApiPlant, PlanResponseData, PlantId, StartMode } from '../types/garden';
+import {
+  ApiContainer,
+  ApiPlant,
+  PlanResponseData,
+  PlantId,
+  StartMode,
+  UnitCostOverrides,
+} from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
 
 export function PlanBudgetCard({
@@ -312,9 +319,44 @@ export function PlanShareActions({
   );
 }
 
-export function MathBreakdownDrawer({ plan }: { plan: PlanResponseData }) {
+export function MathBreakdownDrawer({
+  plan,
+  unitCosts,
+  onChangeUnitCosts,
+  onResetUnitCosts,
+}: {
+  plan: PlanResponseData;
+  unitCosts?: UnitCostOverrides;
+  onChangeUnitCosts?: (next: UnitCostOverrides) => void;
+  onResetUnitCosts?: () => void;
+}) {
   const { t } = useLang();
   const [isOpen, setIsOpen] = useState(false);
+
+  const assumptions = plan.assumptions;
+  const hasCustomRates =
+    unitCosts &&
+    (unitCosts.garden_soil_inr_per_kg !== undefined ||
+      unitCosts.cocopeat_inr_per_kg !== undefined ||
+      unitCosts.vermicompost_inr_per_kg !== undefined);
+
+  const handleRateChange = (
+    key: 'garden_soil_inr_per_kg' | 'cocopeat_inr_per_kg' | 'vermicompost_inr_per_kg',
+    raw: string
+  ) => {
+    if (!onChangeUnitCosts) return;
+    const parsed = Number(raw);
+    if (!raw.trim() || !Number.isFinite(parsed) || parsed <= 0) {
+      const next = { ...(unitCosts ?? {}) };
+      delete next[key];
+      onChangeUnitCosts(next);
+      return;
+    }
+    onChangeUnitCosts({
+      ...(unitCosts ?? {}),
+      [key]: Math.min(300, Math.max(1, Math.round(parsed))),
+    });
+  };
 
   return (
     <m.article
@@ -373,6 +415,94 @@ export function MathBreakdownDrawer({ plan }: { plan: PlanResponseData }) {
                 </li>
               ))}
             </ul>
+
+            {assumptions && (
+              <div className="rounded-lg bg-raised border border-border p-3 flex flex-col gap-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
+                    Verify &amp; Adjust Local Nursery Rates (₹/kg)
+                  </span>
+                  {hasCustomRates && onResetUnitCosts && (
+                    <button
+                      type="button"
+                      onClick={onResetUnitCosts}
+                      className="font-label text-[12px] text-accent hover:underline"
+                    >
+                      Reset defaults
+                    </button>
+                  )}
+                </div>
+
+                {onChangeUnitCosts ? (
+                  <div className="grid grid-cols-3 gap-2">
+                    <label className="flex flex-col gap-1">
+                      <span className="font-body text-[12px] text-text-muted">Soil ₹/kg</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={200}
+                        value={
+                          unitCosts?.garden_soil_inr_per_kg ??
+                          assumptions.garden_soil_inr_per_kg
+                        }
+                        onChange={(e) =>
+                          handleRateChange('garden_soil_inr_per_kg', e.target.value)
+                        }
+                        className="w-full min-h-[36px] px-2.5 py-1 rounded-lg bg-surface border border-border font-mono text-[13px] text-text-primary tabular-nums focus:border-accent focus:outline-none"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="font-body text-[12px] text-text-muted">Cocopeat ₹/kg</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={300}
+                        value={
+                          unitCosts?.cocopeat_inr_per_kg ?? assumptions.cocopeat_inr_per_kg
+                        }
+                        onChange={(e) =>
+                          handleRateChange('cocopeat_inr_per_kg', e.target.value)
+                        }
+                        className="w-full min-h-[36px] px-2.5 py-1 rounded-lg bg-surface border border-border font-mono text-[13px] text-text-primary tabular-nums focus:border-accent focus:outline-none"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="font-body text-[12px] text-text-muted">Compost ₹/kg</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={200}
+                        value={
+                          unitCosts?.vermicompost_inr_per_kg ??
+                          assumptions.vermicompost_inr_per_kg
+                        }
+                        onChange={(e) =>
+                          handleRateChange('vermicompost_inr_per_kg', e.target.value)
+                        }
+                        className="w-full min-h-[36px] px-2.5 py-1 rounded-lg bg-surface border border-border font-mono text-[13px] text-text-primary tabular-nums focus:border-accent focus:outline-none"
+                      />
+                    </label>
+                  </div>
+                ) : (
+                  <p className="font-mono text-[12px] text-text-primary tabular-nums">
+                    Soil ₹{assumptions.garden_soil_inr_per_kg}/kg · Cocopeat ₹
+                    {assumptions.cocopeat_inr_per_kg}/kg · Vermicompost ₹
+                    {assumptions.vermicompost_inr_per_kg}/kg
+                  </p>
+                )}
+
+                <div className="pt-2 border-t border-border flex flex-col gap-1">
+                  <span className="font-label text-[12px] text-text-muted">
+                    Horticultural Basis &amp; Standards
+                  </span>
+                  <ul className="flex flex-col gap-1 list-disc list-inside font-body text-[12px] text-text-muted">
+                    {assumptions.sources.map((src) => (
+                      <li key={src}>{src}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
           </m.div>
         )}
       </AnimatePresence>
@@ -532,6 +662,18 @@ export function PlanWarningsAndTips({ plan }: { plan: PlanResponseData }) {
   const { t } = useLang();
   return (
     <>
+      {(plan.container_warnings ?? []).map((warning) => (
+        <aside
+          key={warning.id}
+          role="status"
+          className="warm-card w-full rounded-xl border-l-4 border-l-status-error p-4 flex items-start gap-2.5"
+        >
+          <MaterialIcon name="warning" size={22} className="text-status-error mt-0.5" />
+          <p className="font-body text-body-md text-main text-pretty">
+            <strong className="font-label">Pot Size Check:</strong> {warning.message.en}
+          </p>
+        </aside>
+      ))}
       {plan.sunlight_warnings.map((warning) => (
         <aside
           key={warning.id}

@@ -8,11 +8,18 @@ from app.models.schemas import (
     BasicsCard,
     BudgetTierComparison,
     BuyingSpec,
+    CareDiagnoseRequest,
+    CareDiagnoseResponse,
+    CareStageGuidance,
+    CareSymptom,
     Container,
     ContainerSummary,
+    ContainerWarning,
     CostBreakdown,
+    GrowthStage,
     LocalizedText,
     MathBreakdown,
+    PlanAssumptions,
     PlanRequest,
     PlanResponse,
     Plant,
@@ -197,6 +204,163 @@ def _select_contextual_tips(
     return [tip for tip in warnings if tip.trigger in active_triggers]
 
 
+HORTICULTURAL_SOURCES = [
+    "ICAR-IIHR Bengaluru: 40-30-30 lightweight container substrate & kitchen-garden bag volumes",
+    "TNAU Agritech Portal: Terrace vegetable spacing, neem-based IPM & summer heat mitigation",
+    "Indian HDPE Grow-Bag Spec: 220–260 GSM UV-stabilized woven bags & low-EC washed cocopeat (5 kg ≈ 60 L expanded)",
+]
+
+
+def _check_container_fit(
+    plant: Plant,
+    container: Container,
+) -> ContainerWarning | None:
+    """Return an honest pushback if the chosen container is smaller than plant.min_bag_size."""
+    if container.size_inches >= plant.min_bag_size:
+        return None
+    return ContainerWarning(
+        id=f"small_pot_{plant.id}_{container.id}",
+        plant_id=plant.id,
+        chosen_container_id=container.id,
+        recommended_container_id=plant.recommended_container_id,
+        message=LocalizedText(
+            en=(
+                f"{plant.name.en} needs at least a {plant.min_bag_size}\" bag "
+                f"(recommended {plant.recommended_container_id.replace('x', '×')}). "
+                f"In a smaller {container.label.en}, roots become root-bound early, soil dries out twice as fast, and yields drop sharply."
+            )
+        ),
+    )
+
+
+def get_all_care_symptoms() -> list[CareSymptom]:
+    """Return all verifiable mid-garden symptom guides."""
+    return [CareSymptom(**item) for item in _load_json_file("care_guides.json")]
+
+
+def _build_stage_guidance(plant: Plant, stage: GrowthStage) -> CareStageGuidance:
+    """Return concrete, check-based care rules tailored to plant type and growth stage."""
+    is_fruiting = "fruiting" in plant.tags or "climber" in plant.tags
+    is_leafy = "leafy" in plant.tags or "herb" in plant.tags
+    is_root = "root" in plant.tags
+
+    if stage == "seedling":
+        return CareStageGuidance(
+            stage="seedling",
+            watering_rule=(
+                "Keep the top 1 inch evenly damp with a gentle rose-can or spray bottle—never pour a heavy mug stream that uproots baby stems."
+            ),
+            feeding_rule=(
+                "Do not add extra fertilizer or DAP/urea yet. Your 30% vermicompost base feeds seedlings safely for the first 21 days."
+            ),
+            watchout=(
+                "Keep nursery saplings in partial shade for 5–7 days before full terrace sun; thin crowded seed sprouts early with scissors."
+            ),
+        )
+
+    if stage == "vegetative":
+        return CareStageGuidance(
+            stage="vegetative",
+            watering_rule=(
+                "Use the 2-inch knuckle check at 6–9 AM: water thoroughly until a few drops trickle out bottom holes only if soil feels dry at your middle knuckle."
+            ),
+            feeding_rule=(
+                "Top-dress 1–2 handfuls of sieved vermicompost + 1 tsp neem cake per pot every 15 days and lightly fork into the top inch."
+            ),
+            watchout=(
+                "Flip 3–4 young leaves every Sunday morning to catch aphids or whiteflies early before leaves curl."
+                if not is_root
+                else "Keep the top mix loose around shoulders so developing roots stay straight without forking."
+            ),
+        )
+
+    if stage == "flowering":
+        return CareStageGuidance(
+            stage="flowering",
+            watering_rule=(
+                "Keep moisture steady (wrung-out sponge feel) in the morning; wild wet-dry swings cause flower buds to drop."
+            ),
+            feeding_rule=(
+                "Switch to bloom support: 2 handfuls vermicompost + 1 tbsp wood ash or dried banana-peel compost every 15 days. Avoid excess nitrogen."
+                if is_fruiting
+                else "Pinch flower spikes (manjari/bolting stalks) on herbs & greens unless saving seed, to keep leaves tender."
+            ),
+            watchout=(
+                "Avoid spraying neem oil directly onto open flowers in the morning; tap flower clusters gently at 9–11 AM to help pollination."
+                if is_fruiting
+                else "Harvest outer leaves regularly if warm afternoons trigger early bolting."
+            ),
+        )
+
+    # fruiting
+    return CareStageGuidance(
+        stage="fruiting",
+        watering_rule=(
+            "Water deeply every morning at the stem base (and check at 5 PM in 40°C+ peak summer); mulch the top inch with dry leaves to keep surface roots cool."
+        ),
+        feeding_rule=(
+            "Feed every 12–15 days with 2 handfuls vermicompost (or diluted liquid seaweed 3 ml/L) to sustain heavy fruit load."
+            if is_fruiting or not is_leafy
+            else "Harvest outer leaves/stems cleanly and add 1 handful vermicompost after every 2–3 harvests."
+        ),
+        watchout=(
+            "Stake heavy fruiting branches early and harvest pods/fruits on time so the plant keeps producing new flushes."
+            if is_fruiting
+            else "Never cut more than one-third of a perennial herb at once so regrowth stays vigorous."
+        ),
+    )
+
+
+def diagnose_plant_care(
+    request: CareDiagnoseRequest,
+    plants: list[Plant] | None = None,
+    containers: list[Container] | None = None,
+    symptoms: list[CareSymptom] | None = None,
+) -> CareDiagnoseResponse:
+    """Return stage-based care, honest pot/sun mismatch checks, and verifiable symptom diagnosis."""
+    plant_map = {p.id: p for p in (plants if plants is not None else get_all_plants())}
+    container_map = {
+        c.id: c for c in (containers if containers is not None else get_all_containers())
+    }
+    symptom_map = {
+        s.id: s for s in (symptoms if symptoms is not None else get_all_care_symptoms())
+    }
+
+    plant = plant_map.get(request.plant_id)
+    if plant is None:
+        raise ValueError(f"Unknown plant_id: {request.plant_id}")
+
+    pot_check: ContainerWarning | None = None
+    if request.container_id is not None:
+        chosen = container_map.get(request.container_id)
+        if chosen is None:
+            raise ValueError(f"Unknown container_id: {request.container_id}")
+        pot_check = _check_container_fit(plant, chosen)
+
+    sunlight_warnings = _build_sunlight_warnings(request.sunlight_hours_band, [plant])
+    sunlight_check = sunlight_warnings[0] if sunlight_warnings else None
+
+    matched_symptom: CareSymptom | None = None
+    if request.symptom_id is not None:
+        matched_symptom = symptom_map.get(request.symptom_id)
+        if matched_symptom is None:
+            raise ValueError(f"Unknown symptom_id: {request.symptom_id}")
+
+    stage_guidance = _build_stage_guidance(plant, request.stage)
+
+    return CareDiagnoseResponse(
+        plant=plant,
+        stage_guidance=stage_guidance,
+        pot_check=pot_check,
+        sunlight_check=sunlight_check,
+        matched_symptom=matched_symptom,
+        plant_specific_tip=plant.tip,
+        verification_note=(
+            "Always verify soil moisture at 2-inch knuckle depth and inspect leaf undersides before watering or spraying—never follow a blind calendar."
+        ),
+    )
+
+
 def calculate_plan(
     request: PlanRequest,
     plants: list[Plant] | None = None,
@@ -212,6 +376,8 @@ def calculate_plan(
 
     container_counts: dict[str, int] = {}
     selected_plant_objs: list[Plant] = []
+    container_warnings: list[ContainerWarning] = []
+    seen_container_warnings: set[str] = set()
     total_pots = 0
 
     for selection in request.plants:
@@ -221,6 +387,11 @@ def calculate_plan(
         cid = selection.container_id or plant.recommended_container_id
         if cid not in container_map:
             raise ValueError(f"Unknown container_id '{cid}' for plant '{plant.id}'")
+        chosen_container = container_map[cid]
+        c_warn = _check_container_fit(plant, chosen_container)
+        if c_warn is not None and c_warn.id not in seen_container_warnings:
+            seen_container_warnings.add(c_warn.id)
+            container_warnings.append(c_warn)
         selected_plant_objs.append(plant)
         container_counts[cid] = container_counts.get(cid, 0) + selection.count
         total_pots += selection.count
@@ -265,10 +436,32 @@ def calculate_plan(
 
     soil_mix = calculate_soil_mix(total_volume_liters)
 
-    garden_soil_inr = round(soil_mix.garden_soil_kg * GARDEN_SOIL_INR_PER_KG)
-    cocopeat_inr = round(soil_mix.cocopeat_kg * COCOPEAT_INR_PER_KG)
-    vermicompost_inr = round(soil_mix.vermicompost_kg * VERMICOMPOST_INR_PER_KG)
-    neem_cake_inr = round(soil_mix.neem_cake_g * NEEM_CAKE_INR_PER_G)
+    overrides = request.unit_costs
+    soil_rate = (
+        overrides.garden_soil_inr_per_kg
+        if overrides and overrides.garden_soil_inr_per_kg is not None
+        else GARDEN_SOIL_INR_PER_KG
+    )
+    cocopeat_rate = (
+        overrides.cocopeat_inr_per_kg
+        if overrides and overrides.cocopeat_inr_per_kg is not None
+        else COCOPEAT_INR_PER_KG
+    )
+    compost_rate = (
+        overrides.vermicompost_inr_per_kg
+        if overrides and overrides.vermicompost_inr_per_kg is not None
+        else VERMICOMPOST_INR_PER_KG
+    )
+    neem_rate = (
+        overrides.neem_cake_inr_per_g
+        if overrides and overrides.neem_cake_inr_per_g is not None
+        else NEEM_CAKE_INR_PER_G
+    )
+
+    garden_soil_inr = round(soil_mix.garden_soil_kg * soil_rate)
+    cocopeat_inr = round(soil_mix.cocopeat_kg * cocopeat_rate)
+    vermicompost_inr = round(soil_mix.vermicompost_kg * compost_rate)
+    neem_cake_inr = round(soil_mix.neem_cake_g * neem_rate)
 
     base_total_inr = (
         containers_cost
@@ -339,6 +532,16 @@ def calculate_plan(
     sunlight_warnings = _build_sunlight_warnings(
         request.sunlight_hours_band, selected_plant_objs
     )
+    assumptions = PlanAssumptions(
+        garden_soil_inr_per_kg=soil_rate,
+        cocopeat_inr_per_kg=cocopeat_rate,
+        vermicompost_inr_per_kg=compost_rate,
+        neem_cake_inr_per_g=neem_rate,
+        soil_density_kg_per_l=GARDEN_SOIL_KG_PER_LITER,
+        cocopeat_expanded_l_per_5kg=60.0,
+        vermicompost_density_kg_per_l=VERMICOMPOST_KG_PER_LITER,
+        sources=HORTICULTURAL_SOURCES,
+    )
 
     return PlanResponse(
         mode=request.mode,
@@ -354,5 +557,7 @@ def calculate_plan(
         math_breakdown=math_breakdown,
         buying_specs=buying_specs,
         sunlight_warnings=sunlight_warnings,
+        container_warnings=container_warnings,
+        assumptions=assumptions,
     )
 
