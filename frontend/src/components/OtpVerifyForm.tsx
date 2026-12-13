@@ -50,6 +50,7 @@ export function EmailInputForm({
 }
 
 interface OtpVerifyFormProps {
+  email?: string;
   otpDigits: string[];
   digitRefs: React.MutableRefObject<Array<HTMLInputElement | null>>;
   isSubmitting: boolean;
@@ -63,6 +64,7 @@ interface OtpVerifyFormProps {
 }
 
 export function OtpVerifyForm({
+  email,
   otpDigits,
   digitRefs,
   isSubmitting,
@@ -75,39 +77,54 @@ export function OtpVerifyForm({
   onResend,
 }: OtpVerifyFormProps) {
   const { t } = useLang();
+  const isComplete = otpDigits.every((d) => /^\d$/.test(d));
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       <div className="flex flex-col gap-2 w-full">
-        <span className="font-label text-label-md text-text-primary">
-          {t.login.otpLabel}
-        </span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-label text-label-md text-text-primary">
+            {t.login.otpLabel}
+          </span>
+          {email && (
+            <span className="font-body text-[12px] text-text-muted truncate max-w-[180px]">
+              {email}
+            </span>
+          )}
+        </div>
         <div className="grid grid-cols-6 gap-2">
-          {OTP_SLOTS.map((slot, index) => (
-            <input
-              key={slot}
-              ref={(el) => {
-                digitRefs.current[index] = el;
-              }}
-              type="text"
-              inputMode="numeric"
-              autoComplete={index === 0 ? 'one-time-code' : 'off'}
-              maxLength={6}
-              value={otpDigits[index]}
-              aria-label={`${t.login.otpDigitAriaLabel} ${index + 1}`}
-              onChange={(e) => onDigitChange(index, e.target.value)}
-              onKeyDown={(e) => onDigitKeyDown(index, e)}
-              onPaste={onDigitPaste}
-              className="w-full h-12 rounded-lg bg-surface-elevated border border-border font-mono text-title-lg text-center tabular-nums text-text-primary focus:border-accent focus:ring-2 focus:ring-secondary-200 focus:outline-none"
-            />
-          ))}
+          {OTP_SLOTS.map((slot, index) => {
+            const filled = Boolean(otpDigits[index]);
+            return (
+              <input
+                key={slot}
+                ref={(el) => {
+                  digitRefs.current[index] = el;
+                }}
+                type="text"
+                inputMode="numeric"
+                autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                maxLength={6}
+                value={otpDigits[index]}
+                aria-label={`${t.login.otpDigitAriaLabel} ${index + 1}`}
+                onChange={(e) => onDigitChange(index, e.target.value)}
+                onKeyDown={(e) => onDigitKeyDown(index, e)}
+                onPaste={onDigitPaste}
+                className={`w-full h-12 rounded-lg border font-mono text-title-lg text-center tabular-nums text-text-primary transition-colors focus:border-accent focus:ring-2 focus:ring-secondary-200 focus:outline-none ${
+                  filled
+                    ? 'bg-raised border-primary'
+                    : 'bg-surface-elevated border-border'
+                }`}
+              />
+            );
+          })}
         </div>
       </div>
 
       <button
         type="submit"
-        disabled={isSubmitting}
-        className="w-full min-h-[50px] px-6 py-2.5 rounded-lg bg-accent text-on-accent font-label text-label-lg inline-flex items-center justify-center gap-2 transition-colors duration-150 hover:bg-accent-hover active:scale-[0.985] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        disabled={isSubmitting || !isComplete}
+        className="w-full min-h-[50px] px-6 py-2.5 rounded-lg bg-accent text-on-accent font-label text-label-lg inline-flex items-center justify-center gap-2 transition-colors duration-150 hover:bg-accent-hover active:scale-[0.985] disabled:opacity-55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <span>{isSubmitting ? t.login.verifyingOtp : t.login.verifyOtp}</span>
       </button>

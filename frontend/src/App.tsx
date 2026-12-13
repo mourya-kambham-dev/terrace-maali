@@ -3,7 +3,8 @@ import { domAnimation, LazyMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
-import { AuthProvider } from './context/AuthContext';
+import { MemberGateCard } from './components/MemberGateCard';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { LangProvider } from './context/LangContext';
 import { PlannerProvider, usePlanner } from './context/PlannerContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -39,6 +40,7 @@ function useIsDesktop(): boolean {
 function AppRoutes() {
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
+  const { isAuthenticated } = useAuth();
   const {
     startMode,
     budgetTier,
@@ -164,10 +166,33 @@ function AppRoutes() {
           }
         />
 
-        <Route path="/basics" element={<BasicsDeck />} />
+        <Route
+          path="/basics"
+          element={
+            isAuthenticated ? (
+              <BasicsDeck />
+            ) : (
+              <MemberGateCard
+                featureName="5-Min Basics"
+                onSignIn={() => navigate('/login')}
+                onBackToPlanner={() => navigate(isDesktop ? '/planner' : '/setup')}
+              />
+            )
+          }
+        />
         <Route
           path="/checklist"
-          element={<ChecklistPage onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/setup')} />}
+          element={
+            isAuthenticated ? (
+              <ChecklistPage onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/setup')} />
+            ) : (
+              <MemberGateCard
+                featureName="Day 1–30 Checklist"
+                onSignIn={() => navigate('/login')}
+                onBackToPlanner={() => navigate(isDesktop ? '/planner' : '/setup')}
+              />
+            )
+          }
         />
 
         <Route

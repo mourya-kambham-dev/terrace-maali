@@ -1,8 +1,8 @@
-import { ArrowLeft, MagnifyingGlass, WarningCircle, X } from '@phosphor-icons/react';
-import { m } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
-import { fetchPlants, PlantQueryFilters } from '../api/client';
+import { fetchPlants } from '../api/client';
+import { MaterialIcon } from '../components/MaterialIcon';
 import { PlantCard } from '../components/PlantCard';
+import { filterPlantsList, PlantSearchFilterBar } from '../components/PlantSearchFilterBar';
 import { useLang } from '../context/LangContext';
 import { ApiPlant, PlantFilter, PlantId } from '../types/garden';
 
@@ -16,21 +16,6 @@ interface PlantPickerProps {
 
 const SKELETON_SLOTS = ['s1', 's2', 's3', 's4', 's5', 's6'] as const;
 
-function toQueryFilters(filter: PlantFilter): PlantQueryFilters | undefined {
-  switch (filter) {
-    case 'full-sun':
-      return { sun: 'full' };
-    case 'partial-shade':
-      return { sun: 'partial' };
-    case 'tough':
-      return { tag: 'tough' };
-    case 'small-bags':
-      return { max_bag: 12 };
-    default:
-      return undefined;
-  }
-}
-
 export function PlantPicker({
   selectedPlants,
   onTogglePlant,
@@ -41,6 +26,7 @@ export function PlantPicker({
   const { t } = useLang();
   const [activeFilter, setActiveFilter] = useState<PlantFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedOnly, setSelectedOnly] = useState(false);
   const [expandedTipId, setExpandedTipId] = useState<string | null>(null);
   const [plants, setPlants] = useState<ApiPlant[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -52,7 +38,7 @@ export function PlantPicker({
     setIsLoading(true);
     setError(null);
 
-    fetchPlants(toQueryFilters(activeFilter))
+    fetchPlants()
       .then((data) => {
         if (!cancelled) setPlants(data);
       })
@@ -68,25 +54,7 @@ export function PlantPicker({
     return () => {
       cancelled = true;
     };
-  }, [activeFilter, reloadKey, t.picker.errorHint]);
-
-  const visiblePlants = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return plants;
-    return plants.filter(
-      (p) =>
-        p.name.en.toLowerCase().includes(q) ||
-        p.tags.some((tag) => tag.toLowerCase().includes(q))
-    );
-  }, [plants, searchQuery]);
-
-  const filters: { id: PlantFilter; label: string }[] = [
-    { id: 'all', label: t.picker.filterAll },
-    { id: 'full-sun', label: t.picker.filterFullSun },
-    { id: 'partial-shade', label: t.picker.filterPartialShade },
-    { id: 'tough', label: t.picker.filterTough },
-    { id: 'small-bags', label: t.picker.filterSmallBags },
-  ];
+  }, [reloadKey, t.picker.errorHint]);
 
   const selectedEntries = useMemo(
     () => Object.entries(selectedPlants).filter(([, qty]) => qty > 0),
@@ -94,6 +62,17 @@ export function PlantPicker({
   );
   const selectedCount = selectedEntries.length;
   const totalPots = selectedEntries.reduce((sum, [, qty]) => sum + qty, 0);
+
+  useEffect(() => {
+    if (selectedCount === 0 && selectedOnly) {
+      setSelectedOnly(false);
+    }
+  }, [selectedCount, selectedOnly]);
+
+  const visiblePlants = useMemo(
+    () => filterPlantsList(plants, activeFilter, searchQuery, selectedPlants, selectedOnly),
+    [plants, activeFilter, searchQuery, selectedPlants, selectedOnly]
+  );
 
   const selectedSummaryText =
     selectedCount === 0
@@ -111,7 +90,7 @@ export function PlantPicker({
               aria-label={t.picker.backAriaLabel}
               className="w-11 h-11 -ml-2 rounded-full bg-transparent text-text-primary inline-flex items-center justify-center transition-colors hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <ArrowLeft size={22} weight="bold" aria-hidden="true" />
+              <MaterialIcon name="arrow_back" size={22} weight={600} />
             </button>
             <h1 className="font-display text-headline-md text-text-primary">
               {t.picker.heading}
@@ -137,63 +116,18 @@ export function PlantPicker({
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col gap-4 px-4 sm:px-6 py-3 w-full">
-        <div className="relative w-full">
-          <MagnifyingGlass
-            size={18}
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t.picker.searchPlaceholder}
-            aria-label={t.picker.searchAriaLabel}
-            className="w-full min-h-[46px] pl-10 pr-10 py-2 rounded-xl bg-surface-elevated border border-border font-body text-body-md text-text-primary placeholder:text-text-muted focus:border-secondary focus:ring-2 focus:ring-secondary-200 focus:outline-none"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label={t.picker.clearSearchAriaLabel}
-              className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full inline-flex items-center justify-center text-text-muted hover:bg-surface"
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-
-        <nav
-          aria-label={t.picker.filtersAriaLabel}
-          className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:-mx-6 sm:px-6"
-        >
-          {filters.map((filter) => {
-            const isActive = activeFilter === filter.id;
-            return (
-              <button
-                key={filter.id}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => setActiveFilter(filter.id)}
-                className={`relative shrink-0 whitespace-nowrap min-h-[42px] px-4 rounded-full font-label text-label-md inline-flex items-center justify-center transition-colors duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isActive
-                  ? 'text-on-primary'
-                  : 'bg-surface text-text-primary border border-border hover:border-primary'
-                  }`}
-              >
-                {isActive && (
-                  <m.span
-                    layoutId="plantFilterActivePill"
-                    transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                    className="absolute inset-0 rounded-full bg-primary"
-                    aria-hidden="true"
-                  />
-                )}
-                <span className="relative z-10">{filter.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+      <main className="flex-1 flex flex-col gap-3 px-4 sm:px-6 py-2.5 w-full">
+        <PlantSearchFilterBar
+          searchQuery={searchQuery}
+          onChangeSearchQuery={setSearchQuery}
+          activeFilter={activeFilter}
+          onChangeFilter={setActiveFilter}
+          filterPillLayoutId="plantFilterActivePill"
+          resultCount={visiblePlants.length}
+          selectedCount={selectedCount}
+          selectedOnly={selectedOnly}
+          onToggleSelectedOnly={() => setSelectedOnly((prev) => !prev)}
+        />
 
         {error && (
           <div
@@ -201,12 +135,7 @@ export function PlantPicker({
             className="warm-card w-full rounded-xl border-l-4 border-l-status-error p-4 flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2.5">
-              <WarningCircle
-                size={20}
-                weight="fill"
-                className="text-status-error shrink-0"
-                aria-hidden="true"
-              />
+              <MaterialIcon name="error" size={20} filled className="text-status-error" />
               <span className="font-body text-body-md text-text-primary">
                 {error} {t.picker.errorHint}
               </span>
@@ -242,9 +171,22 @@ export function PlantPicker({
             ))}
           </div>
         ) : visiblePlants.length === 0 ? (
-          <p className="font-body text-body-md text-text-muted py-8 text-center">
-            {t.picker.emptyFilter}
-          </p>
+          <div className="warm-card rounded-xl p-6 text-center flex flex-col items-center gap-3">
+            <p className="font-body text-body-md text-text-muted">
+              {t.picker.emptyFilter}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveFilter('all');
+                setSearchQuery('');
+                setSelectedOnly(false);
+              }}
+              className="px-4 py-2 rounded-lg bg-primary text-on-primary font-label text-label-md"
+            >
+              {t.picker.filterAll}
+            </button>
+          </div>
         ) : (
           <section
             className="grid grid-cols-2 md:grid-cols-3 gap-4 items-stretch pb-4"

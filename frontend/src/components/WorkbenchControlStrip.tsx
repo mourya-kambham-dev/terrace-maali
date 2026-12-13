@@ -1,6 +1,6 @@
-import { Sun } from '@phosphor-icons/react';
 import { useLang } from '../context/LangContext';
 import { BudgetTier, StartMode, SunlightBand } from '../types/garden';
+import { MaterialIcon } from './MaterialIcon';
 
 interface WorkbenchControlStripProps {
   startMode: StartMode;
@@ -22,14 +22,14 @@ export function WorkbenchControlStrip({
   const { t } = useLang();
 
   const modeOptions: { id: StartMode; label: string }[] = [
-    { id: 'scratch', label: t.setup.scratchTitle },
-    { id: 'existing', label: t.setup.existingTitle },
+    { id: 'scratch', label: t.workspace.modeScratchShort },
+    { id: 'existing', label: t.workspace.modeExistingShort },
   ];
 
-  const sunlightOptions: { id: SunlightBand; label: string }[] = [
-    { id: 'full', label: t.setup.sunFull },
-    { id: 'partial', label: t.setup.sunPartial },
-    { id: 'shade', label: t.setup.sunShade },
+  const sunlightOptions: { id: SunlightBand; label: string; ariaLabel: string }[] = [
+    { id: 'full', label: '6+ hrs', ariaLabel: t.setup.sunFull },
+    { id: 'partial', label: '3–5 hrs', ariaLabel: t.setup.sunPartial },
+    { id: 'shade', label: '<3 hrs', ariaLabel: t.setup.sunShade },
   ];
 
   const budgetOptions: { id: BudgetTier; label: string }[] = [
@@ -39,8 +39,8 @@ export function WorkbenchControlStrip({
   ];
 
   return (
-    <div className="rounded-2xl bg-surface border border-border p-4 flex flex-col gap-3.5">
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-3.5">
+    <div className="rounded-2xl bg-surface border border-border p-3.5 flex flex-col gap-3">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
         <div className="flex flex-col gap-1.5">
           <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
             {t.workspace.modeLabel}
@@ -48,7 +48,7 @@ export function WorkbenchControlStrip({
           <div
             role="radiogroup"
             aria-label={t.setup.startModeGroupLabel}
-            className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface-elevated border border-border"
+            className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-raised border border-border"
           >
             {modeOptions.map((opt) => {
               const active = startMode === opt.id;
@@ -59,7 +59,7 @@ export function WorkbenchControlStrip({
                   role="radio"
                   aria-checked={active}
                   onClick={() => onChangeStartMode(opt.id)}
-                  className={`py-1.5 px-2 rounded-lg font-label text-[12px] leading-tight transition-colors ${
+                  className={`min-h-[38px] py-1.5 px-2 rounded-lg font-label text-[12px] leading-tight transition-colors ${
                     active ? 'bg-primary text-on-primary' : 'text-text-primary hover:bg-surface'
                   }`}
                 >
@@ -72,13 +72,13 @@ export function WorkbenchControlStrip({
 
         <div className="flex flex-col gap-1.5">
           <span className="font-label text-[12px] uppercase tracking-wide text-text-muted inline-flex items-center gap-1">
-            <Sun size={13} weight="duotone" className="text-icon-gold" aria-hidden="true" />
+            <MaterialIcon name="wb_sunny" size={14} filled className="text-icon-gold" />
             <span>{t.workspace.sunlightLabel}</span>
           </span>
           <div
             role="radiogroup"
             aria-label={t.setup.sunlightGroupLabel}
-            className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-surface-elevated border border-border"
+            className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-raised border border-border"
           >
             {sunlightOptions.map((opt) => {
               const active = sunlightBand === opt.id;
@@ -88,8 +88,9 @@ export function WorkbenchControlStrip({
                   type="button"
                   role="radio"
                   aria-checked={active}
+                  aria-label={opt.ariaLabel}
                   onClick={() => onChangeSunlightBand(opt.id)}
-                  className={`py-1.5 px-1.5 rounded-lg font-label text-[11px] leading-tight transition-colors ${
+                  className={`min-h-[38px] py-1.5 px-1.5 rounded-lg font-label text-[12px] leading-tight transition-colors ${
                     active ? 'bg-primary text-on-primary' : 'text-text-primary hover:bg-surface'
                   }`}
                 >
@@ -107,7 +108,7 @@ export function WorkbenchControlStrip({
           <div
             role="radiogroup"
             aria-label={t.setup.budgetGroupLabel}
-            className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-surface-elevated border border-border"
+            className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-raised border border-border"
           >
             {budgetOptions.map((opt) => {
               const active = budgetTier === opt.id;
@@ -118,7 +119,7 @@ export function WorkbenchControlStrip({
                   role="radio"
                   aria-checked={active}
                   onClick={() => onChangeBudgetTier(opt.id)}
-                  className={`py-1.5 px-1.5 rounded-lg font-label text-[12px] leading-tight transition-colors ${
+                  className={`min-h-[38px] py-1.5 px-1.5 rounded-lg font-label text-[12px] leading-tight transition-colors ${
                     active ? 'bg-primary text-on-primary' : 'text-text-primary hover:bg-surface'
                   }`}
                 >

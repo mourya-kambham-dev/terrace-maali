@@ -1,22 +1,37 @@
-import { ArrowLeft, ArrowRight, BookOpen, Clock, Lightbulb, WarningCircle } from '@phosphor-icons/react';
 import { AnimatePresence, m, PanInfo } from 'framer-motion';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchBasicsCards } from '../api/client';
+import { MaterialIcon } from '../components/MaterialIcon';
 import { useLang } from '../context/LangContext';
 import { BasicsCard, BasicsTopic } from '../types/garden';
 
 type TopicFilter = 'all' | BasicsTopic;
 
-interface BasicsDeckProps {
-  embedded?: boolean;
+const READ_STORAGE_KEY = 'terraceMaali_basics_read_v1';
+
+function loadReadIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(READ_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.filter((x) => typeof x === 'string')) : new Set();
+  } catch {
+    return new Set();
+  }
 }
 
-export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
+interface BasicsDeckProps {
+  embedded?: boolean;
+  initialTopic?: TopicFilter;
+}
+
+export function BasicsDeck({ embedded = false, initialTopic = 'all' }: BasicsDeckProps) {
   const { t } = useLang();
-  const [activeTopic, setActiveTopic] = useState<TopicFilter>('all');
-  const [cards, setCards] = useState<BasicsCard[]>([]);
+  const [activeTopic, setActiveTopic] = useState<TopicFilter>(initialTopic);
+  const [allCards, setAllCards] = useState<BasicsCard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(1);
+  const [readIds, setReadIds] = useState<Set<string>>(() => loadReadIds());
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -26,10 +41,10 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
     setIsLoading(true);
     setError(null);
 
-    fetchBasicsCards(activeTopic === 'all' ? undefined : activeTopic)
+    fetchBasicsCards()
       .then((res) => {
         if (!cancelled) {
-          setCards(res.cards);
+          setAllCards(res.cards);
           setCurrentIndex(0);
         }
       })
@@ -45,7 +60,48 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
     return () => {
       cancelled = true;
     };
-  }, [activeTopic, reloadKey, t.basics.errorHint]);
+  }, [reloadKey, t.basics.errorHint]);
+
+  const cards = useMemo(() => {
+    if (activeTopic === 'all') return allCards;
+    return allCards.filter((card) => card.topic === activeTopic);
+  }, [allCards, activeTopic]);
+
+  const topicCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: allCards.length };
+    for (const card of allCards) {
+      counts[card.topic] = (counts[card.topic] ?? 0) + 1;
+    }
+    return counts;
+  }, [allCards]);
+
+  const activeCard = cards[currentIndex];
+
+  const markCardRead = useCallback((id: string) => {
+    setReadIds((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      try {
+        localStorage.setItem(READ_STORAGE_KEY, JSON.stringify([...next]));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (activeCard) {
+      markCardRead(activeCard.id);
+    }
+  }, [activeCard, markCardRead]);
+
+  const handleSelectTopic = (topic: TopicFilter) => {
+    setActiveTopic(topic);
+    setCurrentIndex(0);
+    setDirection(1);
+  };
 
   const goPrev = useCallback(() => {
     setDirection(-1);
@@ -84,8 +140,17 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
     { id: 'buying', label: t.basics.topicBuying },
   ];
 
-  const activeCard = cards[currentIndex];
-  const progressRatio = cards.length > 0 ? (currentIndex + 1) / cards.length : 0;
+  const readInDeckCount = cards.filter((c) => readIds.has(c.id)).length;
+  const progressRatio = cards.length > 0 ? readInDeckCount / cards.length : 0;
+  const remainingSec = cards
+    .filter((c) => !readIds.has(c.id))
+    .reduce((sum, c) => sum + c.read_time_sec, 0);
+  const remainingLabel =
+    remainingSec === 0
+      ? 'All read'
+      : remainingSec < 60
+        ? `~${remainingSec}s left`
+        : `~${Math.ceil(remainingSec / 60)} min left`;
 
   return (
     <div
@@ -110,23 +175,69 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
       <nav aria-label={t.basics.heading} className="flex items-center gap-2 overflow-x-auto pb-1">
         {topics.map((topic) => {
           const isActive = activeTopic === topic.id;
+          const count = topicCounts[topic.id] ?? 0;
+          if (topic.id !== 'all' && count === 0 && !isLoading) return null;
           return (
             <button
               key={topic.id}
               type="button"
               aria-pressed={isActive}
-              onClick={() => setActiveTopic(topic.id)}
-              className={`shrink-0 whitespace-nowrap min-h-[38px] px-4 rounded-full font-label text-[13px] transition-colors ${
+              onClick={() => handleSelectTopic(topic.id)}
+              className={`relative shrink-0 whitespace-nowrap min-h-[40px] px-4 rounded-full font-label text-[13px] inline-flex items-center gap-1.5 transition-colors ${
                 isActive
-                  ? 'bg-primary text-on-primary'
+                  ? 'text-on-primary'
                   : 'bg-surface text-text-primary border border-border hover:border-primary'
               }`}
             >
-              {topic.label}
+              {isActive && (
+                <m.span
+                  layoutId="basicsTopicActivePill"
+                  transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                  className="absolute inset-0 rounded-full bg-primary"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10">{topic.label}</span>
+              {!isLoading && (
+                <span
+                  className={`relative z-10 text-[12px] tabular-nums ${
+                    isActive ? 'opacity-90' : 'text-text-muted'
+                  }`}
+                >
+                  {count}
+                </span>
+              )}
             </button>
           );
         })}
       </nav>
+
+      {/* Unified progress bar for both mobile and desktop */}
+      {!isLoading && cards.length > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between text-[13px] font-label text-text-muted tabular-nums">
+            <span>
+              {readInDeckCount} of {cards.length} read
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <MaterialIcon name="schedule" size={15} />
+              <span>{remainingLabel}</span>
+            </span>
+          </div>
+          <div
+            className="w-full h-2 rounded-full bg-progress-track overflow-hidden"
+            role="progressbar"
+            aria-valuenow={readInDeckCount}
+            aria-valuemin={0}
+            aria-valuemax={cards.length}
+          >
+            <div
+              className="progress-fill h-full w-full rounded-full bg-progress-fill-color"
+              style={{ transform: `scaleX(${progressRatio})` }}
+            />
+          </div>
+        </div>
+      )}
 
       {error && (
         <div
@@ -134,7 +245,7 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
           className="w-full rounded-xl bg-surface-elevated border-l-4 border-l-status-error border border-border p-4 flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2.5">
-            <WarningCircle size={20} weight="fill" className="text-status-error shrink-0" aria-hidden="true" />
+            <MaterialIcon name="error" size={20} filled className="text-status-error" />
             <span className="font-body text-body-md text-text-primary">
               {error}
             </span>
@@ -176,6 +287,7 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
               <div className="col-span-7 grid grid-cols-3 gap-4">
                 {cards.map((card, idx) => {
                   const isCurrent = idx === currentIndex;
+                  const isRead = readIds.has(card.id);
                   return (
                     <button
                       key={card.id}
@@ -191,11 +303,20 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="px-2 py-0.5 rounded-full bg-surface-elevated border border-border font-label text-[11px] text-primary uppercase tracking-wide">
+                        <span className="px-2 py-0.5 rounded-full bg-surface-elevated border border-border font-label text-[12px] text-primary uppercase tracking-wide">
                           {card.topic}
                         </span>
-                        <span className="inline-flex items-center gap-1 font-label text-[11px] text-text-muted tabular-nums">
-                          <Clock size={12} aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 font-label text-[12px] text-text-muted tabular-nums">
+                          {isRead && (
+                            <MaterialIcon
+                              name="check_circle"
+                              size={15}
+                              filled
+                              className="text-status-success"
+                              aria-label="Read"
+                            />
+                          )}
+                          <MaterialIcon name="schedule" size={13} />
                           <span>{card.read_time_sec}s</span>
                         </span>
                       </div>
@@ -217,7 +338,7 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
                 <aside className="col-span-5 sticky top-24 warm-card-tinted rounded-2xl p-6 flex flex-col gap-4 border-t-[3px] border-t-secondary">
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 font-label text-[12px] text-primary uppercase tracking-wide">
-                      <BookOpen size={15} weight="duotone" aria-hidden="true" />
+                      <MaterialIcon name="menu_book" size={16} />
                       <span>{t.basics.spotlightLabel}</span>
                     </span>
                     <span className="font-label text-[12px] text-text-muted tabular-nums">
@@ -231,7 +352,7 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
                       {activeCard.topic}
                     </span>
                     <span className="inline-flex items-center gap-1 font-label text-[12px] text-text-muted tabular-nums">
-                      <Clock size={14} aria-hidden="true" />
+                      <MaterialIcon name="schedule" size={15} />
                       <span>
                         {activeCard.read_time_sec} {t.basics.readTimeSuffix}
                       </span>
@@ -247,12 +368,7 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
                   </p>
 
                   <div className="rounded-xl bg-surface border border-border border-l-4 border-l-status-warning p-4 flex items-start gap-2.5">
-                    <Lightbulb
-                      size={20}
-                      weight="duotone"
-                      className="text-status-warning shrink-0 mt-0.5"
-                      aria-hidden="true"
-                    />
+                    <MaterialIcon name="lightbulb" size={20} className="text-status-warning mt-0.5" />
                     <p className="font-body text-body-md text-text-primary text-pretty">
                       <strong className="font-label">{t.basics.quickActionLabel}</strong>{' '}
                       {activeCard.action_tip.en}
@@ -266,7 +382,7 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
                       disabled={currentIndex === 0}
                       className="min-h-[42px] px-4 py-2 rounded-xl bg-surface-elevated border border-border font-label text-[14px] text-text-primary inline-flex items-center gap-1.5 disabled:opacity-45 hover:border-primary"
                     >
-                      <ArrowLeft size={16} weight="bold" aria-hidden="true" />
+                      <MaterialIcon name="arrow_back" size={17} weight={600} />
                       <span>{t.basics.prevButton}</span>
                     </button>
                     <button
@@ -276,7 +392,7 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
                       className="min-h-[42px] px-4 py-2 rounded-xl bg-accent text-on-accent font-label text-[14px] inline-flex items-center gap-1.5 disabled:opacity-45 hover:bg-accent-hover"
                     >
                       <span>{t.basics.nextButton}</span>
-                      <ArrowRight size={16} weight="bold" aria-hidden="true" />
+                      <MaterialIcon name="arrow_forward" size={17} weight={600} />
                     </button>
                   </div>
                 </aside>
@@ -286,32 +402,18 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
 
           {/* Mobile / Embedded Swipeable Deck */}
           <div className={embedded ? 'flex flex-col gap-4' : 'lg:hidden flex flex-col gap-4'}>
-            {/* Turmeric progress bar & counter */}
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between text-[13px] font-label text-text-muted tabular-nums">
+            {/* Card counter & read time */}
+            <div className="flex items-center justify-between text-[13px] font-label text-text-muted tabular-nums">
+              <span>
+                {t.basics.cardCounterPrefix} {currentIndex + 1} {t.basics.cardCounterOf}{' '}
+                {cards.length}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <MaterialIcon name="schedule" size={15} />
                 <span>
-                  {t.basics.cardCounterPrefix} {currentIndex + 1} {t.basics.cardCounterOf}{' '}
-                  {cards.length}
+                  {activeCard.read_time_sec} {t.basics.readTimeSuffix}
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <Clock size={14} aria-hidden="true" />
-                  <span>
-                    {activeCard.read_time_sec} {t.basics.readTimeSuffix}
-                  </span>
-                </span>
-              </div>
-              <div
-                className="w-full h-2 rounded-full bg-progress-track overflow-hidden"
-                role="progressbar"
-                aria-valuenow={currentIndex + 1}
-                aria-valuemin={1}
-                aria-valuemax={cards.length}
-              >
-                <div
-                  className="progress-fill h-full w-full rounded-full bg-progress-fill-color"
-                  style={{ transform: `scaleX(${progressRatio})` }}
-                />
-              </div>
+              </span>
             </div>
 
             {/* Swipeable card viewport */}
@@ -326,7 +428,8 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
                   transition={{ duration: 0.2 }}
                   drag="x"
                   dragConstraints={{ left: 0, right: 0 }}
-                  dragElastic={0.2}
+                  dragElastic={0.35}
+                  dragTransition={{ bounceStiffness: 420, bounceDamping: 26 }}
                   onDragEnd={handleDragEnd}
                   className="warm-card-tinted rounded-2xl p-5 sm:p-6 flex flex-col gap-4 cursor-grab active:cursor-grabbing select-none"
                 >
@@ -345,12 +448,7 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
                   </p>
 
                   <div className="rounded-xl bg-surface border border-border border-l-4 border-l-status-warning p-4 flex items-start gap-2.5">
-                    <Lightbulb
-                      size={20}
-                      weight="duotone"
-                      className="text-status-warning shrink-0 mt-0.5"
-                      aria-hidden="true"
-                    />
+                    <MaterialIcon name="lightbulb" size={20} className="text-status-warning mt-0.5" />
                     <p className="font-body text-body-md text-text-primary text-pretty">
                       <strong className="font-label">{t.basics.quickActionLabel}</strong>{' '}
                       {activeCard.action_tip.en}
@@ -360,30 +458,52 @@ export function BasicsDeck({ embedded = false }: BasicsDeckProps) {
               </AnimatePresence>
             </div>
 
-            {/* Previous / Next controls */}
-            <div className="flex items-center justify-between gap-3">
+            {/* Previous / Dots / Next controls */}
+            <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={goPrev}
                 disabled={currentIndex === 0}
-                className="min-h-[46px] px-4 py-2 rounded-xl bg-surface-elevated border border-border font-label text-label-md text-text-primary inline-flex items-center gap-1.5 disabled:opacity-45 hover:border-primary"
+                className="min-h-[48px] px-4 py-2 rounded-xl bg-surface-elevated border border-border font-label text-label-md text-text-primary inline-flex items-center gap-1.5 disabled:opacity-45 hover:border-primary"
               >
-                <ArrowLeft size={16} weight="bold" aria-hidden="true" />
+                <MaterialIcon name="arrow_back" size={17} weight={600} />
                 <span>{t.basics.prevButton}</span>
               </button>
 
-              <span className="hidden sm:inline font-body text-[13px] text-text-muted">
-                {t.basics.swipeHint}
-              </span>
+              <div className="flex items-center gap-1.5 overflow-x-auto px-1" aria-label={t.basics.heading}>
+                {cards.map((card, idx) => {
+                  const isCurrent = idx === currentIndex;
+                  const isRead = readIds.has(card.id);
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      aria-label={`${t.basics.cardCounterPrefix} ${idx + 1}: ${card.title.en}`}
+                      aria-current={isCurrent ? 'step' : undefined}
+                      onClick={() => {
+                        setDirection(idx >= currentIndex ? 1 : -1);
+                        setCurrentIndex(idx);
+                      }}
+                      className={`h-2.5 rounded-full transition-all ${
+                        isCurrent
+                          ? 'w-6 bg-primary'
+                          : isRead
+                            ? 'w-2.5 bg-accent/60'
+                            : 'w-2.5 bg-border'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
 
               <button
                 type="button"
                 onClick={goNext}
                 disabled={currentIndex >= cards.length - 1}
-                className="min-h-[46px] px-4 py-2 rounded-xl bg-accent text-on-accent font-label text-label-md inline-flex items-center gap-1.5 disabled:opacity-45 hover:bg-accent-hover"
+                className="min-h-[48px] px-4 py-2 rounded-xl bg-accent text-on-accent font-label text-label-md inline-flex items-center gap-1.5 disabled:opacity-45 hover:bg-accent-hover"
               >
                 <span>{t.basics.nextButton}</span>
-                <ArrowRight size={16} weight="bold" aria-hidden="true" />
+                <MaterialIcon name="arrow_forward" size={17} weight={600} />
               </button>
             </div>
           </div>

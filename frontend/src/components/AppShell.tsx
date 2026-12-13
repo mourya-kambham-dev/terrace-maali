@@ -1,227 +1,137 @@
-import {
-  ArrowLeft,
-  BookmarkSimple,
-  SignOut,
-  UserCircle,
-} from '@phosphor-icons/react';
-import { m } from 'framer-motion';
-import React from 'react';
+import { m, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
 import { usePlanner } from '../context/PlannerContext';
 import { BrandLogoMark } from './BrandMark';
-import { ThemeSwitcher } from './ThemeSwitcher';
-
-const MOBILE_BACK_ROUTES = new Map<string, string>([
-  ['/plants', '/setup'],
-  ['/plan', '/plants'],
-  ['/setup', '/'],
-  ['/planner', '/'],
-  ['/basics', '/'],
-  ['/checklist', '/'],
-  ['/saved', '/'],
-  ['/login', '/'],
-]);
+import { MaterialIcon } from './MaterialIcon';
+import { NavMenuDrawer } from './NavMenuDrawer';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { t } = useLang();
-  const { isAuthenticated, user, logout } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { savedCount } = usePlanner();
   const navigate = useNavigate();
   const location = useLocation();
+  const shouldReduceMotion = useReducedMotion();
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const path = location.pathname;
-  const isPlanner =
-    path === '/planner' || path === '/setup' || path === '/plants' || path === '/plan';
-  const isBasics = path === '/basics';
-  const isChecklist = path === '/checklist';
-  const isSaved = path === '/saved';
+  const isLanding = location.pathname === '/';
+  const [vh, setVh] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerHeight : 800
+  );
+  const [isNavDocked, setIsNavDocked] = useState(false);
 
-  const desktopNavItems = [
-    { id: 'planner', label: t.nav.planner, path: '/planner', active: isPlanner },
-    { id: 'basics', label: t.nav.basics, path: '/basics', active: isBasics },
-    { id: 'checklist', label: t.nav.checklist, path: '/checklist', active: isChecklist },
-  ] as const;
+  useEffect(() => {
+    const onResize = () => setVh(window.innerHeight);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
-  const mobileBackTarget = MOBILE_BACK_ROUTES.get(path) ?? null;
+  const { scrollY } = useScroll();
+  const dockStart = Math.round(vh * 0.35);
+  const dockEnd = Math.round(vh * 0.72);
 
-  const mobileContextMap: Record<string, string> = {
-    '/setup': t.nav.stepSetup,
-    '/planner': t.nav.stepSetup,
-    '/plants': t.nav.stepPlants,
-    '/plan': t.nav.stepPlan,
-    '/basics': t.nav.stepBasics,
-    '/checklist': t.nav.stepChecklist,
-    '/saved': t.nav.stepSaved,
-  };
-  const mobileContextLabel = mobileContextMap[path] ?? null;
+  useMotionValueEvent(scrollY, 'change', (latest) => {
+    if (!isLanding) return;
+    setIsNavDocked(latest >= dockStart);
+  });
+
+  useEffect(() => {
+    if (!isLanding) {
+      setIsNavDocked(true);
+    } else {
+      setIsNavDocked(scrollY.get() >= dockStart);
+    }
+  }, [isLanding, dockStart, scrollY]);
+
+  const navOpacity = useTransform(scrollY, [dockStart, dockEnd], [0, 1]);
+  const navY = useTransform(scrollY, [dockStart, dockEnd], [-8, 0]);
+  const floatingMenuOpacity = useTransform(scrollY, [dockStart * 0.75, dockStart + 50], [1, 0]);
 
   return (
-    <div className="min-h-[100dvh] w-full bg-bg flex flex-col">
-      {/* Desktop Top Navbar (>= 1024px) */}
-      <header className="no-print hidden lg:block sticky top-0 z-30 w-full bg-surface-elevated/95 backdrop-blur-sm text-text-primary border-b border-border">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+    <div className="min-h-[100dvh] w-full bg-page flex flex-col">
+      {/* Floating Menu Lines Trigger (Landing page initial top state before scroll docks navbar) */}
+      {isLanding && (
+        <m.button
+          type="button"
+          onClick={() => setMenuOpen(true)}
+          aria-label={t.nav.menuOpenAria}
+          aria-expanded={menuOpen}
+          style={shouldReduceMotion ? undefined : { opacity: floatingMenuOpacity }}
+          className={`no-print fixed top-4 right-4 lg:top-5 lg:right-6 z-40 w-11 h-11 rounded-full bg-black/45 backdrop-blur-md border border-white/25 text-white inline-flex items-center justify-center shadow-lg hover:bg-black/65 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${
+            isNavDocked ? 'pointer-events-none' : 'pointer-events-auto'
+          }`}
+        >
+          <MaterialIcon name="menu" size={20} weight={600} />
+        </m.button>
+      )}
+
+      {/* Docked Sticky/Fixed Navbar */}
+      <m.header
+        style={
+          isLanding && !shouldReduceMotion
+            ? { opacity: navOpacity, y: navY }
+            : undefined
+        }
+        className={`no-print z-30 w-full bg-surface text-main border-b border-line ${
+          isLanding
+            ? `fixed top-0 inset-x-0 ${
+                isNavDocked ? 'pointer-events-auto' : 'pointer-events-none'
+              } ${shouldReduceMotion && !isNavDocked ? 'opacity-0' : ''}`
+            : 'sticky top-0'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 lg:px-6 h-14 lg:h-16 flex items-center justify-between gap-3">
+          {/* Left: Brand */}
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="flex items-center gap-2.5 text-left rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary"
+            className="flex items-center gap-2.5 text-left rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-text"
           >
             <BrandLogoMark size="sm" />
-            <span className="font-headline text-[20px] font-bold tracking-tight text-text-primary">
+            <span className="font-headline text-[18px] lg:text-[20px] font-bold tracking-tight text-main">
               {t.appName}
             </span>
           </button>
 
-          <nav
-            aria-label="Main navigation"
-            className="flex items-center gap-1 p-1 rounded-full bg-surface border border-border"
+          {/* Right: Single Account & Settings Menu Trigger */}
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label={t.nav.menuOpenAria}
+            aria-expanded={menuOpen}
+            className="min-h-[38px] px-3 py-1.5 rounded-full bg-raised border border-line text-main font-label text-[13px] inline-flex items-center gap-2 hover:border-selected-border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-text"
           >
-            {desktopNavItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigate(item.path)}
-                aria-current={item.active ? 'page' : undefined}
-                className={`relative px-4 py-1.5 rounded-full font-label text-[14px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary ${
-                  item.active
-                    ? 'text-white'
-                    : 'text-text-primary hover:text-primary'
-                }`}
-              >
-                {item.active && (
-                  <m.span
-                    layoutId="desktopNavActivePill"
-                    transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                    className="absolute inset-0 rounded-full bg-primary"
-                    aria-hidden="true"
-                  />
-                )}
-                <span className="relative z-10">{item.label}</span>
-              </button>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-2.5">
-            <ThemeSwitcher />
-
+            <MaterialIcon
+              name="account_circle"
+              size={18}
+              filled={isAuthenticated}
+              className={isAuthenticated ? 'text-accent-text' : 'text-text-muted'}
+            />
+            <span className="max-w-[96px] truncate">
+              {isAuthenticated && user ? user.name : t.nav.signIn}
+            </span>
             {savedCount > 0 && (
-              <button
-                type="button"
-                onClick={() => navigate('/saved')}
-                className={`min-h-[38px] px-3 py-1.5 rounded-full font-label text-[13px] inline-flex items-center gap-1.5 border transition-colors ${
-                  isSaved
-                    ? 'bg-primary text-white border-primary'
-                    : 'bg-surface text-text-primary border-border hover:border-primary'
-                }`}
-              >
-                <BookmarkSimple size={15} weight="duotone" aria-hidden="true" />
-                <span>{t.nav.saved}</span>
-                <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-savings-bg text-savings-text tabular-nums">
-                  {savedCount}
-                </span>
-              </button>
-            )}
-
-            {isAuthenticated && user ? (
-              <div className="flex items-center gap-1.5">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface border border-border font-label text-[13px] text-text-primary">
-                  <UserCircle size={17} weight="duotone" className="text-secondary" aria-hidden="true" />
-                  <span>{user.name}</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={logout}
-                  aria-label={t.nav.signOut}
-                  title={t.nav.signOut}
-                  className="min-h-[38px] px-3 py-1.5 rounded-full border border-border bg-surface text-text-muted hover:text-primary transition-colors inline-flex items-center gap-1 font-label text-[13px]"
-                >
-                  <SignOut size={15} aria-hidden="true" />
-                  <span>{t.nav.signOut}</span>
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => navigate('/login')}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-full border-[1.5px] border-btn-secondary-border bg-btn-secondary-bg text-btn-secondary-text font-label text-[14px] inline-flex items-center gap-1.5 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-text"
-              >
-                <UserCircle size={17} weight="duotone" aria-hidden="true" />
-                <span>{t.nav.signIn}</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* Mobile Top Header (< 1024px) */}
-      <header className="no-print flex lg:hidden sticky top-0 z-30 w-full bg-surface-elevated/95 backdrop-blur-sm text-text-primary border-b border-border">
-        <div className="w-full px-4 h-14 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            {mobileBackTarget ? (
-              <button
-                type="button"
-                onClick={() => navigate(mobileBackTarget)}
-                aria-label={t.nav.back}
-                className="w-9 h-9 -ml-1.5 rounded-full inline-flex items-center justify-center text-text-primary hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary"
-              >
-                <ArrowLeft size={20} weight="bold" aria-hidden="true" />
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => navigate('/')}
-              className="flex items-center gap-2 text-left rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-secondary min-w-0"
-            >
-              <BrandLogoMark size="sm" />
-              <span className="font-headline text-[17px] font-bold text-text-primary truncate">
-                {t.appName}
-              </span>
-            </button>
-            {mobileContextLabel && (
-              <span className="ml-1 px-2 py-0.5 rounded-full bg-surface border border-border font-label text-[11px] text-text-muted whitespace-nowrap tabular-nums">
-                {mobileContextLabel}
+              <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-savings-bg text-savings-text tabular-nums">
+                {savedCount}
               </span>
             )}
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <ThemeSwitcher compact />
-
-            {savedCount > 0 && (
-              <button
-                type="button"
-                onClick={() => navigate('/saved')}
-                aria-label={t.nav.saved}
-                className="min-h-[34px] px-2.5 py-1 rounded-full bg-surface border border-border font-label text-[12px] text-text-primary inline-flex items-center gap-1 tabular-nums"
-              >
-                <BookmarkSimple size={14} weight="duotone" aria-hidden="true" />
-                <span>{savedCount}</span>
-              </button>
-            )}
-
-            {isAuthenticated && user ? (
-              <button
-                type="button"
-                onClick={logout}
-                aria-label={t.nav.signOut}
-                className="min-h-[34px] px-2.5 py-1 rounded-full border border-border bg-surface text-text-primary font-label text-[12px] inline-flex items-center gap-1"
-              >
-                <UserCircle size={15} weight="duotone" className="text-secondary" aria-hidden="true" />
-                <span className="max-w-[80px] truncate">{user.name}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => navigate('/login')}
-                className="min-h-[34px] px-3 py-1 rounded-full text-secondary font-label text-[13px] inline-flex items-center gap-1 hover:bg-surface"
-              >
-                <span>{t.nav.signIn}</span>
-              </button>
-            )}
-          </div>
+            <MaterialIcon name="menu" size={16} weight={600} className="text-text-muted" />
+          </button>
         </div>
-      </header>
+      </m.header>
+
+      <NavMenuDrawer
+        isOpen={menuOpen}
+        savedCount={savedCount}
+        onClose={() => setMenuOpen(false)}
+        onOpenSaved={() => navigate('/saved')}
+        onOpenLogin={() => navigate('/login')}
+        onOpenBasics={() => navigate('/basics')}
+        onOpenChecklist={() => navigate('/checklist')}
+      />
 
       <div className="flex-1 w-full">{children}</div>
     </div>

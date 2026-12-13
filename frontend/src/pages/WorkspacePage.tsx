@@ -1,7 +1,7 @@
-import { ArrowRight, Bag, MagnifyingGlass, Plant, Sparkle, WarningCircle, X } from '@phosphor-icons/react';
 import { m } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { calculatePlan, fetchContainers, fetchPlants, PlantQueryFilters } from '../api/client';
+import { MaterialIcon } from '../components/MaterialIcon';
 import { PlantCard } from '../components/PlantCard';
 import { ShoppingListDrawer } from '../components/ShoppingListDrawer';
 import { useAuth } from '../context/AuthContext';
@@ -323,7 +323,7 @@ export function WorkspacePage({
                     : 'text-text-primary hover:text-primary'
                 }`}
               >
-                <Bag size={14} weight="duotone" aria-hidden="true" />
+                <MaterialIcon name="shopping_bag" size={15} />
                 <span>{t.workspace.modeScratchShort}</span>
               </button>
               <button
@@ -335,7 +335,7 @@ export function WorkspacePage({
                     : 'text-text-primary hover:text-primary'
                 }`}
               >
-                <Plant size={14} weight="duotone" aria-hidden="true" />
+                <MaterialIcon name="potted_plant" size={15} />
                 <span>{t.workspace.modeExistingShort}</span>
               </button>
             </div>
@@ -355,7 +355,7 @@ export function WorkspacePage({
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-label text-[13px] text-text-muted inline-flex items-center gap-1">
-            <Sparkle size={14} weight="fill" className="text-icon-gold" aria-hidden="true" />
+            <MaterialIcon name="bolt" size={15} filled className="text-icon-gold" />
             <span>{t.workspace.presetsLabel}</span>
           </span>
           {presets.map((preset) => (
@@ -384,10 +384,10 @@ export function WorkspacePage({
       <section className="no-print flex flex-col gap-3.5">
         <div className="flex flex-col sm:flex-row gap-2.5 sm:items-center">
           <div className="relative flex-1">
-            <MagnifyingGlass
+            <MaterialIcon
+              name="search"
               size={18}
               className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted"
-              aria-hidden="true"
             />
             <input
               type="search"
@@ -404,7 +404,7 @@ export function WorkspacePage({
                 aria-label={t.picker.clearSearchAriaLabel}
                 className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full inline-flex items-center justify-center text-text-muted hover:bg-surface"
               >
-                <X size={16} aria-hidden="true" />
+                <MaterialIcon name="close" size={16} />
               </button>
             )}
           </div>
@@ -445,12 +445,7 @@ export function WorkspacePage({
             className="w-full rounded-xl bg-surface-elevated border-l-4 border-l-status-error border border-border p-4 flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2.5">
-              <WarningCircle
-                size={20}
-                weight="fill"
-                className="text-status-error shrink-0"
-                aria-hidden="true"
-              />
+              <MaterialIcon name="error" size={20} filled className="text-status-error" />
               <span className="font-body text-body-md text-text-primary">
                 {plantsError} {t.picker.errorHint}
               </span>
@@ -534,7 +529,7 @@ export function WorkspacePage({
             className="shrink-0 min-h-[48px] px-5 py-2.5 rounded-xl bg-accent text-on-accent font-label text-label-md sm:text-label-lg inline-flex items-center gap-2 hover:bg-accent-hover transition-colors active:scale-[0.985] disabled:opacity-50"
           >
             <span>{t.workspace.viewLivePlanButton}</span>
-            <ArrowRight size={18} weight="bold" aria-hidden="true" />
+            <MaterialIcon name="arrow_forward" size={18} weight={600} />
           </button>
         </div>
       </div>

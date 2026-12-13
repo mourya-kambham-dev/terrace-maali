@@ -16,10 +16,17 @@
     "stepSaved": "Saved Plans",
     "themeGroupLabel": "Color theme",
     "themeBright": "Bright",
-    "themeDark": "Dark"
+    "themeDark": "Dark",
+    "menuOpenAria": "Open account and theme menu",
+    "menuCloseAria": "Close menu",
+    "menuTitle": "Account & Settings",
+    "menuGuestTitle": "Guest Mode",
+    "menuGuestSubtitle": "Sign in to save your terrace plans across visits.",
+    "menuThemeHeading": "Appearance",
+    "menuSavedPlans": "My Saved Plans"
   },
   "workspace": {
-    "heroEyebrow": "Indian Terrace & Balcony Planner",
+    "heroEyebrow": "Terrace & Balcony Planner",
     "heroTitle": "Tap plants to build your terrace.",
     "heroSubtitle": "Watch your grow bags, 40-30-30 soil mix, and budget update live.",
     "presetsLabel": "Presets:",

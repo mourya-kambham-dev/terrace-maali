@@ -1,14 +1,14 @@
-import { Moon, Sun } from '@phosphor-icons/react';
 import { useLang } from '../context/LangContext';
 import { ThemeMode, useTheme } from '../context/ThemeContext';
+import { MaterialIcon } from './MaterialIcon';
 
 export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
   const { t } = useLang();
   const { theme, setTheme } = useTheme();
 
-  const options: { id: ThemeMode; label: string; Icon: typeof Sun }[] = [
-    { id: 'bright', label: t.nav.themeBright, Icon: Sun },
-    { id: 'dark', label: t.nav.themeDark, Icon: Moon },
+  const options: { id: ThemeMode; label: string; iconName: string }[] = [
+    { id: 'bright', label: t.nav.themeBright, iconName: 'wb_sunny' },
+    { id: 'dark', label: t.nav.themeDark, iconName: 'dark_mode' },
   ];
 
   return (
@@ -17,7 +17,7 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
       aria-label={t.nav.themeGroupLabel}
       className="inline-flex items-center gap-0.5 p-0.5 sm:p-1 rounded-full bg-raised border border-line"
     >
-      {options.map(({ id, label, Icon }) => {
+      {options.map(({ id, label, iconName }) => {
         const isActive = theme === id;
         return (
           <button
@@ -34,11 +34,11 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
                 : 'text-text-muted hover:text-main'
             }`}
           >
-            <Icon
-              size={compact ? 13 : 14}
-              weight={isActive ? 'fill' : 'duotone'}
+            <MaterialIcon
+              name={iconName}
+              size={compact ? 14 : 15}
+              filled={isActive}
               className={isActive ? 'text-icon-gold' : ''}
-              aria-hidden="true"
             />
             <span>{label}</span>
           </button>

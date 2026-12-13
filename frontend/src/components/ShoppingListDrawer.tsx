@@ -1,9 +1,9 @@
-import { BookOpen, CheckCircle, ListChecks, SlidersHorizontal, X } from '@phosphor-icons/react';
 import { AnimatePresence, m } from 'framer-motion';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
 import { BasicsDeck } from '../pages/BasicsDeck';
+import { MaterialIcon } from './MaterialIcon';
 import {
   ApiContainer,
   ApiPlant,
@@ -102,7 +102,7 @@ export function ShoppingListDrawer({
                   aria-label={t.workspace.closeDrawerAria}
                   className="w-10 h-10 rounded-full border border-border bg-surface-elevated text-text-primary inline-flex items-center justify-center hover:bg-surface"
                 >
-                  <X size={18} weight="bold" aria-hidden="true" />
+                  <MaterialIcon name="close" size={18} weight={600} />
                 </button>
               </div>
 
@@ -122,7 +122,7 @@ export function ShoppingListDrawer({
                       : 'text-text-muted hover:text-text-primary'
                   }`}
                 >
-                  <SlidersHorizontal size={14} aria-hidden="true" />
+                  <MaterialIcon name="tune" size={15} />
                   <span>{t.workspace.drawerTabPlan}</span>
                 </button>
                 <button
@@ -136,7 +136,7 @@ export function ShoppingListDrawer({
                       : 'text-text-muted hover:text-text-primary'
                   }`}
                 >
-                  <ListChecks size={14} aria-hidden="true" />
+                  <MaterialIcon name="checklist" size={15} />
                   <span>{t.workspace.drawerTabChecklist}</span>
                 </button>
                 <button
@@ -150,7 +150,7 @@ export function ShoppingListDrawer({
                       : 'text-text-muted hover:text-text-primary'
                   }`}
                 >
-                  <BookOpen size={14} aria-hidden="true" />
+                  <MaterialIcon name="menu_book" size={15} />
                   <span>{t.workspace.drawerTabBasics}</span>
                 </button>
               </div>
@@ -199,12 +199,7 @@ export function ShoppingListDrawer({
                   className="w-full rounded-xl bg-surface-elevated border-l-4 border-l-status-success border border-accent px-3.5 py-2.5 flex items-center justify-between gap-2"
                 >
                   <div className="flex items-center gap-2">
-                    <CheckCircle
-                      size={18}
-                      weight="fill"
-                      className="text-accent-text shrink-0"
-                      aria-hidden="true"
-                    />
+                    <MaterialIcon name="check_circle" size={18} filled className="text-accent-text" />
                     <span className="font-body text-[14px] text-text-primary">{statusMessage}</span>
                   </div>
                   {isAuthenticated && (
