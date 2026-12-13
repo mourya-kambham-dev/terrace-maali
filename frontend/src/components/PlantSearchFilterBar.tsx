@@ -1,6 +1,6 @@
 import { m } from 'framer-motion';
 import { useLang } from '../context/LangContext';
-import { ApiPlant, PlantFilter } from '../types/garden';
+import { ApiPlant, PlantFilter, SunlightBand } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
 
 export function filterPlantsList(
@@ -8,7 +8,8 @@ export function filterPlantsList(
   activeFilter: PlantFilter,
   searchQuery: string,
   selectedPlants?: Record<string, number>,
-  selectedOnly?: boolean
+  selectedOnly?: boolean,
+  sunlightBand?: SunlightBand
 ): ApiPlant[] {
   const q = searchQuery.trim().toLowerCase();
 
@@ -17,6 +18,11 @@ export function filterPlantsList(
       return false;
     }
 
+    if (activeFilter === 'fits-sun') {
+      if (sunlightBand === 'partial' || sunlightBand === 'shade') {
+        if (plant.sun !== 'partial') return false;
+      }
+    }
     if (activeFilter === 'full-sun' && plant.sun !== 'full') return false;
     if (activeFilter === 'partial-shade' && plant.sun !== 'partial') return false;
     if (activeFilter === 'tough' && !plant.tags.includes('tough')) return false;
@@ -45,6 +51,7 @@ interface PlantSearchFilterBarProps {
   onToggleSelectedOnly?: () => void;
   onClearSelection?: () => void;
   sticky?: boolean;
+  simplified?: boolean;
 }
 
 export function PlantSearchFilterBar({
@@ -59,16 +66,23 @@ export function PlantSearchFilterBar({
   onToggleSelectedOnly,
   onClearSelection,
   sticky = true,
+  simplified = false,
 }: PlantSearchFilterBarProps) {
   const { t } = useLang();
 
-  const filters: { id: PlantFilter; label: string }[] = [
-    { id: 'all', label: t.picker.filterAll },
-    { id: 'full-sun', label: t.picker.filterFullSun },
-    { id: 'partial-shade', label: t.picker.filterPartialShade },
-    { id: 'tough', label: t.picker.filterTough },
-    { id: 'small-bags', label: t.picker.filterSmallBags },
-  ];
+  const filters: { id: PlantFilter; label: string }[] = simplified
+    ? [
+        { id: 'all', label: t.picker.filterAll },
+        { id: 'fits-sun', label: 'Fits my sun' },
+        { id: 'tough', label: 'Easy starters' },
+      ]
+    : [
+        { id: 'all', label: t.picker.filterAll },
+        { id: 'full-sun', label: t.picker.filterFullSun },
+        { id: 'partial-shade', label: t.picker.filterPartialShade },
+        { id: 'tough', label: t.picker.filterTough },
+        { id: 'small-bags', label: t.picker.filterSmallBags },
+      ];
 
   return (
     <div
@@ -103,7 +117,7 @@ export function PlantSearchFilterBar({
           )}
         </div>
 
-        {selectedCount > 0 && onClearSelection && (
+        {!simplified && selectedCount > 0 && onClearSelection && (
           <button
             type="button"
             onClick={onClearSelection}
@@ -151,7 +165,7 @@ export function PlantSearchFilterBar({
             );
           })}
 
-          {selectedCount > 0 && onToggleSelectedOnly && (
+          {!simplified && selectedCount > 0 && onToggleSelectedOnly && (
             <button
               type="button"
               aria-pressed={selectedOnly}
@@ -167,9 +181,20 @@ export function PlantSearchFilterBar({
           )}
         </nav>
 
-        <span className="shrink-0 font-label text-[12px] text-text-muted tabular-nums hidden sm:inline">
-          {resultCount} {resultCount === 1 ? 'plant' : 'plants'}
-        </span>
+        <div className="shrink-0 flex items-center gap-2.5">
+          {simplified && selectedCount > 0 && onClearSelection && (
+            <button
+              type="button"
+              onClick={onClearSelection}
+              className="font-label text-[12px] text-primary hover:underline"
+            >
+              Clear ({selectedCount})
+            </button>
+          )}
+          <span className="font-label text-[12px] text-text-muted tabular-nums hidden sm:inline">
+            {resultCount} {resultCount === 1 ? 'plant' : 'plants'}
+          </span>
+        </div>
       </div>
     </div>
   );

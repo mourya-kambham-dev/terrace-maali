@@ -1,3 +1,4 @@
+import { AnimatePresence, m } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
 import {
   diagnosePlantCare,
@@ -17,17 +18,17 @@ import {
 } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
 
-const STAGES: { id: GrowthStage; label: string; hint: string; icon: string }[] = [
-  { id: 'seedling', label: 'Seedling', hint: '0–3 wks', icon: 'spa' },
-  { id: 'vegetative', label: 'Leafy Growth', hint: '3–6 wks', icon: 'eco' },
-  { id: 'flowering', label: 'Flowering', hint: 'Buds open', icon: 'local_florist' },
-  { id: 'fruiting', label: 'Fruiting', hint: 'Harvesting', icon: 'nutrition' },
+const STAGES: { id: GrowthStage; label: string; icon: string }[] = [
+  { id: 'seedling', label: 'Just planted', icon: 'spa' },
+  { id: 'vegetative', label: 'Growing leaves', icon: 'eco' },
+  { id: 'flowering', label: 'Flowering', icon: 'local_florist' },
+  { id: 'fruiting', label: 'Fruiting', icon: 'nutrition' },
 ];
 
 const SUN_OPTIONS: { id: SunlightBand; label: string }[] = [
-  { id: 'full', label: '6+ hrs Sun' },
-  { id: 'partial', label: '3–5 hrs Sun' },
-  { id: 'shade', label: '<3 hrs Shade' },
+  { id: 'full', label: 'Sunny (6+ hrs)' },
+  { id: 'partial', label: 'Medium (3–5 hrs)' },
+  { id: 'shade', label: 'Shady (<3 hrs)' },
 ];
 
 interface CareTroubleshooterProps {
@@ -57,6 +58,10 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
   );
   const [sunlightBand, setSunlightBand] = useState<SunlightBand>(plannerSun);
   const [symptomId, setSymptomId] = useState<string>('');
+  const [showEnvironment, setShowEnvironment] = useState<boolean>(
+    Boolean(potOverrides[initialPlantId])
+  );
+  const [whyOpen, setWhyOpen] = useState(false);
 
   const [diagnosis, setDiagnosis] = useState<CareDiagnoseResponse | null>(null);
   const [isDiagnosing, setIsDiagnosing] = useState(false);
@@ -162,99 +167,89 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
 
   return (
     <div className={`flex flex-col gap-4 ${embedded ? 'pb-6' : ''}`}>
-      {/* Control Card: Plant, Stage, Pot/Sun, Symptom */}
+      {/* Clean 3-Question Input Card */}
       <section
         aria-label={t.care.controlsAria}
         className="warm-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4"
       >
-        {/* Selected Garden Quick Switcher if user has planned plants */}
-        {selectedEntries.length > 0 && plants.length > 0 && (
-          <div className="flex flex-col gap-1.5">
+        {/* 1. Plant + 2. Stage */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
+          <label className="md:col-span-4 flex flex-col gap-1.5">
             <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
-              {t.care.fromYourGardenLabel}
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {selectedEntries.map((entry) => {
-                const plantObj = plants.find((p) => p.id === entry.plant_id);
-                const label = plantObj?.name.en ?? entry.plant_id;
-                const isSelected = plantId === entry.plant_id;
-                return (
-                  <button
-                    key={entry.plant_id}
-                    type="button"
-                    onClick={() => handleSelectPlant(entry.plant_id)}
-                    className={`min-h-[34px] px-3 py-1 rounded-full font-label text-[12px] transition-colors border ${
-                      isSelected
-                        ? 'bg-primary text-on-primary border-primary'
-                        : 'bg-raised text-text-primary border-border hover:border-selected-border'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Plant + Pot + Sunlight row */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <label className="flex flex-col gap-1">
-            <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
-              {t.care.plantLabel}
+              1. Which plant?
             </span>
             <select
               value={plantId}
               onChange={(e) => handleSelectPlant(e.target.value)}
-              className="min-h-[42px] px-3 py-1.5 rounded-xl bg-raised border border-border font-body text-[14px] text-text-primary focus:border-accent focus:outline-none"
+              className="min-h-[44px] px-3 py-1.5 rounded-xl bg-raised border border-border font-body text-[14px] text-text-primary focus:border-accent focus:outline-none"
             >
               {plants.length === 0 ? (
                 <option value="tomato">Tomato</option>
+              ) : selectedEntries.length > 0 ? (
+                <>
+                  <optgroup label="Your planned pots">
+                    {selectedEntries.map((entry) => {
+                      const p = plants.find((pl) => pl.id === entry.plant_id);
+                      if (!p) return null;
+                      return (
+                        <option key={`planned-${p.id}`} value={p.id}>
+                          {p.name.en}
+                        </option>
+                      );
+                    })}
+                  </optgroup>
+                  <optgroup label="All terrace plants">
+                    {plants
+                      .filter((p) => !selectedEntries.some((e) => e.plant_id === p.id))
+                      .map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name.en}
+                        </option>
+                      ))}
+                  </optgroup>
+                </>
               ) : (
                 plants.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name.en} (min {p.min_bag_size}&quot;)
+                    {p.name.en}
                   </option>
                 ))
               )}
             </select>
           </label>
 
-          <label className="flex flex-col gap-1">
+          <div className="md:col-span-8 flex flex-col gap-1.5">
             <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
-              {t.care.potLabel}
+              2. Growth stage
             </span>
-            <select
-              value={containerId}
-              onChange={(e) => setContainerId(e.target.value)}
-              className="min-h-[42px] px-3 py-1.5 rounded-xl bg-raised border border-border font-body text-[14px] text-text-primary focus:border-accent focus:outline-none"
+            <div
+              className="grid grid-cols-2 sm:grid-cols-4 gap-1.5"
+              role="radiogroup"
+              aria-label={t.care.stageLabel}
             >
-              <option value="">{t.care.potNotSureOption}</option>
-              {containers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.id.replace('x', '×')} ({c.volume_liters} L)
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <div className="flex flex-col gap-1">
-            <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
-              {t.care.sunlightLabel}
-            </span>
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-raised border border-border">
-              {SUN_OPTIONS.map((opt) => {
-                const active = sunlightBand === opt.id;
+              {STAGES.map((item) => {
+                const active = stage === item.id;
                 return (
                   <button
-                    key={opt.id}
+                    key={item.id}
                     type="button"
-                    onClick={() => setSunlightBand(opt.id)}
-                    className={`min-h-[34px] px-1.5 py-1 rounded-lg font-label text-[11px] leading-tight transition-colors ${
-                      active ? 'bg-primary text-on-primary' : 'text-text-primary hover:bg-surface'
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setStage(item.id)}
+                    className={`min-h-[44px] px-2.5 py-1.5 rounded-xl border text-left flex items-center gap-1.5 transition-colors ${
+                      active
+                        ? 'bg-primary text-on-primary border-primary'
+                        : 'bg-raised text-text-primary border-border hover:border-selected-border'
                     }`}
                   >
-                    {opt.label}
+                    <MaterialIcon
+                      name={item.icon}
+                      size={16}
+                      className={active ? 'text-on-primary' : 'text-accent-text'}
+                    />
+                    <span className="font-label text-[12px] leading-tight truncate">
+                      {item.label}
+                    </span>
                   </button>
                 );
               })}
@@ -262,54 +257,10 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
           </div>
         </div>
 
-        {/* Growth Stage */}
+        {/* 3. What's happening right now? */}
         <div className="flex flex-col gap-1.5">
           <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
-            {t.care.stageLabel}
-          </span>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="radiogroup" aria-label={t.care.stageLabel}>
-            {STAGES.map((item) => {
-              const active = stage === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => setStage(item.id)}
-                  className={`min-h-[54px] px-3 py-2 rounded-xl border text-left flex items-center gap-2 transition-colors ${
-                    active
-                      ? 'bg-primary text-on-primary border-primary'
-                      : 'bg-raised text-text-primary border-border hover:border-selected-border'
-                  }`}
-                >
-                  <MaterialIcon
-                    name={item.icon}
-                    size={18}
-                    className={active ? 'text-on-primary' : 'text-accent-text'}
-                  />
-                  <div className="min-w-0">
-                    <div className="font-label text-[13px] leading-tight truncate">
-                      {item.label}
-                    </div>
-                    <div
-                      className={`font-body text-[11px] leading-tight ${
-                        active ? 'opacity-85' : 'text-text-muted'
-                      }`}
-                    >
-                      {item.hint}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* What's happening right now? */}
-        <div className="flex flex-col gap-1.5">
-          <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
-            {t.care.symptomLabel}
+            3. Any problem right now?
           </span>
           <div className="flex flex-wrap gap-1.5">
             <button
@@ -322,7 +273,7 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
               }`}
             >
               <MaterialIcon name="check_circle" size={15} filled={symptomId === ''} />
-              <span>{t.care.noIssueOption}</span>
+              <span>Looks fine (routine care)</span>
             </button>
 
             {orderedSymptoms.map((sym) => {
@@ -343,6 +294,74 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
               );
             })}
           </div>
+        </div>
+
+        {/* Optional Pot & Sunlight Fit Toggle */}
+        <div className="pt-1 border-t border-border">
+          <button
+            type="button"
+            aria-expanded={showEnvironment}
+            onClick={() => setShowEnvironment((prev) => !prev)}
+            className="font-label text-[12px] text-accent-text inline-flex items-center gap-1 hover:underline"
+          >
+            <MaterialIcon name={showEnvironment ? 'expand_less' : 'tune'} size={15} />
+            <span>
+              {showEnvironment ? 'Hide pot & sunlight check' : 'Optional: check pot size & sunlight fit'}
+            </span>
+          </button>
+
+          <AnimatePresence initial={false}>
+            {showEnvironment && (
+              <m.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.15 }}
+                className="pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3"
+              >
+                <label className="flex flex-col gap-1">
+                  <span className="font-label text-[12px] text-text-muted">
+                    Current pot size
+                  </span>
+                  <select
+                    value={containerId}
+                    onChange={(e) => setContainerId(e.target.value)}
+                    className="min-h-[40px] px-3 py-1.5 rounded-xl bg-raised border border-border font-body text-[13px] text-text-primary focus:border-accent focus:outline-none"
+                  >
+                    <option value="">Not sure</option>
+                    {containers.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.id.replace('x', '×')} ({c.volume_liters} L)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <div className="flex flex-col gap-1">
+                  <span className="font-label text-[12px] text-text-muted">
+                    Direct sunlight
+                  </span>
+                  <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-raised border border-border">
+                    {SUN_OPTIONS.map((opt) => {
+                      const active = sunlightBand === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setSunlightBand(opt.id)}
+                          className={`min-h-[32px] px-1.5 py-1 rounded-lg font-label text-[11px] leading-tight transition-colors ${
+                            active ? 'bg-primary text-on-primary' : 'text-text-primary hover:bg-surface'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </m.div>
+            )}
+          </AnimatePresence>
         </div>
       </section>
 
@@ -365,18 +384,17 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
         </div>
       )}
 
-      {/* Diagnosis & Stage Care Output */}
+      {/* Calm Diagnosis & Care Output */}
       {diagnosis && (
         <div className={`flex flex-col gap-3.5 transition-opacity ${isDiagnosing ? 'opacity-70' : 'opacity-100'}`}>
-          {/* Honest Pot / Sunlight Mismatch Checks */}
           {diagnosis.pot_check && (
             <aside
               role="status"
-              className="warm-card rounded-xl border-l-4 border-l-status-error p-4 flex items-start gap-2.5"
+              className="warm-card rounded-xl border-l-4 border-l-status-error p-3.5 flex items-start gap-2.5"
             >
-              <MaterialIcon name="warning" size={22} className="text-status-error mt-0.5 shrink-0" />
-              <p className="font-body text-body-md text-text-primary text-pretty">
-                <strong className="font-label">Pot Size Check:</strong>{' '}
+              <MaterialIcon name="warning" size={20} className="text-status-error mt-0.5 shrink-0" />
+              <p className="font-body text-[13px] text-text-primary text-pretty">
+                <strong className="font-label">Pot size check:</strong>{' '}
                 {diagnosis.pot_check.message.en}
               </p>
             </aside>
@@ -385,58 +403,48 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
           {diagnosis.sunlight_check && (
             <aside
               role="status"
-              className="warm-card rounded-xl border-l-4 border-l-status-warning p-4 flex items-start gap-2.5"
+              className="warm-card rounded-xl border-l-4 border-l-status-warning p-3.5 flex items-start gap-2.5"
             >
-              <MaterialIcon name="wb_twilight" size={22} className="text-status-warning mt-0.5 shrink-0" />
-              <p className="font-body text-body-md text-text-primary text-pretty">
-                <strong className="font-label">Sunlight Check:</strong>{' '}
+              <MaterialIcon name="wb_twilight" size={20} className="text-status-warning mt-0.5 shrink-0" />
+              <p className="font-body text-[13px] text-text-primary text-pretty">
+                <strong className="font-label">Sunlight check:</strong>{' '}
                 {diagnosis.sunlight_check.message.en}
               </p>
             </aside>
           )}
 
-          {/* Verifiable Symptom Diagnosis */}
-          {diagnosis.matched_symptom && (
+          {diagnosis.matched_symptom ? (
             <article className="warm-card-tinted rounded-2xl border-t-[3px] border-t-primary p-4 sm:p-5 flex flex-col gap-3.5">
-              <header className="flex flex-wrap items-start justify-between gap-2">
-                <div className="flex flex-col gap-0.5">
-                  <span className="font-label text-[12px] uppercase tracking-wide text-accent-text">
-                    {t.care.diagnosisEyebrow}
-                  </span>
-                  <h2 className="font-title text-title-lg text-text-primary">
-                    {diagnosis.matched_symptom.symptom_title.en}
-                  </h2>
-                </div>
-                <span className="px-2.5 py-1 rounded-full bg-surface border border-border font-label text-[12px] text-text-muted">
+              <header className="flex items-center justify-between gap-2">
+                <h2 className="font-title text-title-lg text-text-primary">
+                  {diagnosis.matched_symptom.symptom_title.en}
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-surface border border-border font-label text-[12px] text-text-muted shrink-0">
                   {diagnosis.plant.name.en}
                 </span>
               </header>
 
-              {/* Step 1: 5-Second Physical Check */}
-              <div className="rounded-xl bg-surface-elevated border border-primary/40 p-3.5 flex flex-col gap-1.5">
+              {/* 1. Check first (5 sec) */}
+              <div className="rounded-xl bg-surface border border-primary/40 p-3.5 flex flex-col gap-1">
                 <div className="flex items-center gap-1.5 font-label text-[13px] text-primary">
-                  <MaterialIcon name="touch_app" size={18} />
-                  <span>{t.care.fiveSecCheckHeading}</span>
+                  <MaterialIcon name="touch_app" size={17} />
+                  <span>Check first (5 sec)</span>
                 </div>
-                <p className="font-body text-body-md text-text-primary text-pretty">
+                <p className="font-body text-[14px] text-text-primary text-pretty">
                   {diagnosis.matched_symptom.five_sec_check.en}
                 </p>
-                <div className="pt-1 text-[13px] font-body text-text-muted">
-                  <strong className="font-label text-text-primary">{t.care.likelyCausesLabel}</strong>{' '}
-                  {diagnosis.matched_symptom.likely_causes.join(' ')}
-                </div>
               </div>
 
-              {/* Step 2: Exact 48-Hour Fix */}
-              <div className="flex flex-col gap-2">
-                <h3 className="font-label text-label-md text-text-primary">
-                  {t.care.fixStepsHeading}
-                </h3>
+              {/* 2. Do this today */}
+              <div className="flex flex-col gap-1.5">
+                <span className="font-label text-[13px] text-text-primary">
+                  Do this today
+                </span>
                 <ol className="flex flex-col gap-2">
                   {diagnosis.matched_symptom.immediate_fix_steps.map((step, idx) => (
                     <li
                       key={step}
-                      className="rounded-xl bg-raised border border-border p-3 flex items-start gap-2.5"
+                      className="rounded-xl bg-surface border border-border p-3 flex items-start gap-2.5"
                     >
                       <span className="w-5 h-5 rounded-full bg-primary text-on-primary font-mono text-[11px] font-bold inline-flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
                         {idx + 1}
@@ -449,87 +457,82 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
                 </ol>
               </div>
 
-              {/* What NOT to do */}
-              <div className="rounded-xl bg-raised border-l-4 border-l-status-error border border-border p-3.5 flex items-start gap-2.5">
-                <MaterialIcon name="block" size={18} className="text-status-error mt-0.5 shrink-0" />
+              {/* 3. Avoid this mistake */}
+              <div className="rounded-xl bg-surface border-l-4 border-l-status-error border border-border p-3 flex items-start gap-2">
+                <MaterialIcon name="block" size={17} className="text-status-error mt-0.5 shrink-0" />
                 <p className="font-body text-[13px] text-text-primary text-pretty">
-                  <strong className="font-label">{t.care.avoidHeading}</strong>{' '}
+                  <strong className="font-label">Skip this mistake:</strong>{' '}
                   {diagnosis.matched_symptom.what_not_to_do.en}
                 </p>
               </div>
 
-              {/* Recovery + Basis */}
-              <div className="pt-2 border-t border-border flex flex-col gap-1 font-body text-[12px] text-text-muted">
-                <div>
-                  <strong className="font-label text-text-primary">{t.care.recoveryLabel}</strong>{' '}
-                  {diagnosis.matched_symptom.expected_recovery_window}
-                </div>
-                <div>
-                  <strong className="font-label text-text-primary">{t.care.basisLabel}</strong>{' '}
-                  {diagnosis.matched_symptom.source_basis}
-                </div>
+              {/* Collapsed "Why & Source" Accordion */}
+              <div className="pt-1 border-t border-border">
+                <button
+                  type="button"
+                  aria-expanded={whyOpen}
+                  onClick={() => setWhyOpen((prev) => !prev)}
+                  className="font-label text-[12px] text-accent inline-flex items-center gap-1 hover:underline"
+                >
+                  <span>Why this happens, recovery time &amp; source</span>
+                  <MaterialIcon name={whyOpen ? 'expand_less' : 'expand_more'} size={16} />
+                </button>
+                {whyOpen && (
+                  <div className="mt-2 rounded-lg bg-surface border border-border p-3 flex flex-col gap-1.5 font-body text-[12px] text-text-muted">
+                    <div>
+                      <strong className="font-label text-text-primary">Likely cause:</strong>{' '}
+                      {diagnosis.matched_symptom.likely_causes.join(' ')}
+                    </div>
+                    <div>
+                      <strong className="font-label text-text-primary">Recovery:</strong>{' '}
+                      {diagnosis.matched_symptom.expected_recovery_window}
+                    </div>
+                    <div>
+                      <strong className="font-label text-text-primary">Basis:</strong>{' '}
+                      {diagnosis.matched_symptom.source_basis}
+                    </div>
+                  </div>
+                )}
               </div>
             </article>
-          )}
-
-          {/* Stage Care Baseline Card */}
-          <article className="warm-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
-            <header className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <MaterialIcon name="yard" size={20} className="text-accent-text" />
+          ) : (
+            <article className="warm-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+              <header className="flex items-center justify-between gap-2">
                 <h2 className="font-title text-title-lg text-text-primary">
                   {diagnosis.plant.name.en} · {STAGES.find((s) => s.id === diagnosis.stage_guidance.stage)?.label} Care
                 </h2>
-              </div>
-              <span className="font-mono text-[12px] px-2.5 py-0.5 rounded-full bg-raised border border-border text-text-muted">
-                {diagnosis.plant.sunlight_hours} · min {diagnosis.plant.min_bag_size}&quot;
-              </span>
-            </header>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-              <div className="rounded-xl bg-raised border border-border p-3 flex flex-col gap-1">
-                <span className="font-label text-[12px] text-accent-text inline-flex items-center gap-1">
-                  <MaterialIcon name="water_drop" size={15} />
-                  <span>{t.care.wateringLabel}</span>
+                <span className="font-mono text-[12px] px-2.5 py-0.5 rounded-full bg-raised border border-border text-text-muted">
+                  {diagnosis.plant.sunlight_hours} · min {diagnosis.plant.min_bag_size}&quot;
                 </span>
-                <p className="font-body text-[13px] text-text-primary text-pretty">
-                  {diagnosis.stage_guidance.watering_rule}
-                </p>
-              </div>
+              </header>
 
-              <div className="rounded-xl bg-raised border border-border p-3 flex flex-col gap-1">
-                <span className="font-label text-[12px] text-primary inline-flex items-center gap-1">
-                  <MaterialIcon name="compost" size={15} />
-                  <span>{t.care.feedingLabel}</span>
-                </span>
-                <p className="font-body text-[13px] text-text-primary text-pretty">
-                  {diagnosis.stage_guidance.feeding_rule}
-                </p>
-              </div>
+              <ul className="divide-y divide-border rounded-xl bg-raised border border-border">
+                <li className="p-3 flex items-start gap-2.5">
+                  <MaterialIcon name="water_drop" size={18} className="text-accent-text mt-0.5 shrink-0" />
+                  <div className="font-body text-[13px] text-text-primary">
+                    <strong className="font-label">Watering:</strong> {diagnosis.stage_guidance.watering_rule}
+                  </div>
+                </li>
+                <li className="p-3 flex items-start gap-2.5">
+                  <MaterialIcon name="compost" size={18} className="text-primary mt-0.5 shrink-0" />
+                  <div className="font-body text-[13px] text-text-primary">
+                    <strong className="font-label">Feeding:</strong> {diagnosis.stage_guidance.feeding_rule}
+                  </div>
+                </li>
+                <li className="p-3 flex items-start gap-2.5">
+                  <MaterialIcon name="visibility" size={18} className="text-status-warning mt-0.5 shrink-0" />
+                  <div className="font-body text-[13px] text-text-primary">
+                    <strong className="font-label">Watchout:</strong> {diagnosis.stage_guidance.watchout}
+                  </div>
+                </li>
+              </ul>
 
-              <div className="rounded-xl bg-raised border border-border p-3 flex flex-col gap-1">
-                <span className="font-label text-[12px] text-status-warning inline-flex items-center gap-1">
-                  <MaterialIcon name="visibility" size={15} />
-                  <span>{t.care.watchoutLabel}</span>
-                </span>
-                <p className="font-body text-[13px] text-text-primary text-pretty">
-                  {diagnosis.stage_guidance.watchout}
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-xl bg-surface-elevated border border-border p-3 flex items-start gap-2.5">
-              <MaterialIcon name="lightbulb" size={18} className="text-icon-gold mt-0.5 shrink-0" />
-              <p className="font-body text-[13px] text-text-primary text-pretty">
-                <strong className="font-label">{diagnosis.plant.name.en} tip:</strong>{' '}
+              <p className="font-body text-[13px] text-text-muted">
+                <strong className="font-label text-text-primary">{diagnosis.plant.name.en} tip:</strong>{' '}
                 {diagnosis.plant_specific_tip.en}
               </p>
-            </div>
-
-            <p className="font-body text-[12px] text-text-muted">
-              {diagnosis.verification_note}
-            </p>
-          </article>
+            </article>
+          )}
         </div>
       )}
     </div>

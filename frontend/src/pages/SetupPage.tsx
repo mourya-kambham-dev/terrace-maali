@@ -16,10 +16,8 @@ interface SetupPageProps {
 
 export function SetupPage({
   startMode,
-  budgetTier,
   sunlightBand,
   onChangeStartMode,
-  onChangeBudgetTier,
   onChangeSunlightBand,
   onNext,
   onOpenCare,
@@ -35,47 +33,17 @@ export function SetupPage({
   }[] = [
     {
       id: 'scratch',
-      title: t.setup.scratchTitle,
-      tag: t.setup.scratchTag,
+      title: 'Need grow bags + soil',
+      tag: 'Starting fresh or adding pots',
       iconName: 'shopping_bag',
       iconClass: 'text-selected-border',
     },
     {
       id: 'existing',
-      title: t.setup.existingTitle,
-      tag: t.setup.existingTag,
+      title: 'I already have pots',
+      tag: 'Only need soil & compost',
       iconName: 'potted_plant',
       iconClass: 'text-accent-text',
-    },
-  ];
-
-  const budgetOptions: {
-    id: BudgetTier;
-    label: string;
-    shortTitle: string;
-    shortRange: string;
-    helper: string;
-  }[] = [
-    {
-      id: 'starter',
-      label: t.setup.budgetStarter,
-      shortTitle: 'Starter',
-      shortRange: '<₹1,000',
-      helper: t.setup.budgetHelperStarter,
-    },
-    {
-      id: 'balanced',
-      label: t.setup.budgetBalanced,
-      shortTitle: 'Balanced',
-      shortRange: '₹1k–2.5k',
-      helper: t.setup.budgetHelperBalanced,
-    },
-    {
-      id: 'full',
-      label: t.setup.budgetFull,
-      shortTitle: 'Full',
-      shortRange: '₹2,500+',
-      helper: t.setup.budgetHelperFull,
     },
   ];
 
@@ -86,17 +54,10 @@ export function SetupPage({
     shortName: string;
     iconName: string;
   }[] = [
-    { id: 'full', label: t.setup.sunFull, hours: '6+ hrs', shortName: 'Full Sun', iconName: 'wb_sunny' },
-    { id: 'partial', label: t.setup.sunPartial, hours: '3–5 hrs', shortName: 'Partial', iconName: 'partly_cloudy_day' },
-    { id: 'shade', label: t.setup.sunShade, hours: '<3 hrs', shortName: 'Shade', iconName: 'cloud' },
+    { id: 'full', label: t.setup.sunFull, hours: '6+ hrs', shortName: 'Sunny', iconName: 'wb_sunny' },
+    { id: 'partial', label: t.setup.sunPartial, hours: '3–5 hrs', shortName: 'Medium', iconName: 'partly_cloudy_day' },
+    { id: 'shade', label: t.setup.sunShade, hours: '<3 hrs', shortName: 'Shady', iconName: 'cloud' },
   ];
-
-  const activeModeTitle =
-    startModeOptions.find((option) => option.id === startMode)?.title ?? t.setup.scratchTitle;
-  const activeBudget =
-    budgetOptions.find((option) => option.id === budgetTier) ?? budgetOptions[0];
-  const activeSunLabel =
-    sunlightOptions.find((option) => option.id === sunlightBand)?.label ?? t.setup.sunFull;
 
   return (
     <div className="step-enter min-h-[100dvh] w-full bg-bg flex flex-col justify-between max-w-2xl mx-auto">
@@ -125,159 +86,113 @@ export function SetupPage({
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col gap-3.5 px-4 sm:px-6 py-2.5 w-full">
-        <section className="flex flex-col gap-2">
+      <main className="flex-1 flex flex-col gap-4 px-4 sm:px-6 py-3 w-full">
+        <section className="flex flex-col gap-1">
           <h1 className="font-display text-headline-lg md:text-display-lg-mobile text-text-primary text-balance">
-            {t.setup.heading}
+            Quick terrace check
           </h1>
-
-          {/* Live setup summary */}
-          <div
-            aria-live="polite"
-            className="warm-card-tinted rounded-xl px-3.5 py-2.5 flex flex-col gap-0.5"
-          >
-            <p className="font-label text-label-md text-text-primary leading-snug">
-              {activeModeTitle} · {activeBudget.shortTitle} ({activeBudget.shortRange}) · {activeSunLabel}
-            </p>
-            <p className="font-body text-xs sm:text-body-md text-text-muted leading-snug">
-              {activeBudget.helper}
-            </p>
-          </div>
+          <p className="font-body text-body-md text-text-muted">
+            Two fast answers so we only suggest what fits your space.
+          </p>
         </section>
 
-        {/* Starting mode: 2-column compact tile pair (staged focus) */}
-        <m.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22, delay: 0.03 }}
-          className="grid grid-cols-2 gap-2.5"
-          role="radiogroup"
-          aria-label={t.setup.startModeGroupLabel}
-        >
-          {startModeOptions.map((option) => {
-            const isSelected = startMode === option.id;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                onClick={() => onChangeStartMode(option.id)}
-                className="relative w-full min-h-[112px] text-left rounded-xl p-3.5 flex flex-col justify-between gap-2.5 warm-card transition-colors duration-150 hover:border-primary active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {isSelected && (
-                  <m.span
-                    layoutId="setupModeActiveRing"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="pointer-events-none absolute inset-0 rounded-xl border-2 border-primary"
-                    aria-hidden="true"
-                  />
-                )}
-
-                <div className="flex items-center justify-between w-full">
-                  <div
-                    className="w-10 h-10 rounded-lg bg-raised border border-border flex items-center justify-center shrink-0"
-                    aria-hidden="true"
-                  >
-                    <MaterialIcon name={option.iconName} size={22} className={option.iconClass} />
-                  </div>
-                  {isSelected && (
-                    <span
-                      className="w-5 h-5 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0"
-                      aria-hidden="true"
-                    >
-                      <MaterialIcon name="check" size={13} weight={700} />
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex flex-col gap-0.5">
-                  <span className="font-title text-body-md font-bold text-text-primary leading-snug">
-                    {option.title}
-                  </span>
-                  <span className="font-label text-xs text-text-muted leading-tight">
-                    {option.tag}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </m.div>
-
         {onOpenCare && (
-          <div className="warm-card rounded-xl p-3.5 border-l-4 border-l-accent-text flex items-center justify-between gap-3">
+          <div className="warm-card-tinted rounded-xl p-3.5 border-l-4 border-l-accent-text flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="font-label text-label-md text-text-primary">
-                {t.setup.midGardenPrompt}
+                Already have plants growing?
               </div>
               <p className="font-body text-[12px] text-text-muted leading-snug">
-                {t.setup.midGardenDesc}
+                Skip buying—get stage care &amp; fix yellow leaves or pests.
               </p>
             </div>
             <button
               type="button"
               onClick={onOpenCare}
-              className="shrink-0 min-h-[38px] px-3 py-1.5 rounded-lg bg-raised border border-border font-label text-[12px] text-accent-text hover:border-selected-border transition-colors"
+              className="shrink-0 min-h-[38px] px-3 py-1.5 rounded-lg bg-surface border border-border font-label text-[12px] text-accent-text hover:border-selected-border transition-colors"
             >
-              {t.setup.midGardenCta}
+              Care &amp; Fix →
             </button>
           </div>
         )}
 
-        {/* Budget tier: equal-width 3-column segmented strip */}
-        <m.article
+        {/* Question 1: Pots */}
+        <m.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22, delay: 0.08 }}
-          className="warm-card rounded-xl p-3.5 flex flex-col gap-2"
+          transition={{ duration: 0.22, delay: 0.03 }}
+          className="flex flex-col gap-2"
         >
           <span className="font-label text-label-md text-text-primary">
-            {t.setup.budgetLabel}
+            1. Do you need grow bags?
           </span>
           <div
-            className="grid grid-cols-3 gap-2"
+            className="grid grid-cols-2 gap-2.5"
             role="radiogroup"
-            aria-label={t.setup.budgetGroupLabel}
+            aria-label={t.setup.startModeGroupLabel}
           >
-            {budgetOptions.map((option) => {
-              const isSelected = budgetTier === option.id;
+            {startModeOptions.map((option) => {
+              const isSelected = startMode === option.id;
               return (
                 <button
                   key={option.id}
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
-                  aria-label={option.label}
-                  onClick={() => onChangeBudgetTier(option.id)}
-                  className={`min-h-[52px] px-2 py-1.5 rounded-lg font-label tabular-nums flex flex-col items-center justify-center text-center transition-colors duration-150 active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                    isSelected
-                      ? 'bg-primary text-on-primary'
-                      : 'bg-raised text-text-primary border border-border hover:border-primary'
-                  }`}
+                  onClick={() => onChangeStartMode(option.id)}
+                  className="relative w-full min-h-[104px] text-left rounded-xl p-3.5 flex flex-col justify-between gap-2 warm-card transition-colors duration-150 hover:border-primary active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
-                  <span className="text-xs sm:text-label-md font-bold leading-tight">
-                    {option.shortTitle}
-                  </span>
-                  <span className={`text-xs leading-tight ${isSelected ? 'opacity-90' : 'text-text-muted'}`}>
-                    {option.shortRange}
-                  </span>
+                  {isSelected && (
+                    <m.span
+                      layoutId="setupModeActiveRing"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="pointer-events-none absolute inset-0 rounded-xl border-2 border-primary"
+                      aria-hidden="true"
+                    />
+                  )}
+
+                  <div className="flex items-center justify-between w-full">
+                    <div
+                      className="w-9 h-9 rounded-lg bg-raised border border-border flex items-center justify-center shrink-0"
+                      aria-hidden="true"
+                    >
+                      <MaterialIcon name={option.iconName} size={20} className={option.iconClass} />
+                    </div>
+                    {isSelected && (
+                      <span
+                        className="w-5 h-5 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0"
+                        aria-hidden="true"
+                      >
+                        <MaterialIcon name="check" size={13} weight={700} />
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col gap-0.5">
+                    <span className="font-title text-body-md font-bold text-text-primary leading-snug">
+                      {option.title}
+                    </span>
+                    <span className="font-label text-xs text-text-muted leading-tight">
+                      {option.tag}
+                    </span>
+                  </div>
                 </button>
               );
             })}
           </div>
-        </m.article>
+        </m.div>
 
-        {/* Daily sunlight: equal-width 3-column visual sun tiles */}
+        {/* Question 2: Daily sunlight */}
         <m.article
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22, delay: 0.13 }}
+          transition={{ duration: 0.22, delay: 0.08 }}
           className="warm-card rounded-xl p-3.5 flex flex-col gap-2"
         >
           <div className="flex items-center gap-2">
             <MaterialIcon name="wb_sunny" size={18} filled className="text-icon-gold" />
             <span className="font-label text-label-md text-text-primary">
-              {t.setup.sunlightLabel}
+              2. How much direct sunlight hits your spot?
             </span>
           </div>
           <div

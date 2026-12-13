@@ -37,7 +37,7 @@ const DEFAULT_DRAFT: DraftState = {
   startMode: 'scratch',
   budgetTier: 'starter',
   sunlightBand: 'full',
-  selectedPlants: { tomato: 1, coriander: 1, chilli: 1 },
+  selectedPlants: {},
   potOverrides: {},
   unitCosts: {},
 };

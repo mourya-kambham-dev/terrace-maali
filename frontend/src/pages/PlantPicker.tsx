@@ -3,7 +3,9 @@ import { fetchPlants } from '../api/client';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { PlantCard } from '../components/PlantCard';
 import { filterPlantsList, PlantSearchFilterBar } from '../components/PlantSearchFilterBar';
+import { StarterBundlesBar } from '../components/StarterBundlesBar';
 import { useLang } from '../context/LangContext';
+import { usePlanner } from '../context/PlannerContext';
 import { ApiPlant, PlantFilter, PlantId } from '../types/garden';
 
 interface PlantPickerProps {
@@ -24,6 +26,7 @@ export function PlantPicker({
   onCalculate,
 }: PlantPickerProps) {
   const { t } = useLang();
+  const { sunlightBand, applyPreset, setSunlightBand, clearPlants } = usePlanner();
   const [activeFilter, setActiveFilter] = useState<PlantFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedOnly, setSelectedOnly] = useState(false);
@@ -70,8 +73,16 @@ export function PlantPicker({
   }, [selectedCount, selectedOnly]);
 
   const visiblePlants = useMemo(
-    () => filterPlantsList(plants, activeFilter, searchQuery, selectedPlants, selectedOnly),
-    [plants, activeFilter, searchQuery, selectedPlants, selectedOnly]
+    () =>
+      filterPlantsList(
+        plants,
+        activeFilter,
+        searchQuery,
+        selectedPlants,
+        selectedOnly,
+        sunlightBand
+      ),
+    [plants, activeFilter, searchQuery, selectedPlants, selectedOnly, sunlightBand]
   );
 
   const selectedSummaryText =
@@ -116,7 +127,17 @@ export function PlantPicker({
         </div>
       </header>
 
-      <main className="flex-1 flex flex-col gap-3 px-4 sm:px-6 py-2.5 w-full">
+      <main className="flex-1 flex flex-col gap-3.5 px-4 sm:px-6 py-2.5 w-full">
+        <StarterBundlesBar
+          selectedPlants={selectedPlants}
+          onApplyBundle={(bundlePlants, recommendedSun) => {
+            applyPreset(bundlePlants);
+            if (sunlightBand === 'shade') {
+              setSunlightBand(recommendedSun);
+            }
+          }}
+        />
+
         <PlantSearchFilterBar
           searchQuery={searchQuery}
           onChangeSearchQuery={setSearchQuery}
@@ -127,6 +148,8 @@ export function PlantPicker({
           selectedCount={selectedCount}
           selectedOnly={selectedOnly}
           onToggleSelectedOnly={() => setSelectedOnly((prev) => !prev)}
+          onClearSelection={clearPlants}
+          simplified
         />
 
         {error && (
@@ -203,6 +226,8 @@ export function PlantPicker({
                 onToggleTip={(id) =>
                   setExpandedTipId((prev) => (prev === id ? null : id))
                 }
+                minimal
+                sunlightBand={sunlightBand}
               />
             ))}
           </section>

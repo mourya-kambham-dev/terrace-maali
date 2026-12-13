@@ -634,22 +634,8 @@ export function LandingPage({ onOpenPlanner, onBrowseBasics, onOpenCare }: Landi
               })}
             </div>
 
-            {/* Desktop & Tablet Action Row */}
+            {/* Desktop & Tablet Action Row (Secondary learning CTA only; primary path buttons live in Hero) */}
             <div className="hidden sm:flex flex-wrap items-center gap-3.5 pt-1">
-              <button
-                type="button"
-                onClick={onOpenPlanner}
-                className="group min-h-[52px] px-7 py-3 rounded-xl bg-btn-primary-bg text-btn-primary-text font-label text-label-lg inline-flex items-center justify-center gap-2 transition-colors hover:bg-btn-primary-hover active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <span>{t.landing.openPlannerCta.replace(/\s*→$/, '')}</span>
-                <MaterialIcon
-                  name="arrow_forward"
-                  size={18}
-                  weight={600}
-                  className="transition-transform duration-150 group-hover:translate-x-1"
-                />
-              </button>
-
               <button
                 type="button"
                 onClick={onBrowseBasics}
@@ -658,20 +644,9 @@ export function LandingPage({ onOpenPlanner, onBrowseBasics, onOpenCare }: Landi
                 <MaterialIcon name="menu_book" size={19} />
                 <span>{t.landing.browseBasicsCta}</span>
               </button>
-
-              {onOpenCare && (
-                <button
-                  type="button"
-                  onClick={onOpenCare}
-                  className="min-h-[52px] px-5 py-3 rounded-xl bg-raised border border-border text-main font-label text-label-md inline-flex items-center justify-center gap-2 transition-colors hover:border-selected-border"
-                >
-                  <MaterialIcon name="healing" size={18} className="text-primary" />
-                  <span>{t.landing.openCareCta}</span>
-                </button>
-              )}
             </div>
 
-            {/* Mobile Secondary Action + Sticky Bottom Primary CTA */}
+            {/* Mobile Secondary Action */}
             <div className="flex sm:hidden flex-col gap-3">
               <button
                 type="button"
@@ -681,17 +656,6 @@ export function LandingPage({ onOpenPlanner, onBrowseBasics, onOpenCare }: Landi
                 <MaterialIcon name="menu_book" size={18} />
                 <span>{t.landing.browseBasicsCta}</span>
               </button>
-
-              <div className="sticky bottom-3 z-20 pt-1">
-                <button
-                  type="button"
-                  onClick={onOpenPlanner}
-                  className="w-full min-h-[52px] px-5 py-2.5 rounded-xl bg-btn-primary-bg text-btn-primary-text font-label text-label-lg shadow-lg inline-flex items-center justify-center gap-2 transition-colors hover:bg-btn-primary-hover active:scale-[0.985]"
-                >
-                  <span>{t.landing.openPlannerCta.replace(/\s*→$/, '')}</span>
-                  <MaterialIcon name="arrow_forward" size={18} weight={600} />
-                </button>
-              </div>
             </div>
           </div>
 

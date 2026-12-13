@@ -8,7 +8,13 @@ export type SunlightBand = 'full' | 'partial' | 'shade';
 
 export type SunType = 'full-sun' | 'partial-shade';
 
-export type PlantFilter = 'all' | 'full-sun' | 'partial-shade' | 'tough' | 'small-bags';
+export type PlantFilter =
+  | 'all'
+  | 'fits-sun'
+  | 'full-sun'
+  | 'partial-shade'
+  | 'tough'
+  | 'small-bags';
 
 export type PlantId = string;
 

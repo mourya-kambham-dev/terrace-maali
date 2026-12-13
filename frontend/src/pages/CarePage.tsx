@@ -4,10 +4,10 @@ import { useLang } from '../context/LangContext';
 
 interface CarePageProps {
   onOpenPlanner: () => void;
-  onOpenBasics: () => void;
+  onOpenBasics?: () => void;
 }
 
-export function CarePage({ onOpenPlanner, onOpenBasics }: CarePageProps) {
+export function CarePage({ onOpenPlanner }: CarePageProps) {
   const { t } = useLang();
 
   return (
@@ -26,24 +26,14 @@ export function CarePage({ onOpenPlanner, onOpenBasics }: CarePageProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenPlanner}
-            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-raised border border-border font-label text-[13px] text-text-primary inline-flex items-center gap-1.5 hover:border-selected-border transition-colors"
-          >
-            <MaterialIcon name="calculate" size={16} className="text-primary" />
-            <span>{t.care.openPlannerCta}</span>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenBasics}
-            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-raised border border-border font-label text-[13px] text-text-primary inline-flex items-center gap-1.5 hover:border-selected-border transition-colors"
-          >
-            <MaterialIcon name="menu_book" size={16} className="text-selected-border" />
-            <span>{t.nav.basics}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onOpenPlanner}
+          className="shrink-0 min-h-[40px] px-3.5 py-2 rounded-xl bg-raised border border-border font-label text-[13px] text-text-primary inline-flex items-center gap-1.5 hover:border-selected-border transition-colors"
+        >
+          <MaterialIcon name="calculate" size={16} className="text-primary" />
+          <span>{t.care.openPlannerCta}</span>
+        </button>
       </header>
 
       <CareTroubleshooter />

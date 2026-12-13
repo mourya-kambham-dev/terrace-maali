@@ -39,6 +39,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   });
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
+  useEffect(() => {
     if (!isLanding) {
       setIsNavDocked(true);
     } else {
@@ -49,6 +53,47 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const navOpacity = useTransform(scrollY, [dockStart, dockEnd], [0, 1]);
   const navY = useTransform(scrollY, [dockStart, dockEnd], [-8, 0]);
   const floatingMenuOpacity = useTransform(scrollY, [dockStart * 0.75, dockStart + 50], [1, 0]);
+
+  const navContent = (
+    <div className="max-w-7xl mx-auto px-4 lg:px-6 h-14 lg:h-16 flex items-center justify-between gap-3">
+      {/* Left: Brand */}
+      <button
+        type="button"
+        onClick={() => navigate('/')}
+        className="flex items-center gap-2.5 text-left rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-text"
+      >
+        <BrandLogoMark size="sm" />
+        <span className="font-headline text-[18px] lg:text-[20px] font-bold tracking-tight text-main">
+          {t.appName}
+        </span>
+      </button>
+
+      {/* Right: Single Account & Settings Menu Trigger */}
+      <button
+        type="button"
+        onClick={() => setMenuOpen(true)}
+        aria-label={t.nav.menuOpenAria}
+        aria-expanded={menuOpen}
+        className="min-h-[38px] px-3 py-1.5 rounded-full bg-raised border border-line text-main font-label text-[13px] inline-flex items-center gap-2 hover:border-selected-border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-text"
+      >
+        <MaterialIcon
+          name="account_circle"
+          size={18}
+          filled={isAuthenticated}
+          className={isAuthenticated ? 'text-accent-text' : 'text-text-muted'}
+        />
+        <span className="max-w-[96px] truncate">
+          {isAuthenticated && user ? user.name : t.nav.signIn}
+        </span>
+        {savedCount > 0 && (
+          <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-savings-bg text-savings-text tabular-nums">
+            {savedCount}
+          </span>
+        )}
+        <MaterialIcon name="menu" size={16} weight={600} className="text-text-muted" />
+      </button>
+    </div>
+  );
 
   return (
     <div className="min-h-[100dvh] w-full bg-page flex flex-col">
@@ -69,59 +114,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Docked Sticky/Fixed Navbar */}
-      <m.header
-        style={
-          isLanding && !shouldReduceMotion
-            ? { opacity: navOpacity, y: navY }
-            : undefined
-        }
-        className={`no-print z-30 w-full bg-surface text-main border-b border-line ${
-          isLanding
-            ? `fixed top-0 inset-x-0 ${
-                isNavDocked ? 'pointer-events-auto' : 'pointer-events-none'
-              } ${shouldReduceMotion && !isNavDocked ? 'opacity-0' : ''}`
-            : 'sticky top-0'
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-4 lg:px-6 h-14 lg:h-16 flex items-center justify-between gap-3">
-          {/* Left: Brand */}
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="flex items-center gap-2.5 text-left rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-text"
-          >
-            <BrandLogoMark size="sm" />
-            <span className="font-headline text-[18px] lg:text-[20px] font-bold tracking-tight text-main">
-              {t.appName}
-            </span>
-          </button>
-
-          {/* Right: Single Account & Settings Menu Trigger */}
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            aria-label={t.nav.menuOpenAria}
-            aria-expanded={menuOpen}
-            className="min-h-[38px] px-3 py-1.5 rounded-full bg-raised border border-line text-main font-label text-[13px] inline-flex items-center gap-2 hover:border-selected-border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-text"
-          >
-            <MaterialIcon
-              name="account_circle"
-              size={18}
-              filled={isAuthenticated}
-              className={isAuthenticated ? 'text-accent-text' : 'text-text-muted'}
-            />
-            <span className="max-w-[96px] truncate">
-              {isAuthenticated && user ? user.name : t.nav.signIn}
-            </span>
-            {savedCount > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-savings-bg text-savings-text tabular-nums">
-                {savedCount}
-              </span>
-            )}
-            <MaterialIcon name="menu" size={16} weight={600} className="text-text-muted" />
-          </button>
-        </div>
-      </m.header>
+      {isLanding ? (
+        <m.header
+          key="landing-navbar"
+          style={shouldReduceMotion ? undefined : { opacity: navOpacity, y: navY }}
+          className={`no-print z-30 w-full bg-surface text-main border-b border-line fixed top-0 inset-x-0 ${
+            isNavDocked ? 'pointer-events-auto' : 'pointer-events-none'
+          } ${shouldReduceMotion && !isNavDocked ? 'opacity-0' : ''}`}
+        >
+          {navContent}
+        </m.header>
+      ) : (
+        <header
+          key="app-navbar"
+          className="no-print sticky top-0 z-30 w-full bg-surface text-main border-b border-line"
+        >
+          {navContent}
+        </header>
+      )}
 
       <NavMenuDrawer
         isOpen={menuOpen}
