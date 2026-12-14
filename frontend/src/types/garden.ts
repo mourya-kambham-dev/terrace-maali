@@ -259,3 +259,49 @@ export interface BasicsResponse {
   total: number;
   cards: BasicsCard[];
 }
+
+export interface PriceCheckLink {
+  site: string;
+  label: string;
+  url: string;
+}
+
+export interface PriceBenchmark {
+  id: string;
+  category: 'container' | 'material' | 'tools' | 'benchmark';
+  container_id?: string | null;
+  label: string;
+  unit_label: string;
+  assumed_inr: number;
+  typical_range_inr: [number, number];
+  last_checked: string;
+  verification_note: string;
+  check_links: PriceCheckLink[];
+}
+
+export interface ExampleTimelineStep {
+  day: string;
+  title: string;
+  detail: string;
+}
+
+export interface ExampleHiccupFix {
+  day: string;
+  issue: string;
+  resolution: string;
+}
+
+export interface WorkedExample {
+  id: string;
+  title: string;
+  city_context: string;
+  mode: 'scratch' | 'existing_pots';
+  budget_tier: BudgetTier;
+  sunlight_hours_band: SunlightBand;
+  plants: { plant_id: string; count: number; container_id?: string }[];
+  premixed_benchmark_inr: number;
+  outcome_summary: string;
+  hiccup_and_fix: ExampleHiccupFix;
+  timeline: ExampleTimelineStep[];
+  computed_plan: PlanResponseData;
+}

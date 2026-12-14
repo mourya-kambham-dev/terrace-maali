@@ -8,7 +8,9 @@ import {
   CareSymptom,
   PlanRequestPayload,
   PlanResponseData,
+  PriceBenchmark,
   SendOtpResponse,
+  WorkedExample,
 } from '../types/garden';
 
 const API_BASE_URL =
@@ -68,6 +70,22 @@ export async function fetchBasicsCards(topic?: string): Promise<BasicsResponse> 
     throw new Error(`Failed to fetch basics cards (${response.status})`);
   }
   return response.json() as Promise<BasicsResponse>;
+}
+
+export async function fetchPriceBenchmarks(): Promise<PriceBenchmark[]> {
+  const response = await fetch(`${API_BASE_URL}/api/price-benchmarks`);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch price benchmarks (${response.status})`);
+  }
+  return response.json() as Promise<PriceBenchmark[]>;
+}
+
+export async function fetchWorkedExamples(): Promise<WorkedExample[]> {
+  const response = await fetch(`${API_BASE_URL}/api/worked-examples`);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch worked examples (${response.status})`);
+  }
+  return response.json() as Promise<WorkedExample[]>;
 }
 
 export async function fetchCareSymptoms(): Promise<CareSymptom[]> {

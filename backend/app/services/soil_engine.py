@@ -23,9 +23,11 @@ from app.models.schemas import (
     PlanRequest,
     PlanResponse,
     Plant,
+    PriceBenchmark,
     SoilMixBreakdown,
     SunlightWarning,
     WarningTip,
+    WorkedExample,
 )
 
 _DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -91,6 +93,36 @@ def get_basics_cards(topic: str | None = None) -> list[BasicsCard]:
         if normalized:
             cards = [c for c in cards if c.topic.lower() == normalized]
     return cards
+
+
+def get_price_benchmarks() -> list[PriceBenchmark]:
+    """Return market price benchmarks and live website verification links."""
+    return [PriceBenchmark(**item) for item in _load_json_file("price_benchmarks.json")]
+
+
+def get_worked_examples() -> list[WorkedExample]:
+    """Return curated real-world terrace examples enriched with live PlanResponse math."""
+    plants = get_all_plants()
+    containers = get_all_containers()
+    warnings = get_all_warnings()
+    examples: list[WorkedExample] = []
+
+    for item in _load_json_file("worked_examples.json"):
+        plan_req = PlanRequest(
+            mode=item["mode"],
+            budget_tier=item["budget_tier"],
+            sunlight_hours_band=item["sunlight_hours_band"],
+            plants=item["plants"],
+        )
+        computed = calculate_plan(
+            plan_req,
+            plants=plants,
+            containers=containers,
+            warnings=warnings,
+        )
+        examples.append(WorkedExample(**item, computed_plan=computed))
+
+    return examples
 
 
 # ---------------------------------------------------------------------------

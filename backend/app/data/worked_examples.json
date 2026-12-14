@@ -1,0 +1,117 @@
+[
+  {
+    "id": "sunny_3pot_starter",
+    "title": "3-Pot Sunny Rooftop Starter",
+    "city_context": "Bengaluru / Hyderabad Open Terrace · 6–7 hrs Direct Sun",
+    "mode": "scratch",
+    "budget_tier": "starter",
+    "sunlight_hours_band": "full",
+    "plants": [
+      { "plant_id": "tomato", "count": 1 },
+      { "plant_id": "chilli", "count": 1 },
+      { "plant_id": "coriander", "count": 1 }
+    ],
+    "premixed_benchmark_inr": 1750,
+    "outcome_summary": "Harvested ~1.4 kg tomatoes, weekly green chillies, and 3 cuts of coriander across an 8-week cycle with zero waterlogging.",
+    "hiccup_and_fix": {
+      "day": "Day 22",
+      "issue": "Lower tomato leaves curled upward after a 38°C afternoon.",
+      "resolution": "Checked moisture at 2-inch knuckle depth (dry), shifted watering to 6:30 AM, mulched top 1 inch with dry leaves, and moved bags onto 2-inch brick risers."
+    },
+    "timeline": [
+      {
+        "day": "Day 1",
+        "title": "Soaked 5 kg cocopeat block & checked side holes",
+        "detail": "Bought 2× 12×12 + 1× 9×9 HDPE bags (260 GSM), local topsoil, and 10 kg vermicompost. Placed all 3 bags on bricks along the parapet beam."
+      },
+      {
+        "day": "Day 14",
+        "title": "Coriander thinned & tomato staked",
+        "detail": "Pre-crushed coriander sprouted evenly; tied tomato main stem loosely to a 3 ft bamboo stake."
+      },
+      {
+        "day": "Day 32",
+        "title": "First chilli & tomato blossoms",
+        "detail": "Top-dressed 1 handful vermicompost per pot and gently tapped tomato flower clusters around 10 AM."
+      },
+      {
+        "day": "Day 58",
+        "title": "Steady kitchen harvest",
+        "detail": "First ripe tomatoes picked; third coriander cut regrew after mild vermicompost top-up."
+      }
+    ]
+  },
+  {
+    "id": "partial_balcony_herbs",
+    "title": "Partial-Sun Balcony Herb & Tea Trio",
+    "city_context": "Pune / Mumbai East Balcony · 3.5–4.5 hrs Morning Sun",
+    "mode": "scratch",
+    "budget_tier": "starter",
+    "sunlight_hours_band": "partial",
+    "plants": [
+      { "plant_id": "coriander", "count": 1 },
+      { "plant_id": "mint", "count": 1 },
+      { "plant_id": "tulsi", "count": 1 }
+    ],
+    "premixed_benchmark_inr": 1350,
+    "outcome_summary": "Compact 41 L balcony setup stayed under 44 kg wet load and yielded fresh mint, coriander, and tulsi leaves from Day 24 onward.",
+    "hiccup_and_fix": {
+      "day": "Day 11",
+      "issue": "Mint leaf tips showed slight browning after transplanting nursery cuttings.",
+      "resolution": "Kept pots in bright shade for 4 days to recover from transplant shock and flushed the mix once to clear residual cocopeat salts."
+    },
+    "timeline": [
+      {
+        "day": "Day 1",
+        "title": "Mixed 41 L lightweight 40-30-30 batch",
+        "detail": "Used 2× 9×9 bags (coriander, mint) and 1× 12×12 bag (tulsi) with drip trays raised on pot stands."
+      },
+      {
+        "day": "Day 12",
+        "title": "Pinched tulsi growing tips",
+        "detail": "Pinched the top two leaf nodes on tulsi so side branches bush out instead of growing leggy."
+      },
+      {
+        "day": "Day 28",
+        "title": "First harvest cut (never >1/3rd)",
+        "detail": "Snipped outer coriander stems and upper mint sprigs cleanly, leaving runners intact for rapid regrowth."
+      }
+    ]
+  },
+  {
+    "id": "existing_pots_summer_veggies",
+    "title": "Existing-Pots Summer Veggie Refill",
+    "city_context": "Chennai / Delhi South Terrace · 6+ hrs Full Sun (Own Pots)",
+    "mode": "existing_pots",
+    "budget_tier": "balanced",
+    "sunlight_hours_band": "full",
+    "plants": [
+      { "plant_id": "brinjal", "count": 1 },
+      { "plant_id": "okra", "count": 2 }
+    ],
+    "premixed_benchmark_inr": 2650,
+    "outcome_summary": "Refilled 3 old terrace pots (15×15 + two 12×12) using dry-twig bottom fill, saving ~25% soil and harvesting 18+ tender okra pods and 6 brinjals.",
+    "hiccup_and_fix": {
+      "day": "Day 29",
+      "issue": "Tiny green aphids spotted under brinjal leaves.",
+      "resolution": "Verified undersides during Sunday check, washed leaves with mild water jet, and misted 3 ml/L cold-pressed neem oil at dusk."
+    },
+    "timeline": [
+      {
+        "day": "Day 1",
+        "title": "Unblocked old drain holes + 25% dry-twig base",
+        "detail": "Packed 4 inches of dry twigs and cardboard at the bottom of the 15×15 brinjal pot before adding the 40-30-30 blend."
+      },
+      {
+        "day": "Day 7",
+        "title": "Direct-sowed pre-soaked okra seeds",
+        "detail": "Soaked okra seeds overnight in warm water; 2 seedlings per 12×12 pot sprouted in 5 days."
+      },
+      {
+        "day": "Day 48",
+        "title": "Biweekly neem + vermicompost rhythm",
+        "detail": "Harvested okra pods every 2–3 days while tender so plants kept setting new flowers."
+      }
+    ]
+  }
+]

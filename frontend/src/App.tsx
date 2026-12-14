@@ -19,6 +19,7 @@ import { PlanResult } from './pages/PlanResult';
 import { PlantPicker } from './pages/PlantPicker';
 import { SavedPlansPage } from './pages/SavedPlansPage';
 import { SetupPage } from './pages/SetupPage';
+import { WorkedExamplesPage } from './pages/WorkedExamplesPage';
 
 const GOOGLE_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_CLIENT_ID || 'placeholder-client-id.apps.googleusercontent.com';
@@ -56,6 +57,7 @@ function AppRoutes() {
     changeQuantity,
     changePotSize,
     openSavedPlan,
+    applyWorkedExample,
     refreshSavedCount,
     returnToSave,
     setReturnToSave,
@@ -83,6 +85,7 @@ function AppRoutes() {
               onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/setup')}
               onBrowseBasics={() => navigate('/basics')}
               onOpenCare={() => navigate('/care')}
+              onOpenExamples={() => navigate('/examples')}
             />
           }
         />
@@ -177,6 +180,20 @@ function AppRoutes() {
             <CarePage
               onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/setup')}
               onOpenBasics={() => navigate('/basics')}
+            />
+          }
+        />
+
+        <Route
+          path="/examples"
+          element={
+            <WorkedExamplesPage
+              onBack={() => navigate('/')}
+              onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/setup')}
+              onLoadExample={(example) => {
+                applyWorkedExample(example);
+                navigate(isDesktop ? '/planner' : '/plan');
+              }}
             />
           }
         />

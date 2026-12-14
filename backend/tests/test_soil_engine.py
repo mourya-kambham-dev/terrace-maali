@@ -19,6 +19,8 @@ from app.services.soil_engine import (
     get_all_plants,
     get_all_warnings,
     get_basics_cards,
+    get_price_benchmarks,
+    get_worked_examples,
 )
 
 
@@ -303,5 +305,35 @@ def test_unit_cost_overrides_accept_global_currency_rates_above_200() -> None:
     )
     assert plan.assumptions.garden_soil_inr_per_kg == 250.0
     assert plan.assumptions.vermicompost_inr_per_kg == 400.0
+
+
+def test_price_benchmarks_cover_containers_materials_and_tools() -> None:
+    benchmarks = get_price_benchmarks()
+    ids = {b.id for b in benchmarks}
+    assert {"hdpe_9x9", "hdpe_12x12", "hdpe_15x12", "hdpe_15x15", "hdpe_18x18"} <= ids
+    assert {"garden_soil", "cocopeat", "vermicompost", "neem_cake", "starter_tools", "premixed_soil"} <= ids
+    for item in benchmarks:
+        low, high = item.typical_range_inr
+        assert low <= item.assumed_inr <= high
+        assert len(item.check_links) >= 2
+        assert all(link.url.startswith("https://") for link in item.check_links)
+
+
+def test_worked_examples_match_live_calculation_engine() -> None:
+    examples = get_worked_examples()
+    assert len(examples) >= 3
+    for example in examples:
+        expected = calculate_plan(
+            PlanRequest(
+                mode=example.mode,
+                budget_tier=example.budget_tier,
+                sunlight_hours_band=example.sunlight_hours_band,
+                plants=example.plants,
+            )
+        )
+        assert example.computed_plan == expected
+        assert len(example.timeline) >= 3
+        assert example.hiccup_and_fix.issue and example.hiccup_and_fix.resolution
+        assert example.premixed_benchmark_inr > example.computed_plan.cost_breakdown.total_inr
 
 

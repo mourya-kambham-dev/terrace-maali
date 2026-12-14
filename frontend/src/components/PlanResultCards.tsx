@@ -2,6 +2,7 @@ import { AnimatePresence, m } from 'framer-motion';
 import { useState } from 'react';
 import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
+import { usePlanner } from '../context/PlannerContext';
 import {
   ApiContainer,
   ApiPlant,
@@ -11,6 +12,7 @@ import {
   UnitCostOverrides,
 } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
+import { PriceCheckInline } from './PriceCheckLinks';
 
 export function PlanBudgetCard({
   plan,
@@ -335,7 +337,12 @@ export function MathBreakdownDrawer({
 }) {
   const { t } = useLang();
   const { config, baseRateToDisplay, displayRateToBase } = useCurrency();
+  const { priceBenchmarks } = usePlanner();
   const [isOpen, setIsOpen] = useState(false);
+
+  const soilBench = priceBenchmarks.find((b) => b.id === 'garden_soil');
+  const cocoBench = priceBenchmarks.find((b) => b.id === 'cocopeat');
+  const compostBench = priceBenchmarks.find((b) => b.id === 'vermicompost');
 
   const assumptions = plan.assumptions;
   const hasCustomRates =
@@ -506,6 +513,32 @@ export function MathBreakdownDrawer({
                     {baseRateToDisplay(assumptions.vermicompost_inr_per_kg)}/kg
                   </p>
                 )}
+
+                <div className="pt-2 border-t border-border flex flex-col gap-1.5">
+                  <span className="font-label text-[12px] text-text-muted">
+                    Verify Material Rates Online
+                  </span>
+                  <div className="flex flex-col gap-1">
+                    {soilBench && (
+                      <div className="text-[12px]">
+                        <span className="font-label text-text-primary">Garden Soil:</span>
+                        <PriceCheckInline benchmark={soilBench} compact />
+                      </div>
+                    )}
+                    {cocoBench && (
+                      <div className="text-[12px]">
+                        <span className="font-label text-text-primary">Cocopeat Block:</span>
+                        <PriceCheckInline benchmark={cocoBench} compact />
+                      </div>
+                    )}
+                    {compostBench && (
+                      <div className="text-[12px]">
+                        <span className="font-label text-text-primary">Vermicompost:</span>
+                        <PriceCheckInline benchmark={compostBench} compact />
+                      </div>
+                    )}
+                  </div>
+                </div>
 
                 <div className="pt-2 border-t border-border flex flex-col gap-1">
                   <span className="font-label text-[12px] text-text-muted">

@@ -131,3 +131,19 @@ def test_http_send_otp_ip_rate_limit() -> None:
     assert blocked.status_code == 429
     auth_router.reset_auth_stores()
 
+
+def test_http_price_benchmarks_and_worked_examples_endpoints() -> None:
+    bench_res = client.get("/api/price-benchmarks")
+    assert bench_res.status_code == 200
+    benchmarks = bench_res.json()
+    assert len(benchmarks) >= 11
+    assert any(b["id"] == "cocopeat" and len(b["check_links"]) >= 2 for b in benchmarks)
+
+    examples_res = client.get("/api/worked-examples")
+    assert examples_res.status_code == 200
+    examples = examples_res.json()
+    assert len(examples) >= 3
+    first = examples[0]
+    assert first["computed_plan"]["total_pots"] >= 3
+    assert first["computed_plan"]["cost_breakdown"]["total_inr"] > 0
+

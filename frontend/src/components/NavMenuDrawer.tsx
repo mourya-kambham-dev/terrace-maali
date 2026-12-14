@@ -16,6 +16,7 @@ interface NavMenuDrawerProps {
   onOpenBasics?: () => void;
   onOpenChecklist?: () => void;
   onOpenCare?: () => void;
+  onOpenExamples?: () => void;
 }
 
 export function NavMenuDrawer({
@@ -27,6 +28,7 @@ export function NavMenuDrawer({
   onOpenBasics,
   onOpenChecklist,
   onOpenCare,
+  onOpenExamples,
 }: NavMenuDrawerProps) {
   const { t } = useLang();
   const { isAuthenticated, user, logout } = useAuth();
@@ -113,11 +115,29 @@ export function NavMenuDrawer({
                   </span>
                 </button>
 
-                {(onOpenBasics || onOpenChecklist || onOpenCare) && (
+                {(onOpenBasics || onOpenChecklist || onOpenCare || onOpenExamples) && (
                   <div className="pt-2 border-t border-line flex flex-col gap-2">
                     <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
                       Guides &amp; Care
                     </span>
+                    {onOpenExamples && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenExamples();
+                        }}
+                        className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-raised border border-line text-main font-label text-[14px] flex items-center justify-between gap-2 hover:border-selected-border transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <MaterialIcon name="fact_check" size={18} className="text-accent-text" />
+                          <span>Worked Examples</span>
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full bg-savings-bg text-savings-text font-label text-[11px]">
+                          Prices
+                        </span>
+                      </button>
+                    )}
                     {onOpenCare && (
                       <button
                         type="button"

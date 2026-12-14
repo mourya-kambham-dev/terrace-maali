@@ -1,6 +1,7 @@
 import { m } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../context/LangContext';
+import { usePlanner } from '../context/PlannerContext';
 import {
   ApiContainer,
   ApiPlant,
@@ -15,6 +16,7 @@ import { MaterialIcon } from './MaterialIcon';
 import { MemberGateCard } from './MemberGateCard';
 import { PlanResultSkeleton } from './PlanResultCards';
 import { SetupChecklist } from './SetupChecklist';
+import { WorkedExamplesSection } from './WorkedExamplesSection';
 
 interface WorkbenchLivePanelProps {
   rightTab: 'plan' | 'checklist';
@@ -72,6 +74,7 @@ export function WorkbenchLivePanel({
   onRequireAuth,
 }: WorkbenchLivePanelProps) {
   const { t } = useLang();
+  const { applyWorkedExample } = usePlanner();
   const navigate = useNavigate();
 
   return (
@@ -133,16 +136,19 @@ export function WorkbenchLivePanel({
 
       <div className="flex-1 overflow-y-auto pr-1">
         {selectedEntries.length === 0 ? (
-          <div className="warm-card-tinted rounded-2xl p-8 flex flex-col items-center text-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-surface-elevated border border-border flex items-center justify-center">
-              <MaterialIcon name="eco" size={26} className="text-selected-border" />
+          <div className="flex flex-col gap-3">
+            <div className="warm-card-tinted rounded-2xl p-6 flex flex-col items-center text-center gap-2.5">
+              <div className="w-11 h-11 rounded-2xl bg-surface-elevated border border-border flex items-center justify-center">
+                <MaterialIcon name="eco" size={24} className="text-selected-border" />
+              </div>
+              <h2 className="font-title text-title-lg text-text-primary">
+                Start by picking a bundle or plant
+              </h2>
+              <p className="font-body text-body-md text-text-muted max-w-xs">
+                Tap one of the 1-tap starter bundles on the left, or load a worked terrace example below.
+              </p>
             </div>
-            <h2 className="font-title text-title-lg text-text-primary">
-              Start by picking a bundle or plant
-            </h2>
-            <p className="font-body text-body-md text-text-muted max-w-xs">
-              Tap one of the 1-tap starter bundles on the left, or pick any plant to build your shopping list.
-            </p>
+            <WorkedExamplesSection compact onLoadExample={applyWorkedExample} />
           </div>
         ) : planError ? (
           <div

@@ -2,12 +2,14 @@ import { AnimatePresence, m } from 'framer-motion';
 import { useState } from 'react';
 import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
+import { usePlanner } from '../context/PlannerContext';
 import {
   ApiContainer,
   ApiPlant,
   BudgetTier,
   PlanResponseData,
   PlantId,
+  PriceBenchmark,
   StartMode,
   UnitCostOverrides,
 } from '../types/garden';
@@ -17,6 +19,7 @@ import {
   PlanShareActions,
   PotSizeCustomizerCard,
 } from './PlanResultCards';
+import { PriceCheckInline, PriceVerificationPanel } from './PriceCheckLinks';
 
 interface CalmPlanSheetProps {
   plan: PlanResponseData;
@@ -61,8 +64,14 @@ export function CalmPlanSheet({
 }: CalmPlanSheetProps) {
   const { t } = useLang();
   const { formatAmount, formatWhole } = useCurrency();
+  const { priceBenchmarks } = usePlanner();
   const [mixHelpOpen, setMixHelpOpen] = useState(false);
   const [potsOpen, setPotsOpen] = useState(false);
+  const [verifyPricesOpen, setVerifyPricesOpen] = useState(false);
+
+  const benchmarkMap = new Map<string, PriceBenchmark>(
+    priceBenchmarks.map((b) => [b.container_id ? `container:${b.container_id}` : b.id, b])
+  );
 
   const includeTools = budgetTier !== 'starter';
   const cocopeatExpandedL = Math.round(plan.soil_mix.cocopeat_kg * 12);
@@ -106,6 +115,10 @@ export function CalmPlanSheet({
                         For {assigned.join(', ')}
                       </div>
                     )}
+                    <PriceCheckInline
+                      benchmark={benchmarkMap.get(`container:${group.container_id}`)}
+                      compact
+                    />
                   </div>
                   <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
                     {formatAmount(group.total_price_inr)}
@@ -114,53 +127,92 @@ export function CalmPlanSheet({
               );
             })}
 
-          <li className="px-3.5 py-2.5 flex items-center justify-between gap-3">
-            <div>
+          <li className="px-3.5 py-2.5 flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <div className="font-body text-[14px] text-text-primary">
                 Garden soil · <strong className="font-mono">{plan.soil_mix.garden_soil_kg} kg</strong>
               </div>
               <div className="font-body text-[12px] text-text-muted">40% base</div>
+              <PriceCheckInline benchmark={benchmarkMap.get('garden_soil')} compact />
             </div>
             <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
               {formatAmount(plan.cost_breakdown.garden_soil_inr)}
             </span>
           </li>
 
-          <li className="px-3.5 py-2.5 flex items-center justify-between gap-3">
-            <div>
+          <li className="px-3.5 py-2.5 flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <div className="font-body text-[14px] text-text-primary">
                 Cocopeat (dry) · <strong className="font-mono">{plan.soil_mix.cocopeat_kg} kg</strong>
               </div>
               <div className="font-body text-[12px] text-text-muted">
                 30% lightener (expands to ~{cocopeatExpandedL} L)
               </div>
+              <PriceCheckInline benchmark={benchmarkMap.get('cocopeat')} compact />
             </div>
             <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
               {formatAmount(plan.cost_breakdown.cocopeat_inr)}
             </span>
           </li>
 
-          <li className="px-3.5 py-2.5 flex items-center justify-between gap-3">
-            <div>
+          <li className="px-3.5 py-2.5 flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <div className="font-body text-[14px] text-text-primary">
                 Vermicompost · <strong className="font-mono">{plan.soil_mix.vermicompost_kg} kg</strong>
               </div>
               <div className="font-body text-[12px] text-text-muted">30% slow-release feed</div>
+              <PriceCheckInline benchmark={benchmarkMap.get('vermicompost')} compact />
             </div>
             <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
               {formatAmount(plan.cost_breakdown.vermicompost_inr)}
             </span>
           </li>
 
-          <li className="px-3.5 py-2.5 flex items-center justify-between gap-3">
-            <div className="font-body text-[14px] text-text-primary">
-              Neem cake powder · <strong className="font-mono">{plan.soil_mix.neem_cake_g} g</strong>
+          <li className="px-3.5 py-2.5 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="font-body text-[14px] text-text-primary">
+                Neem cake powder · <strong className="font-mono">{plan.soil_mix.neem_cake_g} g</strong>
+              </div>
+              <PriceCheckInline benchmark={benchmarkMap.get('neem_cake')} compact />
             </div>
             <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
               {formatAmount(plan.cost_breakdown.neem_cake_inr)}
             </span>
           </li>
         </ul>
+
+        {priceBenchmarks.length > 0 && (
+          <div className="no-print flex flex-col gap-2">
+            <button
+              type="button"
+              aria-expanded={verifyPricesOpen}
+              onClick={() => setVerifyPricesOpen((prev) => !prev)}
+              className="w-full min-h-[36px] px-3 py-1.5 rounded-xl bg-surface border border-border flex items-center justify-between gap-2 font-label text-[12px] text-accent hover:border-accent transition-colors"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <MaterialIcon name="storefront" size={15} />
+                <span>Verify rates &amp; compare vs ready potting mix</span>
+              </span>
+              <MaterialIcon name={verifyPricesOpen ? 'expand_less' : 'expand_more'} size={17} />
+            </button>
+            <AnimatePresence initial={false}>
+              {verifyPricesOpen && (
+                <m.div
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16 }}
+                >
+                  <PriceVerificationPanel
+                    benchmarks={priceBenchmarks}
+                    totalInr={plan.cost_breakdown.total_inr}
+                    totalVolumeLiters={plan.soil_mix.total_volume_liters}
+                  />
+                </m.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
 
         {/* Single beginner tools toggle instead of 3 confusing budget tiers */}
         <label className="cursor-pointer rounded-xl bg-surface border border-border px-3.5 py-2.5 flex items-center justify-between gap-3 hover:border-selected-border transition-colors">

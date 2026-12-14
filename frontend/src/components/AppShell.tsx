@@ -59,7 +59,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Left: Brand */}
       <button
         type="button"
-        onClick={() => navigate('/')}
+        onClick={() => {
+          if (isLanding) {
+            window.scrollTo({
+              top: 0,
+              behavior: shouldReduceMotion ? 'auto' : 'smooth',
+            });
+          } else {
+            navigate('/');
+          }
+        }}
         className="flex items-center gap-2.5 text-left rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-text"
       >
         <BrandLogoMark size="sm" />
@@ -142,6 +151,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         onOpenBasics={() => navigate('/basics')}
         onOpenChecklist={() => navigate('/checklist')}
         onOpenCare={() => navigate('/care')}
+        onOpenExamples={() => navigate('/examples')}
       />
 
       <div className="flex-1 w-full">{children}</div>

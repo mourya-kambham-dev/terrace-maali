@@ -1,0 +1,275 @@
+[
+  {
+    "id": "hdpe_9x9",
+    "category": "container",
+    "container_id": "9x9",
+    "label": "9×9 inch HDPE Grow Bag (220–260 GSM)",
+    "unit_label": "per bag",
+    "assumed_inr": 90.0,
+    "typical_range_inr": [70.0, 120.0],
+    "last_checked": "Dec 2026",
+    "verification_note": "Often sold in packs of 4–6 online (divide pack price by bag count). Verify 220–260 GSM UV-stabilized HDPE with drainage holes.",
+    "check_links": [
+      {
+        "site": "Amazon.in",
+        "label": "Check on Amazon.in",
+        "url": "https://www.amazon.in/s?k=9x9+inch+HDPE+grow+bag+260+GSM"
+      },
+      {
+        "site": "Ugaoo",
+        "label": "Check on Ugaoo",
+        "url": "https://www.ugaoo.com/search?q=grow+bag+9x9"
+      },
+      {
+        "site": "TrustBasket",
+        "label": "Check on TrustBasket",
+        "url": "https://www.trustbasket.com/search?q=9x9+grow+bag"
+      }
+    ]
+  },
+  {
+    "id": "hdpe_12x12",
+    "category": "container",
+    "container_id": "12x12",
+    "label": "12×12 inch HDPE Grow Bag (220–260 GSM)",
+    "unit_label": "per bag",
+    "assumed_inr": 140.0,
+    "typical_range_inr": [110.0, 175.0],
+    "last_checked": "Dec 2026",
+    "verification_note": "Standard size for Tomato, Chilli, Okra, and Holy Basil. Check pack quantity (usually sold as a 5-pack around ₹550–₹800).",
+    "check_links": [
+      {
+        "site": "Amazon.in",
+        "label": "Check on Amazon.in",
+        "url": "https://www.amazon.in/s?k=12x12+inch+HDPE+grow+bag+260+GSM"
+      },
+      {
+        "site": "Flipkart",
+        "label": "Check on Flipkart",
+        "url": "https://www.flipkart.com/search?q=12x12+hdpe+grow+bag+260+gsm"
+      },
+      {
+        "site": "TrustBasket",
+        "label": "Check on TrustBasket",
+        "url": "https://www.trustbasket.com/search?q=12x12+grow+bag"
+      }
+    ]
+  },
+  {
+    "id": "hdpe_15x12",
+    "category": "container",
+    "container_id": "15x12",
+    "label": "15×12 inch Wide HDPE Grow Bag (220–260 GSM)",
+    "unit_label": "per bag",
+    "assumed_inr": 170.0,
+    "typical_range_inr": [135.0, 210.0],
+    "last_checked": "Dec 2026",
+    "verification_note": "Ideal wide-mouth bag for Radish and Lemongrass. Verify stitched side handles before buying.",
+    "check_links": [
+      {
+        "site": "Amazon.in",
+        "label": "Check on Amazon.in",
+        "url": "https://www.amazon.in/s?k=15x12+inch+HDPE+grow+bag+260+GSM"
+      },
+      {
+        "site": "TrustBasket",
+        "label": "Check on TrustBasket",
+        "url": "https://www.trustbasket.com/search?q=15x12+grow+bag"
+      }
+    ]
+  },
+  {
+    "id": "hdpe_15x15",
+    "category": "container",
+    "container_id": "15x15",
+    "label": "15×15 inch Deep HDPE Grow Bag (220–260 GSM)",
+    "unit_label": "per bag",
+    "assumed_inr": 190.0,
+    "typical_range_inr": [155.0, 240.0],
+    "last_checked": "Dec 2026",
+    "verification_note": "Deep root zone for Brinjal and Curry Leaf. Pair with the 25% dry-twig bottom fill to cut soil weight.",
+    "check_links": [
+      {
+        "site": "Amazon.in",
+        "label": "Check on Amazon.in",
+        "url": "https://www.amazon.in/s?k=15x15+inch+HDPE+grow+bag+260+GSM"
+      },
+      {
+        "site": "Flipkart",
+        "label": "Check on Flipkart",
+        "url": "https://www.flipkart.com/search?q=15x15+hdpe+grow+bag+260+gsm"
+      }
+    ]
+  },
+  {
+    "id": "hdpe_18x18",
+    "category": "container",
+    "container_id": "18x18",
+    "label": "18×18 inch Jumbo HDPE Grow Bag (220–260 GSM)",
+    "unit_label": "per bag",
+    "assumed_inr": 260.0,
+    "typical_range_inr": [210.0, 320.0],
+    "last_checked": "Dec 2026",
+    "verification_note": "Heavy climber size for Bottle Gourd. Insist on reinforced handles and place over a structural beam or parapet.",
+    "check_links": [
+      {
+        "site": "Amazon.in",
+        "label": "Check on Amazon.in",
+        "url": "https://www.amazon.in/s?k=18x18+inch+HDPE+grow+bag+260+GSM"
+      },
+      {
+        "site": "TrustBasket",
+        "label": "Check on TrustBasket",
+        "url": "https://www.trustbasket.com/search?q=18x18+grow+bag"
+      }
+    ]
+  },
+  {
+    "id": "garden_soil",
+    "category": "material",
+    "container_id": null,
+    "label": "Garden Soil (Red / Loamy Topsoil)",
+    "unit_label": "per kg",
+    "assumed_inr": 12.0,
+    "typical_range_inr": [8.0, 22.0],
+    "last_checked": "Dec 2026",
+    "verification_note": "Cheapest at a local plant nursery (₹150–₹250 per 20–25 kg gunny sack) vs. online delivery where shipping inflates per-kg price.",
+    "check_links": [
+      {
+        "site": "Amazon.in",
+        "label": "Compare online on Amazon.in",
+        "url": "https://www.amazon.in/s?k=garden+soil+for+plants+10kg"
+      },
+      {
+        "site": "Ugaoo",
+        "label": "Check on Ugaoo",
+        "url": "https://www.ugaoo.com/search?q=garden+soil"
+      }
+    ]
+  },
+  {
+    "id": "cocopeat",
+    "category": "material",
+    "container_id": null,
+    "label": "Washed Low-EC Cocopeat Block (5 kg dry)",
+    "unit_label": "per kg",
+    "assumed_inr": 45.0,
+    "typical_range_inr": [35.0, 65.0],
+    "last_checked": "Dec 2026",
+    "verification_note": "A 5 kg dry block typically costs ₹180–₹300 (₹36–₹60/kg) and expands to ~60 L. Look for 'Low-EC / Washed' on the label.",
+    "check_links": [
+      {
+        "site": "Amazon.in",
+        "label": "Check 5 kg block on Amazon.in",
+        "url": "https://www.amazon.in/s?k=low+EC+washed+cocopeat+block+5kg"
+      },
+      {
+        "site": "Flipkart",
+        "label": "Check on Flipkart",
+        "url": "https://www.flipkart.com/search?q=cocopeat+block+5kg+low+ec"
+      },
+      {
+        "site": "Ugaoo",
+        "label": "Check on Ugaoo",
+        "url": "https://www.ugaoo.com/search?q=cocopeat+block"
+      }
+    ]
+  },
+  {
+    "id": "vermicompost",
+    "category": "material",
+    "container_id": null,
+    "label": "Sieved Organic Vermicompost",
+    "unit_label": "per kg",
+    "assumed_inr": 25.0,
+    "typical_range_inr": [18.0, 38.0],
+    "last_checked": "Dec 2026",
+    "verification_note": "10 kg bags typically run ₹200–₹350 online and ₹150–₹220 at local nurseries or KVK/municipal compost outlets.",
+    "check_links": [
+      {
+        "site": "Amazon.in",
+        "label": "Check 10 kg bag on Amazon.in",
+        "url": "https://www.amazon.in/s?k=organic+vermicompost+10kg"
+      },
+      {
+        "site": "Flipkart",
+        "label": "Check on Flipkart",
+        "url": "https://www.flipkart.com/search?q=vermicompost+10kg"
+      },
+      {
+        "site": "TrustBasket",
+        "label": "Check on TrustBasket",
+        "url": "https://www.trustbasket.com/search?q=vermicompost"
+      }
+    ]
+  },
+  {
+    "id": "neem_cake",
+    "category": "material",
+    "container_id": null,
+    "label": "Cold-Pressed Neem Cake Powder",
+    "unit_label": "per g",
+    "assumed_inr": 0.08,
+    "typical_range_inr": [0.06, 0.14],
+    "last_checked": "Dec 2026",
+    "verification_note": "Typically ₹70–₹130 per 1 kg pack (₹0.07–₹0.13/g). You only need ~2.5 g per liter of mix.",
+    "check_links": [
+      {
+        "site": "Amazon.in",
+        "label": "Check 1 kg pack on Amazon.in",
+        "url": "https://www.amazon.in/s?k=neem+cake+powder+for+plants+1kg"
+      },
+      {
+        "site": "Ugaoo",
+        "label": "Check on Ugaoo",
+        "url": "https://www.ugaoo.com/search?q=neem+cake"
+      }
+    ]
+  },
+  {
+    "id": "starter_tools",
+    "category": "tools",
+    "container_id": null,
+    "label": "Starter Tools & Cold-Pressed Neem Oil",
+    "unit_label": "per kit",
+    "assumed_inr": 350.0,
+    "typical_range_inr": [300.0, 480.0],
+    "last_checked": "Dec 2026",
+    "verification_note": "Covers a basic metal hand trowel (~₹120), 5L rose watering can (~₹140), and 100 ml cold-pressed neem oil (~₹110).",
+    "check_links": [
+      {
+        "site": "Amazon.in",
+        "label": "Check Trowel + Neem Oil on Amazon.in",
+        "url": "https://www.amazon.in/s?k=hand+trowel+watering+can+neem+oil+gardening"
+      },
+      {
+        "site": "Flipkart",
+        "label": "Check on Flipkart",
+        "url": "https://www.flipkart.com/search?q=gardening+hand+trowel+5l+watering+can"
+      }
+    ]
+  },
+  {
+    "id": "premixed_soil",
+    "category": "benchmark",
+    "container_id": null,
+    "label": "Pre-Mixed Ready Potting Soil (Retail Comparison)",
+    "unit_label": "per kg",
+    "assumed_inr": 45.0,
+    "typical_range_inr": [35.0, 65.0],
+    "last_checked": "Dec 2026",
+    "verification_note": "Ready-to-use branded potting mixes typically sell at ₹350–₹600 for 10 kg (~₹35–₹60/kg), whereas mixing 40-30-30 yourself averages ~₹17–₹20/kg.",
+    "check_links": [
+      {
+        "site": "Amazon.in",
+        "label": "Compare ready potting mix on Amazon.in",
+        "url": "https://www.amazon.in/s?k=ready+potting+soil+mix+10kg"
+      },
+      {
+        "site": "Ugaoo",
+        "label": "Compare on Ugaoo",
+        "url": "https://www.ugaoo.com/search?q=potting+mix"
+      }
+    ]
+  }
+]

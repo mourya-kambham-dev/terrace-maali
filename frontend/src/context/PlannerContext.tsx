@@ -7,7 +7,13 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { calculatePlan, fetchContainers, fetchPlants } from '../api/client';
+import {
+  calculatePlan,
+  fetchContainers,
+  fetchPlants,
+  fetchPriceBenchmarks,
+  fetchWorkedExamples,
+} from '../api/client';
 import { useAuth } from './AuthContext';
 import {
   ApiContainer,
@@ -15,10 +21,12 @@ import {
   BudgetTier,
   PlanResponseData,
   PlantId,
+  PriceBenchmark,
   SavedPlanRecord,
   StartMode,
   SunlightBand,
   UnitCostOverrides,
+  WorkedExample,
 } from '../types/garden';
 import { addSavedPlanForUser, readSavedPlansForUser } from '../utils/savedPlans';
 
@@ -79,6 +87,8 @@ interface PlannerContextValue {
   planError: string | null;
   catalog: ApiPlant[];
   containers: ApiContainer[];
+  priceBenchmarks: PriceBenchmark[];
+  workedExamples: WorkedExample[];
   savedCount: number;
   returnToSave: boolean;
   autoSaveOnMount: boolean;
@@ -91,6 +101,7 @@ interface PlannerContextValue {
   changeQuantity: (id: PlantId, delta: number) => void;
   changePotSize: (plantId: PlantId, containerId: string) => void;
   applyPreset: (plants: Record<PlantId, number>) => void;
+  applyWorkedExample: (example: WorkedExample) => void;
   clearPlants: () => void;
   openSavedPlan: (record: SavedPlanRecord) => void;
   savePlanToStorage: (plan: PlanResponseData) => void;
@@ -113,6 +124,8 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
 
   const [catalog, setCatalog] = useState<ApiPlant[]>([]);
   const [containers, setContainers] = useState<ApiContainer[]>([]);
+  const [priceBenchmarks, setPriceBenchmarks] = useState<PriceBenchmark[]>([]);
+  const [workedExamples, setWorkedExamples] = useState<WorkedExample[]>([]);
   const [planResult, setPlanResult] = useState<PlanResponseData | null>(null);
   const [isCalculating, setIsCalculating] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
@@ -141,10 +154,14 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     Promise.all([
       fetchPlants().catch(() => [] as ApiPlant[]),
       fetchContainers().catch(() => [] as ApiContainer[]),
-    ]).then(([allPlants, allContainers]) => {
+      fetchPriceBenchmarks().catch(() => [] as PriceBenchmark[]),
+      fetchWorkedExamples().catch(() => [] as WorkedExample[]),
+    ]).then(([allPlants, allContainers, allBenchmarks, allExamples]) => {
       if (!cancelled) {
         setCatalog(allPlants);
         setContainers(allContainers);
+        setPriceBenchmarks(allBenchmarks);
+        setWorkedExamples(allExamples);
       }
     });
     return () => {
@@ -293,6 +310,25 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  const applyWorkedExample = useCallback((example: WorkedExample) => {
+    const nextPlants: Record<PlantId, number> = {};
+    const nextOverrides: Record<PlantId, string> = {};
+    for (const sel of example.plants) {
+      nextPlants[sel.plant_id] = (nextPlants[sel.plant_id] || 0) + sel.count;
+      if (sel.container_id) {
+        nextOverrides[sel.plant_id] = sel.container_id;
+      }
+    }
+    setDraft({
+      startMode: example.mode === 'existing_pots' ? 'existing' : 'scratch',
+      budgetTier: example.budget_tier,
+      sunlightBand: example.sunlight_hours_band,
+      selectedPlants: nextPlants,
+      potOverrides: nextOverrides,
+      unitCosts: {},
+    });
+  }, []);
+
   const clearPlants = useCallback(() => {
     setDraft((prev) => ({
       ...prev,
@@ -362,6 +398,8 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       planError,
       catalog,
       containers,
+      priceBenchmarks,
+      workedExamples,
       savedCount,
       returnToSave,
       autoSaveOnMount,
@@ -374,6 +412,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       changeQuantity,
       changePotSize,
       applyPreset,
+      applyWorkedExample,
       clearPlants,
       openSavedPlan,
       savePlanToStorage,
@@ -384,12 +423,15 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       applyPreset,
+      applyWorkedExample,
       autoSaveOnMount,
       catalog,
       changePotSize,
       changeQuantity,
       clearPlants,
       containers,
+      priceBenchmarks,
+      workedExamples,
       draft.budgetTier,
       draft.potOverrides,
       draft.selectedPlants,

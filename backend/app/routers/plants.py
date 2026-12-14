@@ -2,8 +2,14 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Query
 
-from app.models.schemas import BasicsResponse, Container, Plant
-from app.services.soil_engine import get_all_containers, get_all_plants, get_basics_cards
+from app.models.schemas import BasicsResponse, Container, Plant, PriceBenchmark, WorkedExample
+from app.services.soil_engine import (
+    get_all_containers,
+    get_all_plants,
+    get_basics_cards,
+    get_price_benchmarks,
+    get_worked_examples,
+)
 
 router = APIRouter(prefix="/api", tags=["plants"])
 
@@ -53,4 +59,16 @@ def list_basics(
     """Return 5-Minute Basics gardening fundamental cards."""
     cards = get_basics_cards(topic=topic)
     return BasicsResponse(total=len(cards), cards=cards)
+
+
+@router.get("/price-benchmarks", response_model=list[PriceBenchmark])
+def list_price_benchmarks() -> list[PriceBenchmark]:
+    """Return market price ranges, benchmark dates, and external verification links."""
+    return get_price_benchmarks()
+
+
+@router.get("/worked-examples", response_model=list[WorkedExample])
+def list_worked_examples() -> list[WorkedExample]:
+    """Return real-world worked terrace garden examples with computed math and timelines."""
+    return get_worked_examples()
 

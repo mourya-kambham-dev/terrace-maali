@@ -302,3 +302,59 @@ class AuthResponse(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"
     user: AuthUser
+
+
+class PriceCheckLink(BaseModel):
+    """External website search link where users can verify live retail prices."""
+
+    site: str
+    label: str
+    url: str
+
+
+class PriceBenchmark(BaseModel):
+    """Market price range, benchmark metadata, and live-check links for a plan line item."""
+
+    id: str
+    category: Literal["container", "material", "tools", "benchmark"]
+    container_id: Optional[str] = None
+    label: str
+    unit_label: str
+    assumed_inr: float = Field(..., ge=0)
+    typical_range_inr: tuple[float, float]
+    last_checked: str
+    verification_note: str
+    check_links: list[PriceCheckLink]
+
+
+class ExampleTimelineStep(BaseModel):
+    """Milestone from Day 1 setup through harvest in a worked terrace example."""
+
+    day: str
+    title: str
+    detail: str
+
+
+class ExampleHiccupFix(BaseModel):
+    """Real mid-garden hiccup and verified resolution in a worked terrace example."""
+
+    day: str
+    issue: str
+    resolution: str
+
+
+class WorkedExample(BaseModel):
+    """Real-world worked terrace garden example backed by live PlanResponse calculations."""
+
+    id: str
+    title: str
+    city_context: str
+    mode: Literal["scratch", "existing_pots"]
+    budget_tier: Literal["starter", "balanced", "full"]
+    sunlight_hours_band: Literal["full", "partial", "shade"]
+    plants: list[PlantSelection]
+    premixed_benchmark_inr: int = Field(..., ge=0)
+    outcome_summary: str
+    hiccup_and_fix: ExampleHiccupFix
+    timeline: list[ExampleTimelineStep]
+    computed_plan: PlanResponse
