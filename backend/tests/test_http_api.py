@@ -110,3 +110,24 @@ def test_http_care_symptoms_and_diagnose_endpoints() -> None:
         json={"plant_id": "nonexistent_crop", "stage": "vegetative"},
     )
     assert missing_res.status_code == 404
+
+
+def test_http_send_otp_ip_rate_limit() -> None:
+    auth_router.reset_auth_stores()
+    headers = {"X-Forwarded-For": "203.0.113.42"}
+    for idx in range(auth_router.RATE_LIMIT_MAX_IP_REQUESTS):
+        res = client.post(
+            "/auth/send-otp",
+            json={"email": f"user{idx}@example.com"},
+            headers=headers,
+        )
+        assert res.status_code == 200
+
+    blocked = client.post(
+        "/auth/send-otp",
+        json={"email": "extra@example.com"},
+        headers=headers,
+    )
+    assert blocked.status_code == 429
+    auth_router.reset_auth_stores()
+

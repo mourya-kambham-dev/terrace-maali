@@ -75,11 +75,11 @@ class PlantSelection(BaseModel):
 
 
 class UnitCostOverrides(BaseModel):
-    """Optional local nursery INR unit rates so users can verify & customize pricing."""
+    """Optional local nursery unit rates (stored in INR base) so users can customize pricing."""
 
-    garden_soil_inr_per_kg: Optional[float] = Field(default=None, ge=1, le=200)
-    cocopeat_inr_per_kg: Optional[float] = Field(default=None, ge=1, le=300)
-    vermicompost_inr_per_kg: Optional[float] = Field(default=None, ge=1, le=200)
+    garden_soil_inr_per_kg: Optional[float] = Field(default=None, ge=1, le=2000)
+    cocopeat_inr_per_kg: Optional[float] = Field(default=None, ge=1, le=2000)
+    vermicompost_inr_per_kg: Optional[float] = Field(default=None, ge=1, le=2000)
     neem_cake_inr_per_g: Optional[float] = Field(default=None, ge=0.01, le=5)
 
 

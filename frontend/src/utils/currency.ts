@@ -30,7 +30,7 @@ export const CURRENCY_CONFIGS: Record<CurrencyCode, CurrencyConfig> = {
     perBaseUnit: 1 / 80,
     rateMin: 0.05,
     rateStep: 0.05,
-    rateMax: 25,
+    rateMax: 15,
   },
   EUR: {
     code: 'EUR',
@@ -40,7 +40,7 @@ export const CURRENCY_CONFIGS: Record<CurrencyCode, CurrencyConfig> = {
     perBaseUnit: 1 / 88,
     rateMin: 0.05,
     rateStep: 0.05,
-    rateMax: 25,
+    rateMax: 15,
   },
   GBP: {
     code: 'GBP',
@@ -50,7 +50,7 @@ export const CURRENCY_CONFIGS: Record<CurrencyCode, CurrencyConfig> = {
     perBaseUnit: 1 / 102,
     rateMin: 0.05,
     rateStep: 0.05,
-    rateMax: 25,
+    rateMax: 15,
   },
 };
 
@@ -138,5 +138,5 @@ export function convertBaseRateToDisplay(baseRate: number, code: CurrencyCode): 
 export function convertDisplayRateToBase(displayRate: number, code: CurrencyCode): number {
   const cfg = CURRENCY_CONFIGS[code];
   const rawBase = displayRate / cfg.perBaseUnit;
-  return Math.min(300, Math.max(1, Math.round(rawBase * 100) / 100));
+  return Math.min(2000, Math.max(1, Math.round(rawBase * 100) / 100));
 }

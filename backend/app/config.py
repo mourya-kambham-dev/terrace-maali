@@ -27,6 +27,13 @@ class Settings:
     jwt_expiry_hours: int = int(os.getenv("JWT_EXPIRY_HOURS", "168"))
     google_client_id: str = os.getenv("GOOGLE_CLIENT_ID", "")
     otp_expiry_minutes: int = int(os.getenv("OTP_EXPIRY_MINUTES", "5"))
+    resend_api_key: str = os.getenv("RESEND_API_KEY", "")
+    email_from: str = os.getenv("EMAIL_FROM", "terraceMaali <onboarding@resend.dev>")
+    smtp_host: str = os.getenv("SMTP_HOST", "")
+    smtp_port: int = int(os.getenv("SMTP_PORT", "587"))
+    smtp_username: str = os.getenv("SMTP_USERNAME", "")
+    smtp_password: str = os.getenv("SMTP_PASSWORD", "")
+    smtp_use_tls: bool = os.getenv("SMTP_USE_TLS", "true").lower() in {"1", "true", "yes"}
 
     def validate_production_secrets(self) -> None:
         """Fail fast in production if JWT_SECRET is missing or uses a dev placeholder."""

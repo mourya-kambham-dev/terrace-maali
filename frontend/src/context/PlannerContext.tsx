@@ -20,9 +20,9 @@ import {
   SunlightBand,
   UnitCostOverrides,
 } from '../types/garden';
+import { addSavedPlanForUser, readSavedPlansForUser } from '../utils/savedPlans';
 
 const DRAFT_STORAGE_KEY = 'terraceMaali_draft_v1';
-const SAVED_PLANS_KEY = 'terraceMaali_saved_plans_v1';
 
 interface DraftState {
   startMode: StartMode;
@@ -60,15 +60,10 @@ function loadDraft(): DraftState {
   }
 }
 
-function readSavedCount(): number {
-  try {
-    const raw = localStorage.getItem(SAVED_PLANS_KEY);
-    if (!raw) return 0;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.length : 0;
-  } catch {
-    return 0;
-  }
+function omitKey<T extends Record<string, unknown>>(obj: T, key: string): T {
+  const next = { ...obj };
+  delete next[key];
+  return next;
 }
 
 interface PlannerContextValue {
@@ -110,7 +105,9 @@ const PlannerContext = createContext<PlannerContextValue | undefined>(undefined)
 export function PlannerProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [draft, setDraft] = useState<DraftState>(() => loadDraft());
-  const [savedCount, setSavedCount] = useState<number>(() => readSavedCount());
+  const [savedCount, setSavedCount] = useState<number>(() =>
+    readSavedPlansForUser(user?.email).length
+  );
   const [returnToSave, setReturnToSave] = useState(false);
   const [autoSaveOnMount, setAutoSaveOnMount] = useState(false);
 
@@ -124,8 +121,12 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
   const requestSeqRef = useRef(0);
 
   const refreshSavedCount = useCallback(() => {
-    setSavedCount(readSavedCount());
-  }, []);
+    setSavedCount(readSavedPlansForUser(user?.email).length);
+  }, [user?.email]);
+
+  useEffect(() => {
+    refreshSavedCount();
+  }, [refreshSavedCount]);
 
   useEffect(() => {
     try {
@@ -240,13 +241,23 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const togglePlant = useCallback((id: PlantId) => {
-    setDraft((prev) => ({
-      ...prev,
-      selectedPlants: {
-        ...prev.selectedPlants,
-        [id]: prev.selectedPlants[id] > 0 ? 0 : 1,
-      },
-    }));
+    setDraft((prev) => {
+      const isSelected = (prev.selectedPlants[id] || 0) > 0;
+      if (isSelected) {
+        return {
+          ...prev,
+          selectedPlants: omitKey(prev.selectedPlants, id),
+          potOverrides: omitKey(prev.potOverrides, id),
+        };
+      }
+      return {
+        ...prev,
+        selectedPlants: {
+          ...prev.selectedPlants,
+          [id]: 1,
+        },
+      };
+    });
   }, []);
 
   const changeQuantity = useCallback((id: PlantId, delta: number) => {
@@ -256,7 +267,8 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       if (next <= 0) {
         return {
           ...prev,
-          selectedPlants: { ...prev.selectedPlants, [id]: 0 },
+          selectedPlants: omitKey(prev.selectedPlants, id),
+          potOverrides: omitKey(prev.potOverrides, id),
         };
       }
       return {
@@ -290,21 +302,28 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const openSavedPlan = useCallback((record: SavedPlanRecord) => {
+    const assumptions = record.plan?.assumptions;
+    const restoredCosts: UnitCostOverrides = assumptions
+      ? {
+          garden_soil_inr_per_kg: assumptions.garden_soil_inr_per_kg,
+          cocopeat_inr_per_kg: assumptions.cocopeat_inr_per_kg,
+          vermicompost_inr_per_kg: assumptions.vermicompost_inr_per_kg,
+          neem_cake_inr_per_g: assumptions.neem_cake_inr_per_g,
+        }
+      : {};
     setDraft({
       startMode: record.startMode,
       budgetTier: record.budgetTier,
       sunlightBand: record.sunlightBand ?? 'full',
       selectedPlants: record.selectedPlants,
       potOverrides: record.potOverrides ?? {},
-      unitCosts: {},
+      unitCosts: restoredCosts,
     });
   }, []);
 
   const savePlanToStorage = useCallback(
     (currentPlan: PlanResponseData) => {
       try {
-        const existingRaw = localStorage.getItem(SAVED_PLANS_KEY);
-        const existing = existingRaw ? (JSON.parse(existingRaw) as SavedPlanRecord[]) : [];
         const record: SavedPlanRecord = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           savedAt: new Date().toISOString(),
@@ -316,8 +335,8 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
           potOverrides: draft.potOverrides,
           plan: currentPlan,
         };
-        localStorage.setItem(SAVED_PLANS_KEY, JSON.stringify([record, ...existing]));
-        setSavedCount(existing.length + 1);
+        const count = addSavedPlanForUser(record);
+        setSavedCount(count);
       } catch {
         // ignore storage errors
       }

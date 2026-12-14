@@ -1,27 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MaterialIcon } from '../components/MaterialIcon';
+import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
 import { SavedPlanRecord } from '../types/garden';
-
-const SAVED_PLANS_KEY = 'terraceMaali_saved_plans_v1';
+import { deleteSavedPlanForUser, readSavedPlansForUser } from '../utils/savedPlans';
 
 interface SavedPlansPageProps {
   onBack: () => void;
   onStartNew: () => void;
   onOpenPlan: (record: SavedPlanRecord) => void;
   onPlansChanged?: () => void;
-}
-
-function loadSavedPlans(): SavedPlanRecord[] {
-  try {
-    const raw = localStorage.getItem(SAVED_PLANS_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as SavedPlanRecord[];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
 }
 
 function formatPlantList(selectedPlants: Record<string, number>): string {
@@ -44,16 +33,23 @@ export function SavedPlansPage({
   onPlansChanged,
 }: SavedPlansPageProps) {
   const { t } = useLang();
+  const { user } = useAuth();
   const { formatWhole } = useCurrency();
-  const [plans, setPlans] = useState<SavedPlanRecord[]>(() => loadSavedPlans());
+  const [plans, setPlans] = useState<SavedPlanRecord[]>(() =>
+    readSavedPlansForUser(user?.email)
+  );
   const [compareKeys, setCompareKeys] = useState<string[]>([]);
 
+  useEffect(() => {
+    setPlans(readSavedPlansForUser(user?.email));
+    setCompareKeys([]);
+  }, [user?.email]);
+
   const handleDelete = (id: string, index: number, key: string) => {
-    const next = plans.filter((item, idx) => (item.id ? item.id !== id : idx !== index));
-    setPlans(next);
-    setCompareKeys((prev) => prev.filter((k) => k !== key));
     try {
-      localStorage.setItem(SAVED_PLANS_KEY, JSON.stringify(next));
+      const next = deleteSavedPlanForUser(id, index, user?.email);
+      setPlans(next);
+      setCompareKeys((prev) => prev.filter((k) => k !== key));
       onPlansChanged?.();
     } catch {
       // ignore storage errors

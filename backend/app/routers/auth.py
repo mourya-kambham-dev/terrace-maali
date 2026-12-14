@@ -23,13 +23,15 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 _EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 RATE_LIMIT_MAX_REQUESTS = 3
+RATE_LIMIT_MAX_IP_REQUESTS = 15
 RATE_LIMIT_WINDOW_SECONDS = 15 * 60
 MAX_OTP_VERIFY_ATTEMPTS = 5
 
-# In-memory stores (swap for Redis / DynamoDB in production)
+# In-memory stores (swap for SQLite / Upstash Redis if scaling past 1 worker)
 # _otp_store maps email -> (otp_code, expires_at, failed_attempts)
 _otp_store: dict[str, tuple[str, float, int]] = {}
 _otp_rate_limit_store: dict[str, list[float]] = {}
+_ip_rate_limit_store: dict[str, list[float]] = {}
 
 
 def _normalize_email(raw_email: str) -> str:
@@ -65,6 +67,41 @@ def reset_auth_stores() -> None:
     """Clear in-memory OTP and rate-limit stores (used by tests)."""
     _otp_store.clear()
     _otp_rate_limit_store.clear()
+    _ip_rate_limit_store.clear()
+
+
+def _purge_expired_stores(now: float) -> None:
+    """Evict expired OTP and sliding-window rate-limit records."""
+    expired_emails = [key for key, (_, exp, _) in _otp_store.items() if now > exp]
+    for key in expired_emails:
+        _otp_store.pop(key, None)
+
+    for store in (_otp_rate_limit_store, _ip_rate_limit_store):
+        stale_keys: list[str] = []
+        for key, timestamps in store.items():
+            fresh = [ts for ts in timestamps if now - ts < RATE_LIMIT_WINDOW_SECONDS]
+            if fresh:
+                store[key] = fresh
+            else:
+                stale_keys.append(key)
+        for key in stale_keys:
+            store.pop(key, None)
+
+
+def check_ip_otp_rate_limit(client_ip: str) -> None:
+    """Enforce per-IP sliding-window throttling on OTP send requests."""
+    if not client_ip:
+        return
+    now = time.time()
+    _purge_expired_stores(now)
+    recent = _ip_rate_limit_store.get(client_ip, [])
+    if len(recent) >= RATE_LIMIT_MAX_IP_REQUESTS:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many verification requests from this network. Please try again later.",
+        )
+    recent.append(now)
+    _ip_rate_limit_store[client_ip] = recent
 
 
 @router.post("/send-otp", response_model=SendOtpResponse)
@@ -72,6 +109,7 @@ def send_otp(payload: SendOtpRequest) -> SendOtpResponse:
     """Generate a 6-digit OTP with 5-minute expiry and enforce rate limiting."""
     email = _normalize_email(payload.email)
     now = time.time()
+    _purge_expired_stores(now)
 
     recent_attempts = [
         ts
@@ -88,11 +126,17 @@ def send_otp(payload: SendOtpRequest) -> SendOtpResponse:
     otp_code = f"{secrets.randbelow(1_000_000):06d}"
     expires_at = now + settings.otp_expiry_minutes * 60
 
+    try:
+        send_otp_email(email, otp_code, expiry_minutes=settings.otp_expiry_minutes)
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+
     _otp_store[email] = (otp_code, expires_at, 0)
     recent_attempts.append(now)
     _otp_rate_limit_store[email] = recent_attempts
-
-    send_otp_email(email, otp_code, expiry_minutes=settings.otp_expiry_minutes)
 
     return SendOtpResponse(
         message="Verification code sent to your email.",

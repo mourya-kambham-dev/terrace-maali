@@ -87,8 +87,9 @@ export async function diagnosePlantCare(
     body: JSON.stringify(payload),
   });
   if (!response.ok) {
-    const errText = await response.text().catch(() => '');
-    throw new Error(errText || `Care diagnosis failed (${response.status})`);
+    throw new Error(
+      await extractErrorMessage(response, `Care diagnosis failed (${response.status})`)
+    );
   }
   return response.json() as Promise<CareDiagnoseResponse>;
 }
@@ -102,16 +103,20 @@ export async function calculatePlan(
     body: JSON.stringify(payload),
   });
   if (!response.ok) {
-    const errText = await response.text().catch(() => '');
-    throw new Error(errText || `Plan calculation failed (${response.status})`);
+    throw new Error(
+      await extractErrorMessage(response, `Plan calculation failed (${response.status})`)
+    );
   }
   return response.json() as Promise<PlanResponseData>;
 }
 
 async function extractErrorMessage(response: Response, fallback: string): Promise<string> {
   try {
-    const body = (await response.json()) as { detail?: string };
-    if (body?.detail) return body.detail;
+    const body = (await response.json()) as {
+      detail?: string | Array<{ msg?: string }>;
+    };
+    if (typeof body?.detail === 'string' && body.detail) return body.detail;
+    if (Array.isArray(body?.detail) && body.detail[0]?.msg) return body.detail[0].msg;
   } catch {
     // ignore JSON parse failure
   }

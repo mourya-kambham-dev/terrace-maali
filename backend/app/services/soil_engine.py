@@ -376,6 +376,7 @@ def calculate_plan(
 
     container_counts: dict[str, int] = {}
     selected_plant_objs: list[Plant] = []
+    seen_plant_ids: set[str] = set()
     container_warnings: list[ContainerWarning] = []
     seen_container_warnings: set[str] = set()
     total_pots = 0
@@ -392,7 +393,9 @@ def calculate_plan(
         if c_warn is not None and c_warn.id not in seen_container_warnings:
             seen_container_warnings.add(c_warn.id)
             container_warnings.append(c_warn)
-        selected_plant_objs.append(plant)
+        if plant.id not in seen_plant_ids:
+            seen_plant_ids.add(plant.id)
+            selected_plant_objs.append(plant)
         container_counts[cid] = container_counts.get(cid, 0) + selection.count
         total_pots += selection.count
 

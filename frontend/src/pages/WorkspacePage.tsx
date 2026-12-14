@@ -18,8 +18,8 @@ import {
   StartMode,
   SunlightBand,
 } from '../types/garden';
+import { addSavedPlanForUser } from '../utils/savedPlans';
 
-const SAVED_PLANS_KEY = 'terraceMaali_saved_plans_v1';
 const SKELETON_SLOTS = ['ws1', 'ws2', 'ws3', 'ws4', 'ws5', 'ws6'] as const;
 
 interface WorkspacePageProps {
@@ -196,8 +196,6 @@ export function WorkspacePage({
   const persistPlanToLocalStorage = useCallback(
     (currentPlan: PlanResponseData) => {
       try {
-        const existingRaw = localStorage.getItem(SAVED_PLANS_KEY);
-        const existing = existingRaw ? (JSON.parse(existingRaw) as SavedPlanRecord[]) : [];
         const record: SavedPlanRecord = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           savedAt: new Date().toISOString(),
@@ -209,7 +207,7 @@ export function WorkspacePage({
           potOverrides,
           plan: currentPlan,
         };
-        localStorage.setItem(SAVED_PLANS_KEY, JSON.stringify([record, ...existing]));
+        addSavedPlanForUser(record);
         onSavedCountChange();
       } catch {
         // ignore storage errors

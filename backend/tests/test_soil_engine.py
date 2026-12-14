@@ -272,3 +272,36 @@ def test_care_symptoms_and_diagnose_engine() -> None:
     assert diagnosis.matched_symptom.id == "flower_drop"
     assert "knuckle" in diagnosis.verification_note.lower()
 
+
+def test_duplicate_plant_ids_deduplicated_in_sunlight_warnings() -> None:
+    plan = calculate_plan(
+        PlanRequest(
+            mode="scratch",
+            sunlight_hours_band="partial",
+            plants=[
+                PlantSelection(plant_id="tomato", count=1),
+                PlantSelection(plant_id="tomato", count=2, container_id="15x15"),
+            ],
+        )
+    )
+    assert plan.total_pots == 3
+    assert len(plan.sunlight_warnings) == 1
+    assert plan.sunlight_warnings[0].plant_ids == ["tomato"]
+    assert plan.sunlight_warnings[0].message.en.count("Tomato") == 1
+
+
+def test_unit_cost_overrides_accept_global_currency_rates_above_200() -> None:
+    plan = calculate_plan(
+        PlanRequest(
+            mode="existing_pots",
+            plants=[PlantSelection(plant_id="tomato", count=1)],
+            unit_costs=UnitCostOverrides(
+                garden_soil_inr_per_kg=250.0,
+                vermicompost_inr_per_kg=400.0,
+            ),
+        )
+    )
+    assert plan.assumptions.garden_soil_inr_per_kg == 250.0
+    assert plan.assumptions.vermicompost_inr_per_kg == 400.0
+
+

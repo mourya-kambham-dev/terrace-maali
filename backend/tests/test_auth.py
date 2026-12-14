@@ -1,3 +1,4 @@
+import smtplib
 import time
 
 import jwt
@@ -107,4 +108,57 @@ def test_auth_routes_registered_in_openapi() -> None:
     assert "/auth/send-otp" in paths
     assert "/auth/verify-otp" in paths
     assert "/auth/google" in paths
+
+
+def test_production_without_email_provider_fails_503(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "app_env", "production")
+    monkeypatch.setattr(settings, "resend_api_key", "")
+    monkeypatch.setattr(settings, "smtp_host", "")
+
+    with pytest.raises(HTTPException) as exc_info:
+        auth_router.send_otp(SendOtpRequest(email="prod@example.com"))
+    assert exc_info.value.status_code == 503
+    assert "prod@example.com" not in auth_router._otp_store
+
+
+def test_send_otp_uses_resend_when_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, object] = {}
+
+    class _FakeResp:
+        status_code = 200
+
+    def _fake_post(url: str, headers: dict, json: dict, timeout: int):
+        captured["url"] = url
+        captured["json"] = json
+        return _FakeResp()
+
+    monkeypatch.setattr(settings, "resend_api_key", "re_test_key")
+    monkeypatch.setattr("app.services.email_service.requests.post", _fake_post)
+
+    res = auth_router.send_otp(SendOtpRequest(email="resend@example.com"))
+    assert res.expires_in_minutes == settings.otp_expiry_minutes
+    assert captured["url"] == "https://api.resend.com/emails"
+    assert captured["json"]["to"] == ["resend@example.com"]
+
+
+def test_expired_otp_entries_are_purged_on_next_send() -> None:
+    auth_router._otp_store["stale@example.com"] = ("123456", time.time() - 30, 0)
+    auth_router.send_otp(SendOtpRequest(email="fresh@example.com"))
+    assert "stale@example.com" not in auth_router._otp_store
+
+
+def test_smtp_error_returns_503_without_storing_otp(monkeypatch: pytest.MonkeyPatch) -> None:
+    def _failing_smtp(*args, **kwargs):
+        raise smtplib.SMTPAuthenticationError(535, b"Invalid credentials")
+
+    monkeypatch.setattr(settings, "resend_api_key", "")
+    monkeypatch.setattr(settings, "smtp_host", "smtp.gmail.com")
+    monkeypatch.setattr("app.services.email_service.smtplib.SMTP", _failing_smtp)
+
+    with pytest.raises(HTTPException) as exc_info:
+        auth_router.send_otp(SendOtpRequest(email="smtpfail@example.com"))
+    assert exc_info.value.status_code == 503
+    assert "smtp" in exc_info.value.detail.lower()
+    assert "smtpfail@example.com" not in auth_router._otp_store
+
 
