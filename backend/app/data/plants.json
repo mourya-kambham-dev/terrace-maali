@@ -16,7 +16,7 @@
   {
     "id": "coriander",
     "name": {
-      "en": "Coriander (Dhaniya)"
+      "en": "Coriander / Cilantro"
     },
     "sun": "partial",
     "sunlight_hours": "3-5 hrs",
@@ -44,7 +44,7 @@
   {
     "id": "spinach",
     "name": {
-      "en": "Spinach (Palak)"
+      "en": "Spinach"
     },
     "sun": "partial",
     "sunlight_hours": "3-5 hrs",
@@ -58,7 +58,7 @@
   {
     "id": "mint",
     "name": {
-      "en": "Mint (Pudina)"
+      "en": "Mint"
     },
     "sun": "partial",
     "sunlight_hours": "3-5 hrs",
@@ -72,7 +72,7 @@
   {
     "id": "brinjal",
     "name": {
-      "en": "Brinjal (Eggplant)"
+      "en": "Eggplant (Brinjal)"
     },
     "sun": "full",
     "sunlight_hours": "6-8 hrs",
@@ -86,7 +86,7 @@
   {
     "id": "okra",
     "name": {
-      "en": "Okra (Bhindi)"
+      "en": "Okra"
     },
     "sun": "full",
     "sunlight_hours": "6-8 hrs",
@@ -94,13 +94,13 @@
     "recommended_container_id": "12x12",
     "tags": ["tough", "vegetable", "summer"],
     "tip": {
-      "en": "Soak bhindi seeds overnight in warm water before direct sowing; harvest pods while tender."
+      "en": "Soak okra seeds overnight in warm water before direct sowing; harvest pods while tender."
     }
   },
   {
     "id": "fenugreek",
     "name": {
-      "en": "Fenugreek (Methi)"
+      "en": "Fenugreek"
     },
     "sun": "partial",
     "sunlight_hours": "4-5 hrs",
@@ -108,13 +108,13 @@
     "recommended_container_id": "9x9",
     "tags": ["tough", "leafy", "fast-growing"],
     "tip": {
-      "en": "Methi is ready in 25-30 days; sow a fresh batch every two weeks for a steady supply."
+      "en": "Fenugreek is ready in 25-30 days; sow a fresh batch every two weeks for a steady supply."
     }
   },
   {
     "id": "radish",
     "name": {
-      "en": "Radish (Mooli)"
+      "en": "Radish"
     },
     "sun": "full",
     "sunlight_hours": "5-6 hrs",
@@ -128,7 +128,7 @@
   {
     "id": "marigold",
     "name": {
-      "en": "Marigold (Genda)"
+      "en": "Marigold"
     },
     "sun": "full",
     "sunlight_hours": "6+ hrs",
@@ -142,7 +142,7 @@
   {
     "id": "tulsi",
     "name": {
-      "en": "Tulsi (Holy Basil)"
+      "en": "Holy Basil"
     },
     "sun": "partial",
     "sunlight_hours": "4-6 hrs",
@@ -150,13 +150,13 @@
     "recommended_container_id": "12x12",
     "tags": ["tough", "herb", "perennial"],
     "tip": {
-      "en": "Pinch off flower spikes (manjari) regularly to keep the plant bushy and aromatic."
+      "en": "Pinch off flower spikes regularly to keep the plant bushy and aromatic."
     }
   },
   {
     "id": "curry_leaf",
     "name": {
-      "en": "Curry Leaf (Kadi Patta)"
+      "en": "Curry Leaf"
     },
     "sun": "full",
     "sunlight_hours": "6+ hrs",
@@ -170,7 +170,7 @@
   {
     "id": "bottle_gourd",
     "name": {
-      "en": "Bottle Gourd (Lauki)"
+      "en": "Bottle Gourd"
     },
     "sun": "full",
     "sunlight_hours": "6-8 hrs",

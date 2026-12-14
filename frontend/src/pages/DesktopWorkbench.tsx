@@ -7,6 +7,7 @@ import { filterPlantsList, PlantSearchFilterBar } from '../components/PlantSearc
 import { StarterBundlesBar } from '../components/StarterBundlesBar';
 import { WorkbenchLivePanel } from '../components/WorkbenchLivePanel';
 import { useAuth } from '../context/AuthContext';
+import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
 import { usePlanner } from '../context/PlannerContext';
 import { ApiPlant, PlantFilter, StartMode, SunlightBand } from '../types/garden';
@@ -24,6 +25,7 @@ export function DesktopWorkbench({
   onOpenSavedPlans,
 }: DesktopWorkbenchProps) {
   const { t } = useLang();
+  const { currency } = useCurrency();
   const { isAuthenticated } = useAuth();
   const {
     startMode,
@@ -153,10 +155,16 @@ export function DesktopWorkbench({
 
   const handleSendWhatsApp = () => {
     if (!planResult) return;
-    const url = buildWhatsAppShareUrl(planResult, selectedEntries, cocopeatExpandedL, {
-      ...t.result,
-      potsLabel: t.picker.potsLabel,
-    });
+    const url = buildWhatsAppShareUrl(
+      planResult,
+      selectedEntries,
+      cocopeatExpandedL,
+      {
+        ...t.result,
+        potsLabel: t.picker.potsLabel,
+      },
+      currency
+    );
     window.open(url, '_blank', 'noopener,noreferrer');
     setStatusMessage(t.result.statusWhatsAppOpened);
   };

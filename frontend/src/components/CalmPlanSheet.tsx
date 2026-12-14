@@ -1,5 +1,6 @@
 import { AnimatePresence, m } from 'framer-motion';
 import { useState } from 'react';
+import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
 import {
   ApiContainer,
@@ -59,6 +60,7 @@ export function CalmPlanSheet({
   onOpenChecklist,
 }: CalmPlanSheetProps) {
   const { t } = useLang();
+  const { formatAmount, formatWhole } = useCurrency();
   const [mixHelpOpen, setMixHelpOpen] = useState(false);
   const [potsOpen, setPotsOpen] = useState(false);
 
@@ -77,7 +79,7 @@ export function CalmPlanSheet({
               What you need ({plan.total_pots} {plan.total_pots === 1 ? 'pot' : 'pots'})
             </span>
             <div className="font-display text-display-lg-mobile md:text-[32px] leading-tight text-text-primary tabular-nums">
-              ₹{plan.cost_breakdown.total_inr.toLocaleString('en-IN')}
+              {formatWhole(plan.cost_breakdown.total_inr)}
             </div>
           </div>
           <span className="px-2.5 py-1 rounded-full bg-surface border border-border font-mono text-[12px] text-text-primary tabular-nums">
@@ -106,7 +108,7 @@ export function CalmPlanSheet({
                     )}
                   </div>
                   <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
-                    ₹{group.total_price_inr.toLocaleString('en-IN')}
+                    {formatAmount(group.total_price_inr)}
                   </span>
                 </li>
               );
@@ -120,7 +122,7 @@ export function CalmPlanSheet({
               <div className="font-body text-[12px] text-text-muted">40% base</div>
             </div>
             <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
-              ₹{plan.cost_breakdown.garden_soil_inr.toLocaleString('en-IN')}
+              {formatAmount(plan.cost_breakdown.garden_soil_inr)}
             </span>
           </li>
 
@@ -134,7 +136,7 @@ export function CalmPlanSheet({
               </div>
             </div>
             <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
-              ₹{plan.cost_breakdown.cocopeat_inr.toLocaleString('en-IN')}
+              {formatAmount(plan.cost_breakdown.cocopeat_inr)}
             </span>
           </li>
 
@@ -146,7 +148,7 @@ export function CalmPlanSheet({
               <div className="font-body text-[12px] text-text-muted">30% slow-release feed</div>
             </div>
             <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
-              ₹{plan.cost_breakdown.vermicompost_inr.toLocaleString('en-IN')}
+              {formatAmount(plan.cost_breakdown.vermicompost_inr)}
             </span>
           </li>
 
@@ -155,7 +157,7 @@ export function CalmPlanSheet({
               Neem cake powder · <strong className="font-mono">{plan.soil_mix.neem_cake_g} g</strong>
             </div>
             <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
-              ₹{plan.cost_breakdown.neem_cake_inr.toLocaleString('en-IN')}
+              {formatAmount(plan.cost_breakdown.neem_cake_inr)}
             </span>
           </li>
         </ul>
@@ -179,7 +181,7 @@ export function CalmPlanSheet({
             </div>
           </div>
           <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
-            +₹350
+            +{formatAmount(350)}
           </span>
         </label>
 

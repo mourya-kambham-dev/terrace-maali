@@ -13,8 +13,8 @@ interface StarterBundle {
 const STARTER_BUNDLES: StarterBundle[] = [
   {
     id: 'chutney',
-    title: 'Chutney & Chai',
-    subtitle: 'Coriander · Mint · Tulsi',
+    title: 'Herb & Tea Trio',
+    subtitle: 'Coriander · Mint · Holy Basil',
     icon: 'spa',
     plants: { coriander: 1, mint: 1, tulsi: 1 },
     recommendedSun: 'partial',
@@ -30,7 +30,7 @@ const STARTER_BUNDLES: StarterBundle[] = [
   {
     id: 'greens',
     title: 'Quick Balcony Greens',
-    subtitle: 'Spinach · Methi · Coriander',
+    subtitle: 'Spinach · Fenugreek · Coriander',
     icon: 'grass',
     plants: { spinach: 1, fenugreek: 1, coriander: 1 },
     recommendedSun: 'partial',

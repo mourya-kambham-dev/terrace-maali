@@ -24,7 +24,7 @@
       "en": "Do not add raw kitchen waste directly on top or dump chemical urea granules—both burn stressed roots and attract fungus gnats."
     },
     "expected_recovery_window": "Yellow leaves won't turn green again, but new top growth should deepen in color within 7–10 days.",
-    "source_basis": "ICAR-IIHR container nutrition & nitrogen mobility in potting media"
+    "source_basis": "Container horticulture nutrition & nitrogen mobility in potting media"
   },
   {
     "id": "flower_drop",
@@ -52,7 +52,7 @@
       "en": "Do not spray neem oil directly onto open flowers during morning hours—it coats pollen and keeps bees away."
     },
     "expected_recovery_window": "Next flower flush should hold and set tiny fruit within 7–14 days once watering and pollination stabilize.",
-    "source_basis": "TNAU & IIHR summer vegetable fruit-set and pollination guidelines"
+    "source_basis": "Warm-season container vegetable fruit-set and pollination guidelines"
   },
   {
     "id": "curling_leaves",
@@ -79,7 +79,7 @@
       "en": "Never spray neem oil in midday sun—the oil cooks leaf tissue within hours."
     },
     "expected_recovery_window": "Existing curled leaves stay wrinkled, but fresh central shoots should emerge flat within 10–14 days.",
-    "source_basis": "ICAR Integrated Pest Management (IPM) botanical spray protocol for solanaceous crops"
+    "source_basis": "Integrated Pest Management (IPM) botanical spray protocol for fruiting crops"
   },
   {
     "id": "soggy_soil_root_rot",
@@ -106,7 +106,7 @@
       "en": "Do not water a drooping plant without checking knuckle-depth moisture first."
     },
     "expected_recovery_window": "Stems should perk back up within 24–72 hours once oxygen returns to the root zone.",
-    "source_basis": "Container aeration & root-zone porosity principles for rooftop RCC terraces"
+    "source_basis": "Container aeration & root-zone porosity principles for rooftop terraces"
   },
   {
     "id": "leggy_weak_stems",
@@ -127,7 +127,7 @@
     "immediate_fix_steps": [
       "Shift the bag onto a brick/stand away from parapet wall shadows or to the sunniest terrace edge.",
       "For leggy Tomato seedlings, repot deeper—bury up to two-thirds of the bare lower stem horizontally/deeply so extra roots form along the buried stem.",
-      "Thin crowded Coriander/Spinach/Methi seedlings with scissors so remaining stems have breathing room, and stake tall fruiting stems early."
+      "Thin crowded Coriander/Spinach/Fenugreek seedlings with scissors so remaining stems have breathing room, and stake tall fruiting stems early."
     ],
     "what_not_to_do": {
       "en": "Do not push extra fertilizer to 'strengthen' a shaded plant—fertilizer without sunlight only creates softer, taller growth."
@@ -152,14 +152,14 @@
     },
     "immediate_fix_steps": [
       "Isolate the affected pot 3–4 feet away from healthy plants so crawlers cannot hop across touching leaves.",
-      "Wipe off visible white clusters using a cotton swab dipped in mild soapy water (or 50% diluted rubbing alcohol for heavy woody stems like Curry Leaf/Tulsi).",
+      "Wipe off visible white clusters using a cotton swab dipped in mild soapy water (or 50% diluted rubbing alcohol for heavy woody stems like Curry Leaf or Holy Basil).",
       "Spray 5 ml neem oil + 3 drops mild liquid dish soap in 1 L water thoroughly into stem joints at dusk every 4 days for 3 rounds, and sprinkle turmeric/cinnamon around the pot rim to deter ants."
     ],
     "what_not_to_do": {
       "en": "Do not rely on plain water misting alone—mealybug wax repels plain water unless a drop of soap breaks surface tension."
     },
     "expected_recovery_window": "Visible infestations clear in 10–14 days with 3 consistent soap-neem rounds.",
-    "source_basis": "ICAR horticultural organic mealybug suppression with soap-emulsified neem oil"
+    "source_basis": "Organic horticultural mealybug suppression with soap-emulsified neem oil"
   },
   {
     "id": "stunted_in_small_pot",
@@ -186,6 +186,6 @@
       "en": "Do not yank the plant out by its stem at midday—midday root disturbance causes severe wilt."
     },
     "expected_recovery_window": "Root recovery takes 3–5 days, followed by steady fresh shoot growth within 2 weeks.",
-    "source_basis": "Container root-volume guidelines for Indian terrace vegetable cultivation"
+    "source_basis": "Container root-volume guidelines for terrace and balcony vegetable cultivation"
   }
 ]

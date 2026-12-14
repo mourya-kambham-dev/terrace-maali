@@ -205,9 +205,9 @@ def _select_contextual_tips(
 
 
 HORTICULTURAL_SOURCES = [
-    "ICAR-IIHR Bengaluru: 40-30-30 lightweight container substrate & kitchen-garden bag volumes",
-    "TNAU Agritech Portal: Terrace vegetable spacing, neem-based IPM & summer heat mitigation",
-    "Indian HDPE Grow-Bag Spec: 220–260 GSM UV-stabilized woven bags & low-EC washed cocopeat (5 kg ≈ 60 L expanded)",
+    "Container Horticulture Standard: 40-30-30 lightweight container substrate & grow-bag volumes",
+    "Urban Terrace IPM Guidelines: Container vegetable spacing, neem-based pest care & heat stress mitigation",
+    "UV-Stabilized HDPE Spec: 220–260 GSM woven bags & low-EC washed cocopeat (5 kg ≈ 60 L expanded)",
 ]
 
 

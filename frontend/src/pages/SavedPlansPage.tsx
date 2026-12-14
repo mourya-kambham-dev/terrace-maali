@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { MaterialIcon } from '../components/MaterialIcon';
+import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
 import { SavedPlanRecord } from '../types/garden';
 
@@ -43,6 +44,7 @@ export function SavedPlansPage({
   onPlansChanged,
 }: SavedPlansPageProps) {
   const { t } = useLang();
+  const { formatWhole } = useCurrency();
   const [plans, setPlans] = useState<SavedPlanRecord[]>(() => loadSavedPlans());
   const [compareKeys, setCompareKeys] = useState<string[]>([]);
 
@@ -152,7 +154,7 @@ export function SavedPlansPage({
                     <div className="flex flex-col gap-1">
                       <div className="flex items-center justify-between gap-1">
                         <span className="font-mono text-title-lg font-bold text-text-primary tabular-nums">
-                          ₹{planItem.plan.cost_breakdown.total_inr.toLocaleString('en-IN')}
+                          {formatWhole(planItem.plan.cost_breakdown.total_inr)}
                         </span>
                         {isCheaper && (
                           <span className="px-2 py-0.5 rounded-full bg-badge-shade-bg text-badge-shade-text font-label text-[11px]">
@@ -221,7 +223,7 @@ export function SavedPlansPage({
             {plans.map((item, idx) => {
               const key = item.id || item.savedAt;
               const isCompared = compareKeys.includes(key);
-              const dateLabel = new Date(item.savedAt).toLocaleDateString('en-IN', {
+              const dateLabel = new Date(item.savedAt).toLocaleDateString(undefined, {
                 day: 'numeric',
                 month: 'short',
                 year: 'numeric',
@@ -239,7 +241,7 @@ export function SavedPlansPage({
                     <div className="flex flex-col gap-1.5 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-title-lg font-bold text-text-primary tabular-nums">
-                          ₹{item.plan.cost_breakdown.total_inr.toLocaleString('en-IN')}
+                          {formatWhole(item.plan.cost_breakdown.total_inr)}
                         </span>
                         <span className="px-2.5 py-0.5 rounded-full bg-badge-sun-bg text-badge-sun-text font-label text-[12px] capitalize">
                           {item.budgetTier}

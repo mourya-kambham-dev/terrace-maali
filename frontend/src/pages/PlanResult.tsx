@@ -5,6 +5,7 @@ import { MemberGateCard } from '../components/MemberGateCard';
 import { PlanResultSkeleton } from '../components/PlanResultCards';
 import { SetupChecklist } from '../components/SetupChecklist';
 import { useAuth } from '../context/AuthContext';
+import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
 import { usePlanner } from '../context/PlannerContext';
 import { BasicsDeck } from './BasicsDeck';
@@ -42,6 +43,7 @@ export function PlanResult({
   onAutoSaveHandled,
 }: PlanResultProps) {
   const { t } = useLang();
+  const { currency } = useCurrency();
   const { isAuthenticated } = useAuth();
   const {
     planResult: plan,
@@ -102,10 +104,16 @@ export function PlanResult({
 
   const handleSendWhatsApp = () => {
     if (!plan) return;
-    const url = buildWhatsAppShareUrl(plan, selectedEntries, cocopeatExpandedL, {
-      ...t.result,
-      potsLabel: t.saved.potsLabel,
-    });
+    const url = buildWhatsAppShareUrl(
+      plan,
+      selectedEntries,
+      cocopeatExpandedL,
+      {
+        ...t.result,
+        potsLabel: t.saved.potsLabel,
+      },
+      currency
+    );
     window.open(url, '_blank', 'noopener,noreferrer');
     setStatusMessage(t.result.statusWhatsAppOpened);
   };

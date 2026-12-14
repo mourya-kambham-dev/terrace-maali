@@ -1,4 +1,5 @@
 import { PlanResponseData } from '../types/garden';
+import { CurrencyCode, formatCurrencyWhole } from './currency';
 
 export interface WhatsAppShareLabels {
   whatsappTitle: string;
@@ -23,7 +24,8 @@ export function buildWhatsAppShareUrl(
   plan: PlanResponseData,
   selectedEntries: { plant_id: string; count: number }[],
   cocopeatExpandedL: number,
-  labels: WhatsAppShareLabels
+  labels: WhatsAppShareLabels,
+  currency: CurrencyCode = 'USD'
 ): string {
   const plantsLine = selectedEntries
     .map((item) => `${item.plant_id.replace(/_/g, ' ')} × ${item.count}`)
@@ -46,7 +48,7 @@ export function buildWhatsAppShareUrl(
     '',
     `*${labels.bagsHeading}:* ${bagsLine}`,
     `*${labels.wetWeightHeading}* ~${plan.wet_weight_kg} ${labels.unitKg}`,
-    `*${labels.budgetHeading} (${plan.budget_tier}):* ₹${plan.cost_breakdown.total_inr.toLocaleString('en-IN')}`,
+    `*${labels.budgetHeading} (${plan.budget_tier}):* ${formatCurrencyWhole(plan.cost_breakdown.total_inr, currency)}`,
     '',
     `*${labels.whatsappSpecsHeading}*`,
     specsLines,

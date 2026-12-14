@@ -1,5 +1,6 @@
 import { AnimatePresence, m } from 'framer-motion';
 import { useState } from 'react';
+import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
 import {
   ApiContainer,
@@ -19,6 +20,7 @@ export function PlanBudgetCard({
   estimatedSavings: number;
 }) {
   const { t } = useLang();
+  const { formatAmount, formatWhole } = useCurrency();
   const [isBreakdownOpen, setIsBreakdownOpen] = useState(false);
 
   const costRows = [
@@ -46,7 +48,7 @@ export function PlanBudgetCard({
             {t.result.budgetHeading} ({plan.budget_tier})
           </span>
           <div className="font-display text-display-lg-mobile md:text-display-lg text-text-primary tabular-nums">
-            ₹{plan.cost_breakdown.total_inr.toLocaleString('en-IN')}
+            {formatWhole(plan.cost_breakdown.total_inr)}
           </div>
         </div>
 
@@ -54,7 +56,7 @@ export function PlanBudgetCard({
           <MaterialIcon name="sell" size={16} filled />
           <span>
             {t.result.savingsPrefix}
-            {estimatedSavings.toLocaleString('en-IN')} {t.result.savingsSuffix}
+            {formatWhole(estimatedSavings)} {t.result.savingsSuffix}
           </span>
         </span>
       </div>
@@ -74,7 +76,7 @@ export function PlanBudgetCard({
                 {tierItem.tier}
               </div>
               <div className="font-mono text-mono-md text-text-primary tabular-nums">
-                ₹{tierItem.total_inr.toLocaleString('en-IN')}
+                {formatWhole(tierItem.total_inr)}
               </div>
             </div>
           );
@@ -117,14 +119,14 @@ export function PlanBudgetCard({
               <li key={row.label} className="py-2 flex items-center justify-between gap-4">
                 <span className="font-body text-body-md text-text-primary">{row.label}</span>
                 <span className="font-mono text-mono-md text-text-primary tabular-nums shrink-0">
-                  ₹{row.amount.toLocaleString('en-IN')}
+                  {formatAmount(row.amount)}
                 </span>
               </li>
             ))}
             <li className="pt-2.5 flex items-center justify-between gap-4 font-label text-label-lg text-text-primary">
               <span>{t.result.costTotal}</span>
               <span className="font-mono tabular-nums">
-                ₹{plan.cost_breakdown.total_inr.toLocaleString('en-IN')}
+                {formatWhole(plan.cost_breakdown.total_inr)}
               </span>
             </li>
           </m.ul>
@@ -235,6 +237,7 @@ export function GrowBagsCard({
   plantsByContainer: Record<string, string[]>;
 }) {
   const { t } = useLang();
+  const { formatAmount } = useCurrency();
   return (
     <article className="warm-card w-full rounded-xl p-5 flex flex-col gap-2">
       <header>
@@ -270,7 +273,7 @@ export function GrowBagsCard({
                   </div>
                 </div>
                 <span className="font-mono text-mono-md text-text-primary tabular-nums shrink-0">
-                  ₹{group.total_price_inr.toLocaleString('en-IN')}
+                  {formatAmount(group.total_price_inr)}
                 </span>
               </li>
             );
@@ -331,6 +334,7 @@ export function MathBreakdownDrawer({
   onResetUnitCosts?: () => void;
 }) {
   const { t } = useLang();
+  const { config, baseRateToDisplay, displayRateToBase } = useCurrency();
   const [isOpen, setIsOpen] = useState(false);
 
   const assumptions = plan.assumptions;
@@ -354,7 +358,7 @@ export function MathBreakdownDrawer({
     }
     onChangeUnitCosts({
       ...(unitCosts ?? {}),
-      [key]: Math.min(300, Math.max(1, Math.round(parsed))),
+      [key]: displayRateToBase(parsed),
     });
   };
 
@@ -420,7 +424,7 @@ export function MathBreakdownDrawer({
               <div className="rounded-lg bg-raised border border-border p-3 flex flex-col gap-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
-                    Verify &amp; Adjust Local Nursery Rates (₹/kg)
+                    Verify &amp; Adjust Local Nursery Rates ({config.symbol}/kg)
                   </span>
                   {hasCustomRates && onResetUnitCosts && (
                     <button
@@ -436,15 +440,18 @@ export function MathBreakdownDrawer({
                 {onChangeUnitCosts ? (
                   <div className="grid grid-cols-3 gap-2">
                     <label className="flex flex-col gap-1">
-                      <span className="font-body text-[12px] text-text-muted">Soil ₹/kg</span>
+                      <span className="font-body text-[12px] text-text-muted">
+                        Soil {config.symbol}/kg
+                      </span>
                       <input
                         type="number"
-                        min={1}
-                        max={200}
-                        value={
+                        min={config.rateMin}
+                        step={config.rateStep}
+                        max={config.rateMax}
+                        value={baseRateToDisplay(
                           unitCosts?.garden_soil_inr_per_kg ??
-                          assumptions.garden_soil_inr_per_kg
-                        }
+                            assumptions.garden_soil_inr_per_kg
+                        )}
                         onChange={(e) =>
                           handleRateChange('garden_soil_inr_per_kg', e.target.value)
                         }
@@ -452,14 +459,17 @@ export function MathBreakdownDrawer({
                       />
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="font-body text-[12px] text-text-muted">Cocopeat ₹/kg</span>
+                      <span className="font-body text-[12px] text-text-muted">
+                        Cocopeat {config.symbol}/kg
+                      </span>
                       <input
                         type="number"
-                        min={1}
-                        max={300}
-                        value={
+                        min={config.rateMin}
+                        step={config.rateStep}
+                        max={config.rateMax}
+                        value={baseRateToDisplay(
                           unitCosts?.cocopeat_inr_per_kg ?? assumptions.cocopeat_inr_per_kg
-                        }
+                        )}
                         onChange={(e) =>
                           handleRateChange('cocopeat_inr_per_kg', e.target.value)
                         }
@@ -467,15 +477,18 @@ export function MathBreakdownDrawer({
                       />
                     </label>
                     <label className="flex flex-col gap-1">
-                      <span className="font-body text-[12px] text-text-muted">Compost ₹/kg</span>
+                      <span className="font-body text-[12px] text-text-muted">
+                        Compost {config.symbol}/kg
+                      </span>
                       <input
                         type="number"
-                        min={1}
-                        max={200}
-                        value={
+                        min={config.rateMin}
+                        step={config.rateStep}
+                        max={config.rateMax}
+                        value={baseRateToDisplay(
                           unitCosts?.vermicompost_inr_per_kg ??
-                          assumptions.vermicompost_inr_per_kg
-                        }
+                            assumptions.vermicompost_inr_per_kg
+                        )}
                         onChange={(e) =>
                           handleRateChange('vermicompost_inr_per_kg', e.target.value)
                         }
@@ -485,9 +498,12 @@ export function MathBreakdownDrawer({
                   </div>
                 ) : (
                   <p className="font-mono text-[12px] text-text-primary tabular-nums">
-                    Soil ₹{assumptions.garden_soil_inr_per_kg}/kg · Cocopeat ₹
-                    {assumptions.cocopeat_inr_per_kg}/kg · Vermicompost ₹
-                    {assumptions.vermicompost_inr_per_kg}/kg
+                    Soil {config.symbol}
+                    {baseRateToDisplay(assumptions.garden_soil_inr_per_kg)}/kg · Cocopeat{' '}
+                    {config.symbol}
+                    {baseRateToDisplay(assumptions.cocopeat_inr_per_kg)}/kg · Vermicompost{' '}
+                    {config.symbol}
+                    {baseRateToDisplay(assumptions.vermicompost_inr_per_kg)}/kg
                   </p>
                 )}
 

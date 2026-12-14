@@ -1,7 +1,9 @@
 import { AnimatePresence, m } from 'framer-motion';
 import { useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
+import { CURRENCY_CONFIGS, CURRENCY_ORDER } from '../utils/currency';
 import { MaterialIcon } from './MaterialIcon';
 import { ThemeSwitcher } from './ThemeSwitcher';
 
@@ -28,6 +30,7 @@ export function NavMenuDrawer({
 }: NavMenuDrawerProps) {
   const { t } = useLang();
   const { isAuthenticated, user, logout } = useAuth();
+  const { currency, setCurrency } = useCurrency();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -179,7 +182,7 @@ export function NavMenuDrawer({
                 )}
               </section>
 
-              {/* Appearance / Theme Switcher */}
+              {/* Appearance / Theme & Currency Switcher */}
               <section className="flex flex-col gap-2">
                 <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
                   {t.nav.menuThemeHeading}
@@ -187,6 +190,35 @@ export function NavMenuDrawer({
                 <div className="flex items-center justify-between gap-2 rounded-xl bg-raised border border-line p-3">
                   <span className="font-body text-[14px] text-main">{t.nav.themeGroupLabel}</span>
                   <ThemeSwitcher />
+                </div>
+                <div className="flex flex-col gap-2 rounded-xl bg-raised border border-line p-3">
+                  <span className="font-body text-[14px] text-main">Currency</span>
+                  <div
+                    role="radiogroup"
+                    aria-label="Display currency"
+                    className="grid grid-cols-4 gap-1 p-1 rounded-lg bg-surface border border-line"
+                  >
+                    {CURRENCY_ORDER.map((code) => {
+                      const cfg = CURRENCY_CONFIGS[code];
+                      const active = currency === code;
+                      return (
+                        <button
+                          key={code}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => setCurrency(code)}
+                          className={`min-h-[32px] px-1.5 py-1 rounded-md font-mono text-[11px] font-semibold transition-colors ${
+                            active
+                              ? 'bg-primary text-on-primary shadow-sm'
+                              : 'text-text-muted hover:text-main'
+                          }`}
+                        >
+                          {cfg.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </section>
             </div>

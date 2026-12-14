@@ -5,6 +5,7 @@ import { MaterialIcon } from '../components/MaterialIcon';
 import { PlantCard } from '../components/PlantCard';
 import { ShoppingListDrawer } from '../components/ShoppingListDrawer';
 import { useAuth } from '../context/AuthContext';
+import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
 import {
   ApiContainer,
@@ -75,6 +76,7 @@ export function WorkspacePage({
   onAutoSaveHandled,
 }: WorkspacePageProps) {
   const { t } = useLang();
+  const { formatWhole } = useCurrency();
   const { isAuthenticated, user } = useAuth();
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -263,7 +265,7 @@ export function WorkspacePage({
       '',
       `🛍️ *${t.result.bagsHeading}:* ${bagsLine}`,
       `⚖️ *${t.result.wetWeightHeading}* ~${plan.wet_weight_kg} ${t.result.unitKg}`,
-      `💰 *${t.result.budgetHeading} (${plan.budget_tier}):* ₹${plan.cost_breakdown.total_inr.toLocaleString('en-IN')}`,
+      `💰 *${t.result.budgetHeading} (${plan.budget_tier}):* ${formatWhole(plan.cost_breakdown.total_inr)}`,
       '',
       `*${t.result.whatsappSpecsHeading}*`,
       specsLines,
@@ -505,7 +507,7 @@ export function WorkspacePage({
             <div className="flex flex-col">
               <span className="font-body text-[12px] text-text-muted">{t.workspace.kpiBudget}</span>
               <span className="font-mono text-title-lg text-text-primary tabular-nums">
-                {plan ? `₹${plan.cost_breakdown.total_inr.toLocaleString('en-IN')}` : '₹0'}
+                {plan ? formatWhole(plan.cost_breakdown.total_inr) : formatWhole(0)}
               </span>
             </div>
             <div className="hidden sm:flex flex-col">

@@ -5,6 +5,7 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-route
 import { AppShell } from './components/AppShell';
 import { MemberGateCard } from './components/MemberGateCard';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { CurrencyProvider } from './context/CurrencyContext';
 import { LangProvider } from './context/LangContext';
 import { PlannerProvider, usePlanner } from './context/PlannerContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -257,15 +258,17 @@ export default function App() {
     <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
       <LazyMotion features={domAnimation}>
         <ThemeProvider>
-          <AuthProvider>
-            <LangProvider>
-              <PlannerProvider>
-                <BrowserRouter>
-                  <AppRoutes />
-                </BrowserRouter>
-              </PlannerProvider>
-            </LangProvider>
-          </AuthProvider>
+          <CurrencyProvider>
+            <AuthProvider>
+              <LangProvider>
+                <PlannerProvider>
+                  <BrowserRouter>
+                    <AppRoutes />
+                  </BrowserRouter>
+                </PlannerProvider>
+              </LangProvider>
+            </AuthProvider>
+          </CurrencyProvider>
         </ThemeProvider>
       </LazyMotion>
     </GoogleOAuthProvider>
