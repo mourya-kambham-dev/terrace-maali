@@ -1,6 +1,8 @@
 import { m } from 'framer-motion';
 import { MaterialIcon } from '../components/MaterialIcon';
+import { PageHeroHeader } from '../components/PageHeroHeader';
 import { useLang } from '../context/LangContext';
+import { PAGE_HERO_IMAGES } from '../data/plantPhotos';
 import { BudgetTier, StartMode, SunlightBand } from '../types/garden';
 
 interface SetupPageProps {
@@ -60,17 +62,16 @@ export function SetupPage({
   ];
 
   return (
-    <div className="step-enter min-h-[100dvh] w-full bg-bg flex flex-col justify-between max-w-2xl mx-auto">
-      <header className="w-full bg-bg px-4 sm:px-6 pt-4 pb-2.5 flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-headline text-title-lg text-text-primary">
-            {t.appName}
-          </span>
-          <span className="font-label text-label-md text-text-muted tabular-nums">
-            {t.setup.stepLabel}
-          </span>
-        </div>
+    <div className="step-enter min-h-[100dvh] w-full bg-bg flex flex-col justify-between">
+      <PageHeroHeader
+        compact
+        title="Quick terrace check"
+        subtitle="Two fast answers so we only suggest crops, bag sizes, and soil weights that fit your spot."
+        imageUrl={PAGE_HERO_IMAGES.planner}
+        imageAlt="Sunlit terrace nursery plants"
+      />
 
+      <div className="w-full max-w-2xl mx-auto px-4 sm:px-6 pt-4">
         <div
           className="w-full h-1.5 rounded-full bg-progress-track overflow-hidden"
           role="progressbar"
@@ -84,20 +85,12 @@ export function SetupPage({
             style={{ transform: 'scaleX(0.5)' }}
           />
         </div>
-      </header>
+      </div>
 
-      <main className="flex-1 flex flex-col gap-4 px-4 sm:px-6 py-3 w-full">
-        <section className="flex flex-col gap-1">
-          <h1 className="font-display text-headline-lg md:text-display-lg-mobile text-text-primary text-balance">
-            Quick terrace check
-          </h1>
-          <p className="font-body text-body-md text-text-muted">
-            Two fast answers so we only suggest what fits your space.
-          </p>
-        </section>
+      <main className="flex-1 flex flex-col gap-4 px-4 sm:px-6 py-4 w-full max-w-2xl mx-auto">
 
         {onOpenCare && (
-          <div className="warm-card-tinted rounded-xl p-3.5 border-l-4 border-l-accent-text flex items-center justify-between gap-3">
+          <div className="warm-card-tinted rounded-xl p-3.5 border border-border flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="font-label text-label-md text-text-primary">
                 Already have plants growing?
@@ -235,14 +228,16 @@ export function SetupPage({
         </m.article>
       </main>
 
-      <footer className="sticky bottom-0 z-10 w-full bg-surface-elevated border-t border-border px-4 sm:px-6 py-3.5 md:rounded-t-xl">
-        <button
-          type="button"
-          onClick={onNext}
-          className="w-full min-h-[52px] px-6 py-2.5 rounded-lg bg-primary text-on-primary font-label text-label-lg inline-flex items-center justify-center gap-2 transition-colors duration-150 hover:bg-primary-hover active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          <span>{t.setup.nextButton}</span>
-        </button>
+      <footer className="sticky bottom-0 z-10 w-full bg-surface-elevated border-t border-border px-4 sm:px-6 py-3.5">
+        <div className="max-w-2xl mx-auto">
+          <button
+            type="button"
+            onClick={onNext}
+            className="w-full min-h-[52px] px-6 py-2.5 rounded-lg bg-primary text-on-primary font-label text-label-lg inline-flex items-center justify-center gap-2 transition-colors duration-150 hover:bg-primary-hover active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <span>{t.setup.nextButton}</span>
+          </button>
+        </div>
       </footer>
     </div>
   );

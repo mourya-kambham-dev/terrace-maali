@@ -19,10 +19,16 @@ class Plant(BaseModel):
 
     id: str
     name: LocalizedText
+    botanical_name: Optional[str] = None
     sun: Literal["full", "partial"]
     sunlight_hours: str
     min_bag_size: int = Field(..., ge=6, le=36)
     recommended_container_id: str
+    days_to_harvest: Optional[str] = None
+    watering_cadence: Optional[str] = None
+    spacing_note: Optional[str] = None
+    difficulty: Optional[Literal["Easy", "Moderate"]] = "Easy"
+    companions: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
     tip: LocalizedText
 

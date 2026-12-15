@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { CalmPlanSheet } from '../components/CalmPlanSheet';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { MemberGateCard } from '../components/MemberGateCard';
+import { PageHeroHeader } from '../components/PageHeroHeader';
 import { PlanResultSkeleton } from '../components/PlanResultCards';
 import { SetupChecklist } from '../components/SetupChecklist';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
 import { usePlanner } from '../context/PlannerContext';
+import { PAGE_HERO_IMAGES } from '../data/plantPhotos';
 import { BasicsDeck } from './BasicsDeck';
 import {
   BudgetTier,
@@ -129,34 +131,25 @@ export function PlanResult({
   };
 
   return (
-    <div className="step-enter print-container min-h-[100dvh] w-full bg-bg flex flex-col justify-between max-w-3xl lg:max-w-4xl mx-auto">
+    <div className="step-enter print-container min-h-[100dvh] w-full bg-bg flex flex-col justify-between">
       <div className="print-only pb-3 mb-3 border-b border-border">
         <h1 className="font-display text-headline-md text-text-primary">
           {t.result.printTitle}
         </h1>
       </div>
 
-      <header className="no-print w-full bg-bg px-4 sm:px-6 pt-5 pb-3 border-b border-border">
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={t.result.backAriaLabel}
-            className="w-11 h-11 -ml-2 rounded-full bg-transparent text-text-primary inline-flex items-center justify-center transition-colors hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <MaterialIcon name="arrow_back" size={22} weight={600} />
-          </button>
-          <h1 className="font-display text-headline-md text-text-primary">
-            {t.result.heading}
-          </h1>
-        </div>
-      </header>
+      <PageHeroHeader
+        compact
+        title={t.result.heading}
+        subtitle={`${plantCountText} · ${potCountText} · ${
+          startMode === 'scratch' ? t.result.summaryModeScratch : t.result.summaryModeExisting
+        }`}
+        imageUrl={PAGE_HERO_IMAGES.planner}
+        imageAlt="Terrace garden plan"
+        backButton={{ label: 'Plants', onClick: onBack }}
+      />
 
-      <main className="flex-1 flex flex-col gap-4 px-4 sm:px-6 py-4 w-full">
-        <p className="font-body text-body-md text-text-muted tabular-nums">
-          {plantCountText} · {potCountText} ·{' '}
-          {startMode === 'scratch' ? t.result.summaryModeScratch : t.result.summaryModeExisting}
-        </p>
+      <main className="flex-1 flex flex-col gap-4 px-4 sm:px-6 py-4 w-full max-w-3xl lg:max-w-4xl mx-auto">
 
         {error && (
           <div

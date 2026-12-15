@@ -9,7 +9,6 @@ import {
   BudgetTier,
   PlanResponseData,
   PlantId,
-  PriceBenchmark,
   StartMode,
   UnitCostOverrides,
 } from '../types/garden';
@@ -19,7 +18,8 @@ import {
   PlanShareActions,
   PotSizeCustomizerCard,
 } from './PlanResultCards';
-import { PriceCheckInline, PriceVerificationPanel } from './PriceCheckLinks';
+import { PriceVerificationPanel } from './PriceCheckLinks';
+import { SoilMixVisualBar } from './SoilMixVisualBar';
 
 interface CalmPlanSheetProps {
   plan: PlanResponseData;
@@ -69,10 +69,6 @@ export function CalmPlanSheet({
   const [potsOpen, setPotsOpen] = useState(false);
   const [verifyPricesOpen, setVerifyPricesOpen] = useState(false);
 
-  const benchmarkMap = new Map<string, PriceBenchmark>(
-    priceBenchmarks.map((b) => [b.container_id ? `container:${b.container_id}` : b.id, b])
-  );
-
   const includeTools = budgetTier !== 'starter';
   const cocopeatExpandedL = Math.round(plan.soil_mix.cocopeat_kg * 12);
   const warningsCount =
@@ -84,19 +80,29 @@ export function CalmPlanSheet({
       <article className="warm-card-tinted rounded-2xl border-t-[3px] border-t-primary p-4 sm:p-5 flex flex-col gap-3.5">
         <header className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5">
-            <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
-              What you need ({plan.total_pots} {plan.total_pots === 1 ? 'pot' : 'pots'})
+            <span className="font-label text-[12px] text-text-muted">
+              What you need · {plan.total_pots} {plan.total_pots === 1 ? 'pot' : 'pots'}
             </span>
             <div className="font-display text-display-lg-mobile md:text-[32px] leading-tight text-text-primary tabular-nums">
               {formatWhole(plan.cost_breakdown.total_inr)}
             </div>
           </div>
           <span className="px-2.5 py-1 rounded-full bg-surface border border-border font-mono text-[12px] text-text-primary tabular-nums">
-            {Math.round(plan.soil_mix.total_volume_liters)} L mix
+            ~{plan.wet_weight_kg} kg wet
           </span>
         </header>
 
-        {/* Simple Shopping Items */}
+        <div className="rounded-xl bg-surface border border-border p-3">
+          <SoilMixVisualBar
+            compact
+            soilKg={plan.soil_mix.garden_soil_kg}
+            cocopeatKg={plan.soil_mix.cocopeat_kg}
+            vermicompostKg={plan.soil_mix.vermicompost_kg}
+            totalLiters={Math.round(plan.soil_mix.total_volume_liters)}
+          />
+        </div>
+
+        {/* Clean, Scannable Shopping Items */}
         <ul className="rounded-xl bg-surface border border-border divide-y divide-border">
           {startMode === 'scratch' &&
             plan.containers.map((group) => {
@@ -115,10 +121,6 @@ export function CalmPlanSheet({
                         For {assigned.join(', ')}
                       </div>
                     )}
-                    <PriceCheckInline
-                      benchmark={benchmarkMap.get(`container:${group.container_id}`)}
-                      compact
-                    />
                   </div>
                   <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
                     {formatAmount(group.total_price_inr)}
@@ -133,7 +135,6 @@ export function CalmPlanSheet({
                 Garden soil · <strong className="font-mono">{plan.soil_mix.garden_soil_kg} kg</strong>
               </div>
               <div className="font-body text-[12px] text-text-muted">40% base</div>
-              <PriceCheckInline benchmark={benchmarkMap.get('garden_soil')} compact />
             </div>
             <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
               {formatAmount(plan.cost_breakdown.garden_soil_inr)}
@@ -146,9 +147,8 @@ export function CalmPlanSheet({
                 Cocopeat (dry) · <strong className="font-mono">{plan.soil_mix.cocopeat_kg} kg</strong>
               </div>
               <div className="font-body text-[12px] text-text-muted">
-                30% lightener (expands to ~{cocopeatExpandedL} L)
+                30% lightener (swells to ~{cocopeatExpandedL} L)
               </div>
-              <PriceCheckInline benchmark={benchmarkMap.get('cocopeat')} compact />
             </div>
             <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
               {formatAmount(plan.cost_breakdown.cocopeat_inr)}
@@ -161,7 +161,6 @@ export function CalmPlanSheet({
                 Vermicompost · <strong className="font-mono">{plan.soil_mix.vermicompost_kg} kg</strong>
               </div>
               <div className="font-body text-[12px] text-text-muted">30% slow-release feed</div>
-              <PriceCheckInline benchmark={benchmarkMap.get('vermicompost')} compact />
             </div>
             <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
               {formatAmount(plan.cost_breakdown.vermicompost_inr)}
@@ -173,7 +172,6 @@ export function CalmPlanSheet({
               <div className="font-body text-[14px] text-text-primary">
                 Neem cake powder · <strong className="font-mono">{plan.soil_mix.neem_cake_g} g</strong>
               </div>
-              <PriceCheckInline benchmark={benchmarkMap.get('neem_cake')} compact />
             </div>
             <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
               {formatAmount(plan.cost_breakdown.neem_cake_inr)}
@@ -272,7 +270,7 @@ export function CalmPlanSheet({
             <aside
               key={warning.id}
               role="status"
-              className="warm-card rounded-xl border-l-4 border-l-status-error p-3.5 flex items-start gap-2.5"
+              className="warm-card rounded-xl border border-status-error/50 bg-status-error/10 p-3.5 flex items-start gap-2.5"
             >
               <MaterialIcon name="warning" size={20} className="text-status-error mt-0.5 shrink-0" />
               <p className="font-body text-[13px] text-text-primary text-pretty">
@@ -284,7 +282,7 @@ export function CalmPlanSheet({
             <aside
               key={warning.id}
               role="status"
-              className="warm-card rounded-xl border-l-4 border-l-status-warning p-3.5 flex items-start gap-2.5"
+              className="warm-card rounded-xl border border-status-warning/50 bg-status-warning/10 p-3.5 flex items-start gap-2.5"
             >
               <MaterialIcon name="wb_twilight" size={20} className="text-status-warning mt-0.5 shrink-0" />
               <p className="font-body text-[13px] text-text-primary text-pretty">

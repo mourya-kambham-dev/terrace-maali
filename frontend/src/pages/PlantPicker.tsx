@@ -226,7 +226,6 @@ export function PlantPicker({
                 onToggleTip={(id) =>
                   setExpandedTipId((prev) => (prev === id ? null : id))
                 }
-                minimal
                 sunlightBand={sunlightBand}
               />
             ))}

@@ -17,6 +17,7 @@ import {
   SunlightBand,
 } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
+import { PlantVisualThumb } from './PlantVisualThumb';
 
 const STAGES: { id: GrowthStage; label: string; icon: string }[] = [
   { id: 'seedling', label: 'Just planted', icon: 'spa' },
@@ -62,6 +63,8 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
     Boolean(potOverrides[initialPlantId])
   );
   const [whyOpen, setWhyOpen] = useState(false);
+  const [careTab, setCareTab] = useState<'fix' | 'stage'>('fix');
+  const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
 
   const [diagnosis, setDiagnosis] = useState<CareDiagnoseResponse | null>(null);
   const [isDiagnosing, setIsDiagnosing] = useState(false);
@@ -172,88 +175,73 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
         aria-label={t.care.controlsAria}
         className="warm-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4"
       >
-        {/* 1. Plant + 2. Stage */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end">
-          <label className="md:col-span-4 flex flex-col gap-1.5">
-            <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
-              1. Which plant?
-            </span>
-            <select
-              value={plantId}
-              onChange={(e) => handleSelectPlant(e.target.value)}
-              className="min-h-[44px] px-3 py-1.5 rounded-xl bg-raised border border-border font-body text-[14px] text-text-primary focus:border-accent focus:outline-none"
-            >
-              {plants.length === 0 ? (
-                <option value="tomato">Tomato</option>
-              ) : selectedEntries.length > 0 ? (
-                <>
-                  <optgroup label="Your planned pots">
-                    {selectedEntries.map((entry) => {
-                      const p = plants.find((pl) => pl.id === entry.plant_id);
-                      if (!p) return null;
-                      return (
-                        <option key={`planned-${p.id}`} value={p.id}>
-                          {p.name.en}
-                        </option>
-                      );
-                    })}
-                  </optgroup>
-                  <optgroup label="All terrace plants">
-                    {plants
-                      .filter((p) => !selectedEntries.some((e) => e.plant_id === p.id))
-                      .map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name.en}
-                        </option>
-                      ))}
-                  </optgroup>
-                </>
-              ) : (
-                plants.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name.en}
-                  </option>
-                ))
-              )}
-            </select>
-          </label>
+        <div className="flex flex-col gap-2">
+          <span className="font-label text-[12px] text-text-muted">
+            1. Pick your plant
+          </span>
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            {(plants.length > 0 ? plants : [{ id: 'tomato', name: { en: 'Tomato' } }]).map((p) => {
+              const active = plantId === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => handleSelectPlant(p.id)}
+                  className={`shrink-0 min-h-[42px] pl-1.5 pr-3 py-1 rounded-full border inline-flex items-center gap-2 transition-colors ${
+                    active
+                      ? 'bg-primary text-on-primary border-primary shadow-sm'
+                      : 'bg-raised border-border text-text-primary hover:border-primary'
+                  }`}
+                >
+                  <PlantVisualThumb
+                    plantId={p.id}
+                    plantName={p.name.en}
+                    className="w-7 h-7"
+                    roundedClass="rounded-full"
+                  />
+                  <span className="font-label text-[12px] whitespace-nowrap">{p.name.en}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-          <div className="md:col-span-8 flex flex-col gap-1.5">
-            <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
-              2. Growth stage
-            </span>
-            <div
-              className="grid grid-cols-2 sm:grid-cols-4 gap-1.5"
-              role="radiogroup"
-              aria-label={t.care.stageLabel}
-            >
-              {STAGES.map((item) => {
-                const active = stage === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => setStage(item.id)}
-                    className={`min-h-[44px] px-2.5 py-1.5 rounded-xl border text-left flex items-center gap-1.5 transition-colors ${
-                      active
-                        ? 'bg-primary text-on-primary border-primary'
-                        : 'bg-raised text-text-primary border-border hover:border-selected-border'
-                    }`}
-                  >
-                    <MaterialIcon
-                      name={item.icon}
-                      size={16}
-                      className={active ? 'text-on-primary' : 'text-accent-text'}
-                    />
-                    <span className="font-label text-[12px] leading-tight truncate">
-                      {item.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+        {/* 2. Stage */}
+        <div className="flex flex-col gap-1.5">
+          <span className="font-label text-[12px] text-text-muted">
+            2. Growth stage
+          </span>
+          <div
+            className="grid grid-cols-2 sm:grid-cols-4 gap-1.5"
+            role="radiogroup"
+            aria-label={t.care.stageLabel}
+          >
+            {STAGES.map((item) => {
+              const active = stage === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setStage(item.id)}
+                  className={`min-h-[42px] px-2.5 py-1.5 rounded-xl border text-left flex items-center gap-1.5 transition-colors ${
+                    active
+                      ? 'bg-primary text-on-primary border-primary'
+                      : 'bg-raised text-text-primary border-border hover:border-selected-border'
+                  }`}
+                >
+                  <MaterialIcon
+                    name={item.icon}
+                    size={16}
+                    className={active ? 'text-on-primary' : 'text-accent-text'}
+                  />
+                  <span className="font-label text-[12px] leading-tight truncate">
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -390,7 +378,7 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
           {diagnosis.pot_check && (
             <aside
               role="status"
-              className="warm-card rounded-xl border-l-4 border-l-status-error p-3.5 flex items-start gap-2.5"
+              className="warm-card rounded-xl border border-status-error/50 bg-status-error/10 p-3.5 flex items-start gap-2.5"
             >
               <MaterialIcon name="warning" size={20} className="text-status-error mt-0.5 shrink-0" />
               <p className="font-body text-[13px] text-text-primary text-pretty">
@@ -403,7 +391,7 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
           {diagnosis.sunlight_check && (
             <aside
               role="status"
-              className="warm-card rounded-xl border-l-4 border-l-status-warning p-3.5 flex items-start gap-2.5"
+              className="warm-card rounded-xl border border-status-warning/50 bg-status-warning/10 p-3.5 flex items-start gap-2.5"
             >
               <MaterialIcon name="wb_twilight" size={20} className="text-status-warning mt-0.5 shrink-0" />
               <p className="font-body text-[13px] text-text-primary text-pretty">
@@ -413,12 +401,43 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
             </aside>
           )}
 
-          {diagnosis.matched_symptom ? (
+          {diagnosis.matched_symptom && (
+            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-surface border border-border self-start">
+              <button
+                type="button"
+                onClick={() => setCareTab('fix')}
+                className={`min-h-[36px] px-3.5 py-1.5 rounded-lg font-label text-[12px] transition-colors ${
+                  careTab === 'fix' ? 'bg-primary text-on-primary' : 'text-text-primary hover:bg-raised'
+                }`}
+              >
+                5-Sec Check &amp; Fix
+              </button>
+              <button
+                type="button"
+                onClick={() => setCareTab('stage')}
+                className={`min-h-[36px] px-3.5 py-1.5 rounded-lg font-label text-[12px] transition-colors ${
+                  careTab === 'stage' ? 'bg-primary text-on-primary' : 'text-text-primary hover:bg-raised'
+                }`}
+              >
+                Routine {STAGES.find((s) => s.id === diagnosis.stage_guidance.stage)?.label} Care
+              </button>
+            </div>
+          )}
+
+          {diagnosis.matched_symptom && careTab === 'fix' ? (
             <article className="warm-card-tinted rounded-2xl border-t-[3px] border-t-primary p-4 sm:p-5 flex flex-col gap-3.5">
-              <header className="flex items-center justify-between gap-2">
-                <h2 className="font-title text-title-lg text-text-primary">
-                  {diagnosis.matched_symptom.symptom_title.en}
-                </h2>
+              <header className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <PlantVisualThumb
+                    plantId={diagnosis.plant.id}
+                    plantName={diagnosis.plant.name.en}
+                    className="w-11 h-11"
+                    roundedClass="rounded-xl"
+                  />
+                  <h2 className="font-title text-title-lg text-text-primary leading-snug">
+                    {diagnosis.matched_symptom.symptom_title.en}
+                  </h2>
+                </div>
                 <span className="px-2.5 py-0.5 rounded-full bg-surface border border-border font-label text-[12px] text-text-muted shrink-0">
                   {diagnosis.plant.name.en}
                 </span>
@@ -435,30 +454,53 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
                 </p>
               </div>
 
-              {/* 2. Do this today */}
+              {/* 2. Checkable Today's Fix Steps */}
               <div className="flex flex-col gap-1.5">
                 <span className="font-label text-[13px] text-text-primary">
-                  Do this today
+                  Do this today (tap to check off)
                 </span>
                 <ol className="flex flex-col gap-2">
-                  {diagnosis.matched_symptom.immediate_fix_steps.map((step, idx) => (
-                    <li
-                      key={step}
-                      className="rounded-xl bg-surface border border-border p-3 flex items-start gap-2.5"
-                    >
-                      <span className="w-5 h-5 rounded-full bg-primary text-on-primary font-mono text-[11px] font-bold inline-flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
-                        {idx + 1}
-                      </span>
-                      <span className="font-body text-[14px] text-text-primary text-pretty">
-                        {step}
-                      </span>
-                    </li>
-                  ))}
+                  {diagnosis.matched_symptom.immediate_fix_steps.map((step, idx) => {
+                    const stepKey = `${diagnosis.matched_symptom!.id}:${idx}`;
+                    const done = Boolean(checkedSteps[stepKey]);
+                    return (
+                      <li key={step}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCheckedSteps((prev) => ({ ...prev, [stepKey]: !done }))
+                          }
+                          className={`w-full text-left rounded-xl border p-3 flex items-start gap-2.5 transition-colors ${
+                            done
+                              ? 'bg-raised/60 border-status-success/50 opacity-75'
+                              : 'bg-surface border-border hover:border-primary'
+                          }`}
+                        >
+                          <span
+                            className={`w-5 h-5 rounded-full font-mono text-[11px] font-bold inline-flex items-center justify-center shrink-0 mt-0.5 tabular-nums ${
+                              done
+                                ? 'bg-status-success text-white'
+                                : 'bg-primary text-on-primary'
+                            }`}
+                          >
+                            {done ? '✓' : idx + 1}
+                          </span>
+                          <span
+                            className={`font-body text-[14px] text-text-primary text-pretty ${
+                              done ? 'line-through' : ''
+                            }`}
+                          >
+                            {step}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ol>
               </div>
 
               {/* 3. Avoid this mistake */}
-              <div className="rounded-xl bg-surface border-l-4 border-l-status-error border border-border p-3 flex items-start gap-2">
+              <div className="rounded-xl bg-status-error/10 border border-status-error/40 p-3 flex items-start gap-2">
                 <MaterialIcon name="block" size={17} className="text-status-error mt-0.5 shrink-0" />
                 <p className="font-body text-[13px] text-text-primary text-pretty">
                   <strong className="font-label">Skip this mistake:</strong>{' '}

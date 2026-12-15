@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { fetchPlants } from '../api/client';
 import { CareTroubleshooter } from '../components/CareTroubleshooter';
 import { MaterialIcon } from '../components/MaterialIcon';
+import { PageHeroHeader } from '../components/PageHeroHeader';
 import { PlantCard } from '../components/PlantCard';
 import { filterPlantsList, PlantSearchFilterBar } from '../components/PlantSearchFilterBar';
 import { StarterBundlesBar } from '../components/StarterBundlesBar';
@@ -10,6 +11,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
 import { usePlanner } from '../context/PlannerContext';
+import { PAGE_HERO_IMAGES } from '../data/plantPhotos';
 import { ApiPlant, PlantFilter, StartMode, SunlightBand } from '../types/garden';
 import { buildWhatsAppShareUrl } from '../utils/planShare';
 
@@ -191,57 +193,62 @@ export function DesktopWorkbench({
   ];
 
   return (
-    <div className="step-enter max-w-7xl mx-auto px-6 py-6 print-container flex flex-col gap-5">
-      {/* Simple Top Fork: Starting / Adding vs Already Growing */}
-      <header className="no-print flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
-        <div className="flex flex-col gap-0.5">
-          <h1 className="font-display text-headline-md text-text-primary">
-            {journeyMode === 'plan'
-              ? 'Plan your pots & soil mix'
-              : 'Care & fix existing plants'}
-          </h1>
-          <p className="font-body text-body-md text-text-muted">
-            {journeyMode === 'plan'
-              ? 'Answer two quick questions, pick a bundle or plants, and get your nursery list.'
-              : 'Quick physical checks and exact fixes for plants already in pots.'}
-          </p>
-        </div>
+    <div className="step-enter w-full bg-bg flex flex-col">
+      <PageHeroHeader
+        compact
+        title={
+          journeyMode === 'plan'
+            ? 'Plan your pots & soil mix'
+            : 'Care & fix growing plants'
+        }
+        subtitle={
+          journeyMode === 'plan'
+            ? 'Pick a 1-tap starter bundle or individual crops to compute exact bags, 40-30-30 soil weights, and roof load.'
+            : 'Run a 5-second physical check by growth stage, container fit, and leaf symptoms.'
+        }
+        imageUrl={
+          journeyMode === 'plan' ? PAGE_HERO_IMAGES.planner : PAGE_HERO_IMAGES.care
+        }
+        imageAlt="Sunlit terrace garden grow bags and nursery plants"
+        actions={
+          <div
+            role="tablist"
+            aria-label="Choose your gardening stage"
+            className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/10 border border-white/20"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={journeyMode === 'plan'}
+              onClick={() => setJourneyMode('plan')}
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg font-label text-[12px] inline-flex items-center justify-center gap-1.5 transition-colors ${
+                journeyMode === 'plan'
+                  ? 'bg-primary text-on-primary shadow'
+                  : 'text-white/85 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              <MaterialIcon name="shopping_bag" size={16} />
+              <span>Plan New Pots</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={journeyMode === 'care'}
+              onClick={() => setJourneyMode('care')}
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg font-label text-[12px] inline-flex items-center justify-center gap-1.5 transition-colors ${
+                journeyMode === 'care'
+                  ? 'bg-primary text-on-primary shadow'
+                  : 'text-white/85 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              <MaterialIcon name="healing" size={16} />
+              <span>Care &amp; Fix</span>
+            </button>
+          </div>
+        }
+      />
 
-        <div
-          role="tablist"
-          aria-label="Choose your gardening stage"
-          className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface border border-border"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={journeyMode === 'plan'}
-            onClick={() => setJourneyMode('plan')}
-            className={`min-h-[42px] px-4 py-2 rounded-lg font-label text-[13px] inline-flex items-center justify-center gap-2 transition-colors ${
-              journeyMode === 'plan'
-                ? 'bg-primary text-on-primary'
-                : 'text-text-primary hover:bg-raised'
-            }`}
-          >
-            <MaterialIcon name="shopping_bag" size={17} />
-            <span>Plan New Pots</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={journeyMode === 'care'}
-            onClick={() => setJourneyMode('care')}
-            className={`min-h-[42px] px-4 py-2 rounded-lg font-label text-[13px] inline-flex items-center justify-center gap-2 transition-colors ${
-              journeyMode === 'care'
-                ? 'bg-primary text-on-primary'
-                : 'text-text-primary hover:bg-raised'
-            }`}
-          >
-            <MaterialIcon name="healing" size={17} />
-            <span>Already Growing? Care &amp; Fix</span>
-          </button>
-        </div>
-      </header>
+      <div className="max-w-7xl w-full mx-auto px-6 py-6 print-container flex flex-col gap-5">
 
       {journeyMode === 'care' ? (
         <div className="max-w-3xl w-full mx-auto">
@@ -399,7 +406,6 @@ export function DesktopWorkbench({
                     onTogglePlant={togglePlant}
                     onChangeQuantity={changeQuantity}
                     onToggleTip={(id) => setExpandedTipId((prev) => (prev === id ? null : id))}
-                    minimal
                     sunlightBand={sunlightBand}
                   />
                 ))}
@@ -436,6 +442,7 @@ export function DesktopWorkbench({
           />
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MaterialIcon } from '../components/MaterialIcon';
+import { PageHeroHeader } from '../components/PageHeroHeader';
+import { PlantVisualThumb } from '../components/PlantVisualThumb';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
+import { PAGE_HERO_IMAGES } from '../data/plantPhotos';
 import { SavedPlanRecord } from '../types/garden';
 import { deleteSavedPlanForUser, readSavedPlansForUser } from '../utils/savedPlans';
 
@@ -73,42 +76,27 @@ export function SavedPlansPage({
   }, [compareKeys, plans]);
 
   return (
-    <div className="step-enter min-h-[100dvh] w-full bg-bg flex flex-col max-w-3xl mx-auto">
-      <header className="w-full bg-bg px-4 sm:px-6 pt-5 pb-3 border-b border-border flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={t.saved.backAriaLabel}
-            className="w-11 h-11 -ml-2 rounded-full bg-transparent text-text-primary inline-flex items-center justify-center transition-colors hover:bg-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <MaterialIcon name="arrow_back" size={22} weight={600} />
-          </button>
-          <div className="flex items-baseline gap-2">
-            <h1 className="font-display text-headline-md text-text-primary">
-              {t.saved.heading}
-            </h1>
-            {plans.length > 0 && (
-              <span className="font-label text-[13px] text-text-muted tabular-nums">
-                ({plans.length})
-              </span>
-            )}
-          </div>
-        </div>
-
-        {plans.length > 0 && (
+    <div className="step-enter min-h-[100dvh] w-full bg-bg flex flex-col">
+      <PageHeroHeader
+        compact
+        title={t.saved.heading}
+        subtitle="Reopen any saved mix, compare estimated roof loads and costs side-by-side, or start a fresh layout."
+        imageUrl={PAGE_HERO_IMAGES.saved}
+        imageAlt="Potted plants on a sunlit rooftop terrace"
+        backButton={{ label: 'Back', onClick: onBack }}
+        actions={
           <button
             type="button"
             onClick={onStartNew}
-            className="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-surface-elevated border border-border font-label text-[13px] text-text-primary inline-flex items-center gap-1.5 hover:border-primary transition-colors"
+            className="min-h-[38px] px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-[12px] inline-flex items-center gap-1.5 hover:bg-primary-hover transition-colors shadow"
           >
-            <MaterialIcon name="add" size={16} weight={600} className="text-primary" />
+            <MaterialIcon name="add" size={16} weight={600} />
             <span>{t.saved.startNewButton}</span>
           </button>
-        )}
-      </header>
+        }
+      />
 
-      <main className="flex-1 px-4 sm:px-6 py-5 flex flex-col gap-4">
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-4">
         {plans.length >= 2 && (
           <div className="flex items-center justify-between gap-2 px-1">
             <p className="font-body text-[13px] text-text-muted inline-flex items-center gap-1.5">
@@ -246,9 +234,25 @@ export function SavedPlansPage({
                           {dateLabel}
                         </span>
                       </div>
-                      <p className="font-body text-body-md text-text-primary truncate">
-                        {plantList}
-                      </p>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center -space-x-2 shrink-0">
+                          {Object.entries(item.selectedPlants)
+                            .filter(([, count]) => count > 0)
+                            .slice(0, 4)
+                            .map(([pid]) => (
+                              <PlantVisualThumb
+                                key={pid}
+                                plantId={pid}
+                                plantName={pid}
+                                className="w-7 h-7 ring-2 ring-surface"
+                                roundedClass="rounded-full"
+                              />
+                            ))}
+                        </div>
+                        <p className="font-body text-body-md text-text-primary truncate">
+                          {plantList}
+                        </p>
+                      </div>
                       <div className="flex flex-wrap items-center gap-2 font-mono text-[12px] text-text-muted tabular-nums">
                         <span className="px-2 py-0.5 rounded-md bg-raised border border-border text-text-primary">
                           {item.plan.total_pots} {t.saved.potsLabel}

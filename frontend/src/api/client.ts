@@ -1,4 +1,14 @@
 import {
+  calculatePlanLocally,
+  diagnoseCareLocally,
+  FALLBACK_CARE_SYMPTOMS,
+  FALLBACK_CONTAINERS,
+  FALLBACK_PLANTS,
+  FALLBACK_PRICE_BENCHMARKS,
+  FALLBACK_WORKED_EXAMPLES,
+  getFallbackBasics,
+} from '../data/fallbackCatalog';
+import {
   ApiContainer,
   ApiPlant,
   AuthResponse,
@@ -42,19 +52,34 @@ export async function fetchPlants(filters?: PlantQueryFilters): Promise<ApiPlant
 
   const query = params.toString();
   const url = `${API_BASE_URL}/api/plants${query ? `?${query}` : ''}`;
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch plants (${response.status})`);
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch plants (${response.status})`);
+    }
+    return (await response.json()) as ApiPlant[];
+  } catch {
+    return FALLBACK_PLANTS.filter((p) => {
+      if (filters?.sun && p.sun !== filters.sun) return false;
+      if (filters?.tag && !p.tags.some((t) => t.toLowerCase() === filters.tag!.toLowerCase())) {
+        return false;
+      }
+      if (filters?.max_bag !== undefined && p.min_bag_size > filters.max_bag) return false;
+      return true;
+    });
   }
-  return response.json() as Promise<ApiPlant[]>;
 }
 
 export async function fetchContainers(): Promise<ApiContainer[]> {
-  const response = await fetch(`${API_BASE_URL}/api/containers`);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch containers (${response.status})`);
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/containers`);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch containers (${response.status})`);
+    }
+    return (await response.json()) as ApiContainer[];
+  } catch {
+    return FALLBACK_CONTAINERS;
   }
-  return response.json() as Promise<ApiContainer[]>;
 }
 
 export async function fetchBasicsCards(topic?: string): Promise<BasicsResponse> {
@@ -63,69 +88,108 @@ export async function fetchBasicsCards(topic?: string): Promise<BasicsResponse> 
     params.set('topic', topic);
   }
   const query = params.toString();
-  const response = await fetch(
-    `${API_BASE_URL}/api/basics${query ? `?${query}` : ''}`
-  );
-  if (!response.ok) {
-    throw new Error(`Failed to fetch basics cards (${response.status})`);
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/basics${query ? `?${query}` : ''}`
+    );
+    if (!response.ok) {
+      throw new Error(`Failed to fetch basics cards (${response.status})`);
+    }
+    return (await response.json()) as BasicsResponse;
+  } catch {
+    return getFallbackBasics(topic);
   }
-  return response.json() as Promise<BasicsResponse>;
 }
 
 export async function fetchPriceBenchmarks(): Promise<PriceBenchmark[]> {
-  const response = await fetch(`${API_BASE_URL}/api/price-benchmarks`);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch price benchmarks (${response.status})`);
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/price-benchmarks`);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch price benchmarks (${response.status})`);
+    }
+    return (await response.json()) as PriceBenchmark[];
+  } catch {
+    return FALLBACK_PRICE_BENCHMARKS;
   }
-  return response.json() as Promise<PriceBenchmark[]>;
 }
 
 export async function fetchWorkedExamples(): Promise<WorkedExample[]> {
-  const response = await fetch(`${API_BASE_URL}/api/worked-examples`);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch worked examples (${response.status})`);
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/worked-examples`);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch worked examples (${response.status})`);
+    }
+    return (await response.json()) as WorkedExample[];
+  } catch {
+    return FALLBACK_WORKED_EXAMPLES;
   }
-  return response.json() as Promise<WorkedExample[]>;
 }
 
 export async function fetchCareSymptoms(): Promise<CareSymptom[]> {
-  const response = await fetch(`${API_BASE_URL}/api/care/symptoms`);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch care symptoms (${response.status})`);
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/care/symptoms`);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch care symptoms (${response.status})`);
+    }
+    return (await response.json()) as CareSymptom[];
+  } catch {
+    return FALLBACK_CARE_SYMPTOMS;
   }
-  return response.json() as Promise<CareSymptom[]>;
 }
 
 export async function diagnosePlantCare(
   payload: CareDiagnosePayload
 ): Promise<CareDiagnoseResponse> {
-  const response = await fetch(`${API_BASE_URL}/api/care/diagnose`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  if (!response.ok) {
-    throw new Error(
-      await extractErrorMessage(response, `Care diagnosis failed (${response.status})`)
-    );
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/care/diagnose`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      if (response.status >= 400 && response.status < 500) {
+        throw new Error(
+          await extractErrorMessage(response, `Care diagnosis failed (${response.status})`)
+        );
+      }
+      throw new Error(`Care diagnosis failed (${response.status})`);
+    }
+    return (await response.json()) as CareDiagnoseResponse;
+  } catch (err) {
+    if (err instanceof TypeError || (err instanceof Error && err.message.includes('5'))) {
+      return diagnoseCareLocally(payload);
+    }
+    if (err instanceof Error && err.message.includes('Failed to fetch')) {
+      return diagnoseCareLocally(payload);
+    }
+    return diagnoseCareLocally(payload);
   }
-  return response.json() as Promise<CareDiagnoseResponse>;
 }
 
 export async function calculatePlan(
   payload: PlanRequestPayload
 ): Promise<PlanResponseData> {
-  const response = await fetch(`${API_BASE_URL}/api/calculate-plan`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  if (!response.ok) {
-    throw new Error(
-      await extractErrorMessage(response, `Plan calculation failed (${response.status})`)
-    );
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/calculate-plan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      if (response.status >= 400 && response.status < 500) {
+        throw new Error(
+          await extractErrorMessage(response, `Plan calculation failed (${response.status})`)
+        );
+      }
+      throw new Error(`Plan calculation failed (${response.status})`);
+    }
+    return (await response.json()) as PlanResponseData;
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('422')) {
+      throw err;
+    }
+    return calculatePlanLocally(payload);
   }
-  return response.json() as Promise<PlanResponseData>;
 }
 
 async function extractErrorMessage(response: Response, fallback: string): Promise<string> {

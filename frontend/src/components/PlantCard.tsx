@@ -1,5 +1,7 @@
 import { AnimatePresence, m } from 'framer-motion';
+import { useState } from 'react';
 import { useLang } from '../context/LangContext';
+import { PLANT_VISUALS } from '../data/plantPhotos';
 import { ApiPlant, PlantId, SunlightBand } from '../types/garden';
 import { PartialShadeIcon, PlantIcon, SunIcon } from './BrandMark';
 import { MaterialIcon } from './MaterialIcon';
@@ -15,16 +17,11 @@ interface PlantCardProps {
   sunlightBand?: SunlightBand;
 }
 
-function getHumanCue(plant: ApiPlant, sunlightBand?: SunlightBand): { text: string; warn: boolean } {
-  const needsSunWarn =
-    (sunlightBand === 'partial' || sunlightBand === 'shade') && plant.sun === 'full';
-  if (needsSunWarn) {
-    return { text: 'Needs 6+ hrs sun', warn: true };
+function getSunWarning(plant: ApiPlant, sunlightBand?: SunlightBand): string | null {
+  if ((sunlightBand === 'partial' || sunlightBand === 'shade') && plant.sun === 'full') {
+    return `Needs 6+ hrs sun`;
   }
-  const sizeWord =
-    plant.min_bag_size >= 15 ? 'Deep pot' : plant.min_bag_size >= 12 ? 'Medium pot' : 'Small pot';
-  const easyWord = plant.tags.includes('tough') ? 'Easy' : plant.sun === 'partial' ? 'Partial sun' : 'Full sun';
-  return { text: `${easyWord} · ${sizeWord}`, warn: false };
+  return null;
 }
 
 export function PlantCard({
@@ -34,149 +31,204 @@ export function PlantCard({
   onTogglePlant,
   onChangeQuantity,
   onToggleTip,
-  minimal = false,
   sunlightBand,
 }: PlantCardProps) {
   const { t } = useLang();
+  const [imgFailed, setImgFailed] = useState(false);
   const isSelected = qty > 0;
   const plantName = plant.name.en;
   const bagLabel = plant.recommended_container_id.replace('x', '×');
-  const cue = getHumanCue(plant, sunlightBand);
+  const visual = PLANT_VISUALS[plant.id];
+  const sunWarning = getSunWarning(plant, sunlightBand);
 
   return (
     <m.article
       layout
       whileHover={{ y: -2 }}
       transition={{ duration: 0.18 }}
-      className={`relative rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition-colors duration-150 ${
+      className={`group relative rounded-2xl overflow-hidden flex flex-col justify-between transition-colors duration-150 ${
         isSelected ? 'warm-card-selected' : 'warm-card hover:border-primary'
       }`}
     >
-      <div className="flex items-start justify-between gap-2">
+      {/* Top Botanical Media Frame */}
+      <div>
         <button
           type="button"
           aria-pressed={isSelected}
           onClick={() => onTogglePlant(plant.id)}
-          className="text-left flex flex-col gap-2 flex-1 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="w-full text-left block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          <div
-            className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors ${
-              isSelected
-                ? 'bg-surface-elevated border-primary/30'
-                : 'bg-surface border-border'
-            }`}
-            aria-hidden="true"
-          >
-            <PlantIcon id={plant.id} />
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <h2 className="font-label text-label-lg text-text-primary leading-snug">
-              {plantName}
-            </h2>
-            {minimal ? (
-              <p
-                className={`font-body text-[12px] leading-snug ${
-                  cue.warn ? 'text-status-warning font-medium' : 'text-text-muted'
-                }`}
-              >
-                {cue.text}
-              </p>
+          <div className="relative w-full aspect-[16/10] bg-[#0A1615] overflow-hidden border-b border-border/60">
+            {visual && !imgFailed ? (
+              <img
+                src={visual.photoUrl}
+                alt={plantName}
+                loading="lazy"
+                onError={() => setImgFailed(true)}
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
             ) : (
-              <>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {plant.sun === 'full' ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-badge-sun-bg text-badge-sun-text font-label text-[12px] leading-tight">
-                      <SunIcon />
-                      <span>
-                        {t.picker.sunFull} · {plant.sunlight_hours}
-                      </span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-badge-shade-bg text-badge-shade-text font-label text-[12px] leading-tight">
-                      <PartialShadeIcon />
-                      <span>
-                        {t.picker.sunPartial} · {plant.sunlight_hours}
-                      </span>
-                    </span>
-                  )}
-                </div>
-                <p className="font-body text-[13px] text-text-muted tabular-nums">
-                  {t.picker.minBagPrefix} {bagLabel}
-                </p>
-              </>
+              <div
+                className={`w-full h-full bg-gradient-to-br ${
+                  visual?.accentBg ?? 'from-primary/20 to-secondary/20'
+                } flex items-center justify-center`}
+              >
+                <PlantIcon id={plant.id} />
+              </div>
             )}
+            <div
+              className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-black/25"
+              aria-hidden="true"
+            />
+
+            {/* Top Row: Category & Selected Check */}
+            <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between gap-2">
+              <span className="px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-sm border border-white/15 font-mono text-[10px] uppercase tracking-wider text-white/90">
+                {visual?.categoryLabel ?? (plant.tags[1] || 'Crop')}
+              </span>
+              <AnimatePresence mode="wait">
+                {isSelected && (
+                  <m.span
+                    key="selected-check"
+                    initial={{ scale: 0.6, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0.6, opacity: 0 }}
+                    transition={{ duration: 0.16 }}
+                    className="confirm-pulse w-6 h-6 rounded-full bg-primary text-on-primary shadow flex items-center justify-center"
+                    aria-hidden="true"
+                  >
+                    <MaterialIcon name="check" size={14} weight={700} />
+                  </m.span>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Bottom Overlay: Sun Badge + Harvest Window */}
+            <div className="absolute bottom-2 inset-x-2.5 flex items-center justify-between gap-1.5">
+              {plant.sun === 'full' ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-badge-sun-bg text-badge-sun-text font-label text-[11px] leading-tight shadow-sm">
+                  <SunIcon />
+                  <span>{plant.sunlight_hours}</span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-badge-shade-bg text-badge-shade-text font-label text-[11px] leading-tight shadow-sm">
+                  <PartialShadeIcon />
+                  <span>{plant.sunlight_hours}</span>
+                </span>
+              )}
+
+              {plant.days_to_harvest && (
+                <span className="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-sm border border-white/15 font-mono text-[10px] text-white tabular-nums">
+                  {plant.days_to_harvest}
+                </span>
+              )}
+            </div>
           </div>
         </button>
 
-        <div className="flex flex-col items-end gap-1.5 shrink-0">
-          <AnimatePresence mode="wait">
-            {isSelected && (
-              <m.span
-                key="selected-check"
-                initial={{ scale: 0.6, opacity: 0, filter: 'blur(4px)' }}
-                animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }}
-                exit={{ scale: 0.6, opacity: 0, filter: 'blur(4px)' }}
-                transition={{ duration: 0.18 }}
-                className="confirm-pulse w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center"
-                aria-hidden="true"
-              >
-                <MaterialIcon name="check" size={14} weight={700} />
-              </m.span>
-            )}
-          </AnimatePresence>
-          {(!minimal || isSelected) && (
+        {/* Body Content */}
+        <div className="p-3.5 flex flex-col gap-2">
+          <div className="flex items-start justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => onTogglePlant(plant.id)}
+              className="text-left flex-1 min-w-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent rounded"
+            >
+              <h2 className="font-title text-[16px] font-bold text-text-primary leading-snug truncate">
+                {plantName}
+              </h2>
+              {plant.botanical_name && (
+                <p className="font-body italic text-[11px] text-text-muted truncate">
+                  {plant.botanical_name}
+                </p>
+              )}
+            </button>
+
             <button
               type="button"
               aria-expanded={isTipOpen}
               aria-label={`${t.picker.tipButtonAriaLabel} ${plantName}`}
               onClick={() => onToggleTip(plant.id)}
-              className={`w-10 h-10 -mr-1 rounded-full inline-flex items-center justify-center transition-colors ${
+              className={`w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 transition-colors ${
                 isTipOpen
                   ? 'bg-accent text-on-accent'
-                  : 'bg-surface border border-border text-text-muted hover:text-accent'
+                  : 'bg-raised border border-border text-text-muted hover:text-primary hover:border-primary'
               }`}
+              title="Grow guide & care specs"
             >
-              <AnimatePresence mode="wait" initial={false}>
-                <m.span
-                  key={isTipOpen ? 'tip-close' : 'tip-info'}
-                  initial={{ opacity: 0, scale: 0.75, filter: 'blur(4px)' }}
-                  animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-                  exit={{ opacity: 0, scale: 0.75, filter: 'blur(4px)' }}
-                  transition={{ duration: 0.14 }}
-                  className="inline-flex items-center justify-center"
-                >
-                  <MaterialIcon name={isTipOpen ? 'close' : 'info'} size={17} weight={600} />
-                </m.span>
-              </AnimatePresence>
+              <MaterialIcon name={isTipOpen ? 'close' : 'info'} size={16} weight={600} />
             </button>
-          )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-1.5 text-[12px] font-mono text-text-muted tabular-nums">
+            <span className="inline-flex items-center gap-1">
+              <MaterialIcon name="shopping_bag" size={13} className="text-accent-text" />
+              <span>{bagLabel}&quot; bag</span>
+            </span>
+            {sunWarning ? (
+              <span className="font-label text-[11px] text-status-warning inline-flex items-center gap-0.5">
+                <MaterialIcon name="warning" size={12} />
+                <span>{sunWarning}</span>
+              </span>
+            ) : (
+              <span className="font-label text-[11px] text-accent-text">
+                {plant.difficulty ?? 'Easy'}
+              </span>
+            )}
+          </div>
+
+          <AnimatePresence initial={false}>
+            {isTipOpen && (
+              <m.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.18 }}
+                className="overflow-hidden"
+              >
+                <div className="rounded-xl bg-raised border border-border p-2.5 flex flex-col gap-1.5 text-[12px] leading-snug">
+                  <p className="font-body text-text-primary">{plant.tip.en}</p>
+                  {plant.watering_cadence && (
+                    <div className="font-body text-text-muted">
+                      <strong className="font-label text-text-primary">Water:</strong>{' '}
+                      {plant.watering_cadence}
+                    </div>
+                  )}
+                  {plant.spacing_note && (
+                    <div className="font-body text-text-muted">
+                      <strong className="font-label text-text-primary">Spacing:</strong>{' '}
+                      {plant.spacing_note}
+                    </div>
+                  )}
+                  {plant.companions && plant.companions.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                      <span className="font-label text-[11px] text-text-muted">Pairs with:</span>
+                      {plant.companions.map((comp) => (
+                        <span
+                          key={comp}
+                          className="px-1.5 py-0.5 rounded bg-surface border border-border font-label text-[10px] text-text-primary"
+                        >
+                          {comp}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </m.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 
-      <AnimatePresence initial={false}>
-        {isTipOpen && (
-          <m.p
-            initial={{ opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.15 }}
-            className="rounded-lg bg-raised border border-line border-l-4 border-l-status-warning px-2.5 py-2 font-body text-[13px] leading-snug text-main"
-          >
-            {plant.tip.en}
-          </m.p>
-        )}
-      </AnimatePresence>
-
-      {/* Fixed-height bottom action slot prevents layout jump (Fitts' law 44px targets) */}
-      <div className="min-h-[44px] flex items-center">
+      {/* Fixed-height bottom action slot */}
+      <div className="px-3.5 pb-3.5 pt-0.5 min-h-[46px] flex items-center">
         {isSelected ? (
-          <div className="confirm-pulse w-full min-h-[44px] rounded-xl bg-raised border border-primary/40 flex items-center justify-between p-1 gap-1">
+          <div className="confirm-pulse w-full min-h-[42px] rounded-xl bg-raised border border-primary/40 flex items-center justify-between p-1 gap-1">
             <button
               type="button"
               onClick={() => onChangeQuantity(plant.id, -1)}
               aria-label={`${t.picker.decreaseQtyPrefix} ${plantName} ${t.picker.qtySuffix}`}
-              className="w-11 h-9 rounded-lg bg-surface border border-border text-text-primary inline-flex items-center justify-center hover:border-primary active:scale-90 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="w-10 h-8 rounded-lg bg-surface border border-border text-text-primary inline-flex items-center justify-center hover:border-primary active:scale-90 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <MaterialIcon name="remove" size={16} weight={600} />
             </button>
@@ -187,7 +239,7 @@ export function PlantCard({
               type="button"
               onClick={() => onChangeQuantity(plant.id, 1)}
               aria-label={`${t.picker.increaseQtyPrefix} ${plantName} ${t.picker.qtySuffix}`}
-              className="w-11 h-9 rounded-lg bg-primary text-on-primary inline-flex items-center justify-center hover:bg-primary-hover active:scale-90 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="w-10 h-8 rounded-lg bg-primary text-on-primary inline-flex items-center justify-center hover:bg-primary-hover active:scale-90 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <MaterialIcon name="add" size={16} weight={600} />
             </button>
@@ -196,7 +248,7 @@ export function PlantCard({
           <button
             type="button"
             onClick={() => onTogglePlant(plant.id)}
-            className="w-full min-h-[44px] px-3 rounded-xl bg-surface-elevated border border-border font-label text-[13px] text-text-primary inline-flex items-center justify-center gap-1.5 hover:border-primary hover:bg-raised active:scale-[0.98] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            className="w-full min-h-[42px] px-3 rounded-xl bg-surface-elevated border border-border font-label text-[13px] text-text-primary inline-flex items-center justify-center gap-1.5 hover:border-primary hover:bg-raised active:scale-[0.98] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             <MaterialIcon name="add" size={16} weight={600} className="text-primary" />
             <span>{t.workspace.addPlantLabel.replace(/^\+\s*/, '')}</span>

@@ -4,10 +4,16 @@
     "name": {
       "en": "Tomato"
     },
+    "botanical_name": "Solanum lycopersicum",
     "sun": "full",
     "sunlight_hours": "6-8 hrs",
     "min_bag_size": 12,
     "recommended_container_id": "12x12",
+    "days_to_harvest": "60–75 days",
+    "watering_cadence": "Every morning in summer; every 2 days in winter",
+    "spacing_note": "1 plant per 12×12 bag with a 3 ft bamboo stake",
+    "difficulty": "Easy",
+    "companions": ["Marigold", "Holy Basil"],
     "tags": ["tough", "vegetable", "fruiting"],
     "tip": {
       "en": "Stake the main stem early and pinch lower suckers so airflow prevents leaf blight."
@@ -18,10 +24,16 @@
     "name": {
       "en": "Coriander / Cilantro"
     },
+    "botanical_name": "Coriandrum sativum",
     "sun": "partial",
     "sunlight_hours": "3-5 hrs",
     "min_bag_size": 9,
     "recommended_container_id": "9x9",
+    "days_to_harvest": "28–35 days",
+    "watering_cadence": "Light misting until sprout, then every 1–2 days",
+    "spacing_note": "Sow 15–20 crushed seeds evenly per 9×9 bag",
+    "difficulty": "Easy",
+    "companions": ["Spinach", "Radish"],
     "tags": ["tough", "herb", "leafy"],
     "tip": {
       "en": "Gently crush whole coriander seeds into two halves before sowing for faster germination."
@@ -32,10 +44,16 @@
     "name": {
       "en": "Green Chilli"
     },
+    "botanical_name": "Capsicum annuum",
     "sun": "full",
     "sunlight_hours": "6-8 hrs",
     "min_bag_size": 12,
     "recommended_container_id": "12x12",
+    "days_to_harvest": "65–80 days",
+    "watering_cadence": "Check top 2 in; slightly dry cycle boosts fruiting",
+    "spacing_note": "1 plant per 12×12 bag",
+    "difficulty": "Easy",
+    "companions": ["Marigold", "Coriander"],
     "tags": ["tough", "vegetable", "fruiting"],
     "tip": {
       "en": "Avoid overwatering once flowering starts; slightly dry cycles encourage better fruit set."
@@ -46,10 +64,16 @@
     "name": {
       "en": "Spinach"
     },
+    "botanical_name": "Spinacia oleracea",
     "sun": "partial",
     "sunlight_hours": "3-5 hrs",
     "min_bag_size": 9,
     "recommended_container_id": "9x9",
+    "days_to_harvest": "25–35 days",
+    "watering_cadence": "Keep topsoil evenly moist; avoid midday drenching",
+    "spacing_note": "8–10 seeds per 9×9 bag, thinned to 2 in apart",
+    "difficulty": "Easy",
+    "companions": ["Coriander", "Radish"],
     "tags": ["tough", "leafy", "fast-growing"],
     "tip": {
       "en": "Harvest outer leaves first with scissors so the center keeps producing multiple cuts."
@@ -60,10 +84,16 @@
     "name": {
       "en": "Mint"
     },
+    "botanical_name": "Mentha spicata",
     "sun": "partial",
     "sunlight_hours": "3-5 hrs",
     "min_bag_size": 9,
     "recommended_container_id": "9x9",
+    "days_to_harvest": "25–30 days",
+    "watering_cadence": "Daily light watering in warm weather; keep damp",
+    "spacing_note": "3–4 stem cuttings in a dedicated 9×9 bag",
+    "difficulty": "Easy",
+    "companions": ["Tomato", "Coriander"],
     "tags": ["tough", "herb", "perennial"],
     "tip": {
       "en": "Grow mint in its own container because its runners spread aggressively and crowd neighbors."
@@ -74,10 +104,16 @@
     "name": {
       "en": "Eggplant (Brinjal)"
     },
+    "botanical_name": "Solanum melongena",
     "sun": "full",
     "sunlight_hours": "6-8 hrs",
     "min_bag_size": 15,
     "recommended_container_id": "15x15",
+    "days_to_harvest": "70–85 days",
+    "watering_cadence": "Deep morning soak; mulch top 1 in to retain moisture",
+    "spacing_note": "1 plant per 15×15 deep bag",
+    "difficulty": "Easy",
+    "companions": ["Marigold", "Spinach"],
     "tags": ["tough", "vegetable", "fruiting"],
     "tip": {
       "en": "Give brinjal a deep 15x15 bag and spray neem oil biweekly to deter aphids and shoot borers."
@@ -88,10 +124,16 @@
     "name": {
       "en": "Okra"
     },
+    "botanical_name": "Abelmoschus esculentus",
     "sun": "full",
     "sunlight_hours": "6-8 hrs",
     "min_bag_size": 12,
     "recommended_container_id": "12x12",
+    "days_to_harvest": "45–55 days",
+    "watering_cadence": "Every 1–2 days; avoid splashing foliage in evening",
+    "spacing_note": "1–2 plants per 12×12 bag",
+    "difficulty": "Easy",
+    "companions": ["Marigold", "Radish"],
     "tags": ["tough", "vegetable", "summer"],
     "tip": {
       "en": "Soak okra seeds overnight in warm water before direct sowing; harvest pods while tender."
@@ -102,10 +144,16 @@
     "name": {
       "en": "Fenugreek"
     },
+    "botanical_name": "Trigonella foenum-graecum",
     "sun": "partial",
     "sunlight_hours": "4-5 hrs",
     "min_bag_size": 9,
     "recommended_container_id": "9x9",
+    "days_to_harvest": "20–28 days",
+    "watering_cadence": "Gentle daily misting until 3 in tall",
+    "spacing_note": "Broadcast 1 tbsp seeds per 9×9 bag",
+    "difficulty": "Easy",
+    "companions": ["Spinach", "Coriander"],
     "tags": ["tough", "leafy", "fast-growing"],
     "tip": {
       "en": "Fenugreek is ready in 25-30 days; sow a fresh batch every two weeks for a steady supply."
@@ -116,10 +164,16 @@
     "name": {
       "en": "Radish"
     },
+    "botanical_name": "Raphanus sativus",
     "sun": "full",
     "sunlight_hours": "5-6 hrs",
     "min_bag_size": 9,
     "recommended_container_id": "15x12",
+    "days_to_harvest": "25–35 days",
+    "watering_cadence": "Steady moisture prevents woody or cracked roots",
+    "spacing_note": "5–6 roots spaced 3 in apart in a 15×12 wide bag",
+    "difficulty": "Easy",
+    "companions": ["Coriander", "Spinach"],
     "tags": ["root", "fast-growing"],
     "tip": {
       "en": "Keep the mix loose with cocopeat so roots grow straight without forking."
@@ -130,10 +184,16 @@
     "name": {
       "en": "Marigold"
     },
+    "botanical_name": "Tagetes erecta",
     "sun": "full",
     "sunlight_hours": "6+ hrs",
     "min_bag_size": 9,
     "recommended_container_id": "9x9",
+    "days_to_harvest": "45–55 days",
+    "watering_cadence": "Every 2 days at base; pinch spent blooms",
+    "spacing_note": "1–2 plants per 9×9 bag near fruiting crops",
+    "difficulty": "Easy",
+    "companions": ["Tomato", "Green Chilli", "Eggplant (Brinjal)"],
     "tags": ["tough", "flower", "pollinator"],
     "tip": {
       "en": "Place marigolds near tomatoes and chillies to attract pollinators and deter nematodes."
@@ -144,10 +204,16 @@
     "name": {
       "en": "Holy Basil"
     },
+    "botanical_name": "Ocimum tenuiflorum",
     "sun": "partial",
     "sunlight_hours": "4-6 hrs",
     "min_bag_size": 12,
     "recommended_container_id": "12x12",
+    "days_to_harvest": "30–40 days",
+    "watering_cadence": "Morning watering; keep drains clear during monsoon",
+    "spacing_note": "1 sturdy sapling per 12×12 bag",
+    "difficulty": "Easy",
+    "companions": ["Tomato", "Mint"],
     "tags": ["tough", "herb", "perennial"],
     "tip": {
       "en": "Pinch off flower spikes regularly to keep the plant bushy and aromatic."
@@ -158,10 +224,16 @@
     "name": {
       "en": "Curry Leaf"
     },
+    "botanical_name": "Murraya koenigii",
     "sun": "full",
     "sunlight_hours": "6+ hrs",
     "min_bag_size": 15,
     "recommended_container_id": "15x15",
+    "days_to_harvest": "60–90 days",
+    "watering_cadence": "Allow top 2 in to dry slightly between deep waterings",
+    "spacing_note": "1 sapling per 15×15 deep bag",
+    "difficulty": "Easy",
+    "companions": ["Lemongrass", "Holy Basil"],
     "tags": ["tough", "herb", "perennial"],
     "tip": {
       "en": "Feed monthly with diluted buttermilk or vermicompost; avoid waterlogging in winter."
@@ -172,10 +244,16 @@
     "name": {
       "en": "Bottle Gourd"
     },
+    "botanical_name": "Lagenaria siceraria",
     "sun": "full",
     "sunlight_hours": "6-8 hrs",
     "min_bag_size": 18,
     "recommended_container_id": "18x18",
+    "days_to_harvest": "60–75 days",
+    "watering_cadence": "Daily morning soak once vines climb trellis",
+    "spacing_note": "1 vine per 18×18 jumbo bag + 6 ft nylon trellis",
+    "difficulty": "Moderate",
+    "companions": ["Marigold", "Radish"],
     "tags": ["climber", "vegetable", "fruiting"],
     "tip": {
       "en": "Needs a sturdy terrace trellis and hand pollination in the evening if bees are scarce."
@@ -186,10 +264,16 @@
     "name": {
       "en": "Cherry Tomato"
     },
+    "botanical_name": "Solanum lycopersicum var. cerasiforme",
     "sun": "full",
     "sunlight_hours": "6-8 hrs",
     "min_bag_size": 12,
     "recommended_container_id": "12x12",
+    "days_to_harvest": "50–65 days",
+    "watering_cadence": "Consistent morning watering prevents fruit splitting",
+    "spacing_note": "1 plant per 12×12 bag with a 4 ft stake",
+    "difficulty": "Easy",
+    "companions": ["Holy Basil", "Marigold"],
     "tags": ["tough", "vegetable", "fruiting"],
     "tip": {
       "en": "Cherry tomatoes fruit more heavily and handle terrace heat better than large heirloom varieties."
@@ -200,14 +284,19 @@
     "name": {
       "en": "Lemongrass"
     },
+    "botanical_name": "Cymbopogon citratus",
     "sun": "full",
     "sunlight_hours": "5-7 hrs",
     "min_bag_size": 12,
     "recommended_container_id": "15x12",
+    "days_to_harvest": "60–75 days",
+    "watering_cadence": "2–3 times weekly; thrives in warm, well-drained mix",
+    "spacing_note": "2–3 rooted stalks in a 15×12 wide bag",
+    "difficulty": "Easy",
+    "companions": ["Curry Leaf", "Mint"],
     "tags": ["tough", "herb", "perennial"],
     "tip": {
       "en": "Cut stalks just above the base node; it regrows vigorously and helps repel terrace mosquitoes."
     }
   }
 ]
-

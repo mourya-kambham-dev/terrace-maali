@@ -2,8 +2,84 @@ import { AnimatePresence, m, PanInfo } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchBasicsCards } from '../api/client';
 import { MaterialIcon } from '../components/MaterialIcon';
+import { PageHeroHeader } from '../components/PageHeroHeader';
+import { SoilMixVisualBar } from '../components/SoilMixVisualBar';
 import { useLang } from '../context/LangContext';
+import { PAGE_HERO_IMAGES } from '../data/plantPhotos';
 import { BasicsCard, BasicsTopic } from '../types/garden';
+
+function TopicVisualCue({ topic }: { topic: BasicsTopic }) {
+  if (topic === 'soil') {
+    return (
+      <div className="rounded-xl bg-surface border border-border p-3">
+        <SoilMixVisualBar compact />
+      </div>
+    );
+  }
+  if (topic === 'sun') {
+    return (
+      <div className="rounded-xl bg-surface border border-border p-3 flex items-center justify-between gap-3 text-[12px]">
+        <div className="flex items-center gap-2">
+          <span className="px-2.5 py-1 rounded-full bg-badge-sun-bg text-badge-sun-text font-label">
+            6+ hrs · Fruiting
+          </span>
+          <span className="font-body text-text-muted">Tomato, Chilli, Brinjal</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="px-2.5 py-1 rounded-full bg-badge-shade-bg text-badge-shade-text font-label">
+            3–5 hrs · Greens
+          </span>
+        </div>
+      </div>
+    );
+  }
+  if (topic === 'containers') {
+    return (
+      <div className="rounded-xl bg-surface border border-border p-3 grid grid-cols-3 gap-2 text-center font-mono text-[11px]">
+        <div className="rounded-lg bg-raised border border-border py-1.5 px-2">
+          <div className="font-bold text-text-primary">9×9&quot;</div>
+          <div className="text-text-muted">Greens · 9.5 L</div>
+        </div>
+        <div className="rounded-lg bg-raised border border-border py-1.5 px-2">
+          <div className="font-bold text-text-primary">12×12&quot;</div>
+          <div className="text-text-muted">Tomato · 22 L</div>
+        </div>
+        <div className="rounded-lg bg-raised border border-border py-1.5 px-2">
+          <div className="font-bold text-text-primary">15×15&quot;+</div>
+          <div className="text-text-muted">25% twig base</div>
+        </div>
+      </div>
+    );
+  }
+  if (topic === 'watering') {
+    return (
+      <div className="rounded-xl bg-surface border border-border p-3 flex items-center justify-between gap-3 text-[12px]">
+        <span className="font-label text-text-primary inline-flex items-center gap-1.5">
+          <MaterialIcon name="water_drop" size={16} className="text-accent-text" />
+          <span>2-inch knuckle test at 6–9 AM</span>
+        </span>
+        <span className="font-mono text-[11px] text-text-muted">Damp ≠ soggy</span>
+      </div>
+    );
+  }
+  if (topic === 'pests') {
+    return (
+      <div className="rounded-xl bg-surface border border-border p-3 flex items-center justify-between gap-3 text-[12px]">
+        <span className="font-label text-text-primary">Neem cake → soil</span>
+        <span className="text-text-muted">·</span>
+        <span className="font-label text-text-primary">5 ml/L neem oil → dusk leaf spray</span>
+      </div>
+    );
+  }
+  return (
+    <div className="rounded-xl bg-surface border border-border p-3 flex items-center justify-between gap-3 text-[12px]">
+      <span className="font-label text-text-primary">Buy raw inputs separately</span>
+      <span className="px-2 py-0.5 rounded-full bg-savings-bg text-savings-text font-mono text-[11px]">
+        Save ~30–40%
+      </span>
+    </div>
+  );
+}
 
 type TopicFilter = 'all' | BasicsTopic;
 
@@ -157,19 +233,26 @@ export function BasicsDeck({ embedded = false, initialTopic = 'all' }: BasicsDec
       className={
         embedded
           ? 'w-full flex flex-col gap-4'
-          : 'step-enter w-full max-w-2xl lg:max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6'
+          : 'step-enter w-full bg-bg min-h-[100dvh] flex flex-col'
       }
     >
       {!embedded && (
-        <header className="flex flex-col gap-1">
-          <h1 className="font-display text-headline-md md:text-display-lg-mobile text-text-primary">
-            {t.basics.heading}
-          </h1>
-          <p className="font-body text-body-md text-text-muted">
-            {t.basics.subheading}
-          </p>
-        </header>
+        <PageHeroHeader
+          compact
+          title={t.basics.heading}
+          subtitle={t.basics.subheading}
+          imageUrl={PAGE_HERO_IMAGES.basics}
+          imageAlt="Watering potted herbs gently"
+        />
       )}
+
+      <div
+        className={
+          embedded
+            ? 'w-full flex flex-col gap-4'
+            : 'w-full max-w-2xl lg:max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6'
+        }
+      >
 
       {/* Topic filter pills */}
       <nav aria-label={t.basics.heading} className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -367,7 +450,9 @@ export function BasicsDeck({ embedded = false, initialTopic = 'all' }: BasicsDec
                     {activeCard.summary.en}
                   </p>
 
-                  <div className="rounded-xl bg-surface border border-border border-l-4 border-l-status-warning p-4 flex items-start gap-2.5">
+                  <TopicVisualCue topic={activeCard.topic} />
+
+                  <div className="rounded-xl bg-surface border border-status-warning/50 p-4 flex items-start gap-2.5">
                     <MaterialIcon name="lightbulb" size={20} className="text-status-warning mt-0.5" />
                     <p className="font-body text-body-md text-text-primary text-pretty">
                       <strong className="font-label">{t.basics.quickActionLabel}</strong>{' '}
@@ -447,7 +532,9 @@ export function BasicsDeck({ embedded = false, initialTopic = 'all' }: BasicsDec
                     {activeCard.summary.en}
                   </p>
 
-                  <div className="rounded-xl bg-surface border border-border border-l-4 border-l-status-warning p-4 flex items-start gap-2.5">
+                  <TopicVisualCue topic={activeCard.topic} />
+
+                  <div className="rounded-xl bg-surface border border-status-warning/50 p-4 flex items-start gap-2.5">
                     <MaterialIcon name="lightbulb" size={20} className="text-status-warning mt-0.5" />
                     <p className="font-body text-body-md text-text-primary text-pretty">
                       <strong className="font-label">{t.basics.quickActionLabel}</strong>{' '}
@@ -509,6 +596,7 @@ export function BasicsDeck({ embedded = false, initialTopic = 'all' }: BasicsDec
           </div>
         </>
       )}
+      </div>
     </div>
   );
 }

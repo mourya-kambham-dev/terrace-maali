@@ -25,10 +25,16 @@ export interface LocalizedText {
 export interface ApiPlant {
   id: string;
   name: LocalizedText;
+  botanical_name?: string;
   sun: 'full' | 'partial';
   sunlight_hours: string;
   min_bag_size: number;
   recommended_container_id: string;
+  days_to_harvest?: string;
+  watering_cadence?: string;
+  spacing_note?: string;
+  difficulty?: 'Easy' | 'Moderate';
+  companions?: string[];
   tags: string[];
   tip: LocalizedText;
 }

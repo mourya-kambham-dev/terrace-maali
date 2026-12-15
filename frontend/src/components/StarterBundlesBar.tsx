@@ -1,5 +1,5 @@
 import { PlantId, SunlightBand } from '../types/garden';
-import { MaterialIcon } from './MaterialIcon';
+import { PlantVisualThumb } from './PlantVisualThumb';
 
 interface StarterBundle {
   id: string;
@@ -78,14 +78,16 @@ export function StarterBundlesBar({
                   : 'warm-card hover:border-primary'
               }`}
             >
-              <div
-                className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-                  active
-                    ? 'bg-white/15 text-on-primary'
-                    : 'bg-raised border border-border text-accent-text'
-                }`}
-              >
-                <MaterialIcon name={bundle.icon} size={18} />
+              <div className="flex items-center -space-x-2 shrink-0">
+                {Object.keys(bundle.plants).map((pid) => (
+                  <PlantVisualThumb
+                    key={pid}
+                    plantId={pid}
+                    plantName={pid}
+                    className="w-7 h-7 ring-2 ring-surface"
+                    roundedClass="rounded-full"
+                  />
+                ))}
               </div>
               <div className="min-w-0">
                 <div className="font-label text-[13px] leading-tight truncate">
