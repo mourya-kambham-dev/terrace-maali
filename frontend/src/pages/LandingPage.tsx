@@ -1,4 +1,4 @@
-import { m, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { AnimatePresence, m, useInView, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { BrandLogoMark } from '../components/BrandMark';
 import { MaterialIcon } from '../components/MaterialIcon';
@@ -12,10 +12,64 @@ const SAFETY_CHAPTER_IMAGE =
   'https://images.unsplash.com/photo-1635184494625-f2f8c8c0c9e7?auto=format&fit=crop&w=1400&q=80';
 const SPECS_CHAPTER_IMAGE =
   'https://images.unsplash.com/photo-1701270631125-a17435ed3976?auto=format&fit=crop&w=1400&q=80';
-const CARE_WATERING_IMAGE =
-  'https://images.unsplash.com/photo-1562778380-180f296dd897?auto=format&fit=crop&w=1400&q=80';
-const HARVEST_BASKET_IMAGE =
-  'https://images.unsplash.com/photo-1752917680382-3ac274d84103?auto=format&fit=crop&w=1400&q=80';
+const HARVEST_STAGE_FRAMES = [
+  {
+    day: 'Day 01',
+    title: 'Soak cocopeat & open drain holes',
+    image:
+      'https://images.pexels.com/photos/6913405/pexels-photo-6913405.jpeg?auto=compress&cs=tinysrgb&w=900',
+    alt: 'Pouring water to soak dry cocopeat and potting mix',
+  },
+  {
+    day: 'Day 02',
+    title: '40-30-30 soil mix on brick risers',
+    image:
+      'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=900&q=80',
+    alt: 'Scooping blended 40-30-30 potting soil into containers',
+  },
+  {
+    day: 'Day 03',
+    title: '3-day damp-tissue seed test',
+    image:
+      'https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=900&q=80',
+    alt: 'Freshly sprouted seedlings ready to sow into grow bags',
+  },
+  {
+    day: 'Days 5–7',
+    title: 'Acclimatize saplings in partial shade',
+    image:
+      'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=900&q=80',
+    alt: 'Young potted saplings resting in partial shade before full sun',
+  },
+  {
+    day: 'Day 14',
+    title: 'Knuckle moisture check & compost',
+    image:
+      'https://images.unsplash.com/photo-1588879460618-9249e7d947d1?auto=format&fit=crop&w=900&q=80',
+    alt: 'Young coriander greens thriving over moist composted soil',
+  },
+  {
+    day: 'Day 25+',
+    title: 'Season care: summer mulch & drains',
+    image:
+      'https://images.unsplash.com/photo-1591857177580-dc82b9ac4e1e?auto=format&fit=crop&w=900&q=80',
+    alt: 'Mulched terrace greens thriving through seasonal weather',
+  },
+  {
+    day: 'Day 30–60',
+    title: 'Leaf-underside check & kitchen harvest',
+    image:
+      'https://images.unsplash.com/photo-1592841200221-a6898f307baa?auto=format&fit=crop&w=900&q=80',
+    alt: 'Ripe homegrown tomatoes ready for kitchen harvest',
+  },
+  {
+    day: 'Day 75+',
+    title: 'Sun-solarize, recharge mix & rotate',
+    image:
+      'https://images.unsplash.com/photo-1611843467160-25afb8df1074?auto=format&fit=crop&w=900&q=80',
+    alt: 'Hands refreshing soil and planting the next crop cycle',
+  },
+] as const;
 
 interface LandingPageProps {
   onOpenPlanner: () => void;
@@ -34,13 +88,6 @@ const SLAB_SPEC_TAGS = [
   '260+ GSM UV HDPE Bags',
   'Washed Low-EC Cocopeat',
   '2-in Brick / Drain Risers',
-] as const;
-
-const CARE_MILESTONES = [
-  { day: 'Day 01', title: 'Soak cocopeat & check drain holes' },
-  { day: 'Day 03', title: 'Quick seed test & shade prep' },
-  { day: 'Day 14', title: 'Knuckle moisture check & compost' },
-  { day: 'Day 30+', title: '5-second leaf & pest fix' },
 ] as const;
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
@@ -70,11 +117,32 @@ export function LandingPage({
   const { t } = useLang();
   const shouldReduceMotion = useReducedMotion();
   const isDesktop = useIsDesktopViewport();
+  const [activeStageIdx, setActiveStageIdx] = useState(0);
+  const [stageDirection, setStageDirection] = useState(1);
+  const [stageAutoPaused, setStageAutoPaused] = useState(false);
 
   const heroSectionRef = useRef<HTMLElement>(null);
   const soilPhotoRef = useRef<HTMLDivElement>(null);
   const safetySectionRef = useRef<HTMLElement>(null);
   const safetyPhotoRef = useRef<HTMLDivElement>(null);
+  const page4SectionRef = useRef<HTMLElement>(null);
+  const isPage4InView = useInView(page4SectionRef, { amount: 0.35 });
+
+  useEffect(() => {
+    if (!isPage4InView || shouldReduceMotion || stageAutoPaused) return undefined;
+    const delay = isDesktop ? 3200 : 3500;
+    const timer = window.setInterval(() => {
+      setStageDirection(1);
+      setActiveStageIdx((prev) => (prev + 1) % HARVEST_STAGE_FRAMES.length);
+    }, delay);
+    return () => window.clearInterval(timer);
+  }, [isDesktop, isPage4InView, shouldReduceMotion, stageAutoPaused]);
+
+  const advanceStage = () => {
+    setStageAutoPaused(true);
+    setStageDirection(1);
+    setActiveStageIdx((prev) => (prev + 1) % HARVEST_STAGE_FRAMES.length);
+  };
 
   // Page 1 (Desktop · Lassie): Scroll-linked shrinking hero stage
   const { scrollYProgress: heroScroll } = useScroll({
@@ -134,11 +202,11 @@ export function LandingPage({
   const revealProps = shouldReduceMotion
     ? {}
     : {
-        initial: { opacity: 0, y: 22 },
-        whileInView: { opacity: 1, y: 0 },
-        viewport: { once: true, amount: 'some' as const },
-        transition: { duration: 0.55, ease: EASE_OUT },
-      };
+      initial: { opacity: 0, y: 22 },
+      whileInView: { opacity: 1, y: 0 },
+      viewport: { once: true, amount: 'some' as const },
+      transition: { duration: 0.55, ease: EASE_OUT },
+    };
 
   const enableDesktopScroll = isDesktop && !shouldReduceMotion;
   const brandLetters = Array.from(t.appName);
@@ -158,10 +226,10 @@ export function LandingPage({
           style={
             enableDesktopScroll
               ? {
-                  scale: heroScale,
-                  borderRadius: heroRadiusRaw,
-                  y: heroYRaw,
-                }
+                scale: heroScale,
+                borderRadius: heroRadiusRaw,
+                y: heroYRaw,
+              }
               : undefined
           }
           className="relative overflow-hidden min-h-[100dvh] w-full flex flex-col justify-center origin-center"
@@ -541,15 +609,15 @@ export function LandingPage({
                 style={
                   isDesktop
                     ? {
-                        clipPath: 'url(#terrace-orchid-clip)',
-                        ...(shouldReduceMotion
-                          ? {}
-                          : {
-                              scale: safetyDesktopScale,
-                              y: safetyDesktopY,
-                              opacity: safetyDesktopOpacity,
-                            }),
-                      }
+                      clipPath: 'url(#terrace-orchid-clip)',
+                      ...(shouldReduceMotion
+                        ? {}
+                        : {
+                          scale: safetyDesktopScale,
+                          y: safetyDesktopY,
+                          opacity: safetyDesktopOpacity,
+                        }),
+                    }
                     : shouldReduceMotion
                       ? undefined
                       : { clipPath: safetyMobileCircleClip }
@@ -588,112 +656,418 @@ export function LandingPage({
       </section>
 
       {/* ===================================================================
-          PAGE 4 · Minimalist Editorial Timeline & Closing Invitation
-          Zero cards — open hairline step strip + centered CTA
+          PAGE 4 · Auto-Animated Day 1 -> Harvest Strip + Functionalities
+          Desktop: Continuous smooth horizontal stage reel (pauses on hover)
+          Mobile:  Auto-advancing single-frame slide spotlight with day pills
       =================================================================== */}
-      <section className="relative overflow-hidden min-h-[100dvh] w-full bg-surface text-main border-t border-line flex items-center">
+      <section
+        ref={page4SectionRef}
+        className="relative overflow-hidden min-h-[100dvh] w-full bg-surface text-main border-t border-line flex items-center"
+      >
         <div className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-16 lg:py-20 flex flex-col items-center gap-8 sm:gap-10">
           <m.div
             {...revealProps}
-            className="flex flex-col items-center text-center gap-5 max-w-2xl"
+            className="flex flex-col items-center text-center max-w-2xl"
           >
             <h2 className="font-display text-[34px] sm:text-[44px] lg:text-[52px] leading-[1.08] tracking-[-0.025em] font-extrabold text-main text-balance">
               From Day 1 soaking to your first harvest.
             </h2>
-
-            <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2 w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={onOpenPlanner}
-                className="group w-full sm:w-auto min-h-[52px] px-7 py-3 rounded-xl bg-btn-primary-bg text-btn-primary-text font-label text-label-lg shadow-lg inline-flex items-center justify-center gap-2 transition-colors hover:bg-btn-primary-hover active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              >
-                <span>{t.landing.openPlannerCta.replace(/\s*→$/, '')}</span>
-                <MaterialIcon
-                  name="arrow_forward"
-                  size={18}
-                  weight={600}
-                  className="transition-transform duration-150 group-hover:translate-x-1"
-                />
-              </button>
-
-              <button
-                type="button"
-                onClick={onBrowseBasics}
-                className="w-full sm:w-auto min-h-[52px] px-6 py-3 rounded-xl bg-btn-secondary-bg border-[1.5px] border-btn-secondary-border text-btn-secondary-text font-label text-label-md inline-flex items-center justify-center gap-2 hover:bg-raised transition-colors"
-              >
-                <MaterialIcon name="menu_book" size={18} />
-                <span>{t.landing.browseBasicsCta}</span>
-              </button>
-            </div>
           </m.div>
 
-          {/* Two-Frame Visual Story: Daily Care -> Fresh Home Harvest */}
-          <div className="w-full grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-            <m.div
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 'some' }}
-              transition={{ duration: 0.5, ease: EASE_OUT }}
-              className="md:col-span-5 relative overflow-hidden rounded-2xl aspect-[16/10] md:aspect-auto md:h-[220px] lg:h-[240px] border border-line shadow-md"
+          {/* Auto-Animated Stage Photos:
+              Desktop: Layered Photo Deck (Left) + Real App Functionalities (Right)
+              Mobile:  Auto-advancing single-frame slide + minimal progress dots + Functionalities below */}
+          {shouldReduceMotion ? (
+            <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {HARVEST_STAGE_FRAMES.map((frame) => (
+                <article
+                  key={frame.day}
+                  className="relative overflow-hidden rounded-2xl aspect-[4/3] border border-line shadow-md"
+                >
+                  <img
+                    src={frame.image}
+                    alt={frame.alt}
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                  <div
+                    className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"
+                    aria-hidden="true"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 p-3.5 flex flex-col gap-0.5">
+                    <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#EDAE1C]">
+                      {frame.day}
+                    </span>
+                    <span className="font-title text-[14px] font-bold text-white leading-snug">
+                      {frame.title}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : isDesktop ? (
+            <div
+              className="w-full grid grid-cols-12 gap-10 items-center"
+              onMouseEnter={() => setStageAutoPaused(true)}
+              onMouseLeave={() => setStageAutoPaused(false)}
+              aria-label="Terrace garden lifecycle and tools"
             >
-              <img
-                src={CARE_WATERING_IMAGE}
-                alt="Tending and watering potted herbs and greens"
-                loading="eager"
-                className="w-full h-full object-cover"
-              />
-              <div
-                className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent"
-                aria-hidden="true"
-              />
-              <span className="absolute left-4 bottom-3.5 font-mono text-[11px] uppercase tracking-[0.14em] text-white/90">
-                Day 1–20 · Root &amp; Leaf Care
-              </span>
-            </m.div>
+              {/* Left 7 cols: Peel-Back Photo Deck Stack + Ken Burns */}
+              <div className="col-span-7">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={advanceStage}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      advanceStage();
+                    }
+                  }}
+                  aria-label={`${HARVEST_STAGE_FRAMES[activeStageIdx].day}: ${HARVEST_STAGE_FRAMES[activeStageIdx].title}. Click to view next stage.`}
+                  className="relative w-full pr-7 pb-5 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-2xl"
+                >
+                  {/* 3rd card in stack */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-5 right-0 bottom-0 left-10 rounded-2xl overflow-hidden border border-line/60 opacity-35 scale-[0.94]"
+                  >
+                    <img
+                      src={
+                        HARVEST_STAGE_FRAMES[
+                          (activeStageIdx + 2) % HARVEST_STAGE_FRAMES.length
+                        ].image
+                      }
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/55" />
+                  </div>
 
-            <m.div
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 'some' }}
-              transition={{ duration: 0.5, delay: 0.08, ease: EASE_OUT }}
-              className="md:col-span-7 relative overflow-hidden rounded-2xl aspect-[16/10] md:aspect-auto md:h-[220px] lg:h-[240px] border border-line shadow-md"
-            >
-              <img
-                src={HARVEST_BASKET_IMAGE}
-                alt="Freshly harvested homegrown tomatoes and vegetables in a basket"
-                loading="eager"
-                className="w-full h-full object-cover"
-              />
-              <div
-                className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent"
-                aria-hidden="true"
-              />
-              <span className="absolute left-4 bottom-3.5 font-mono text-[11px] uppercase tracking-[0.14em] text-white/90">
-                Day 30+ · Kitchen Harvest
-              </span>
-            </m.div>
-          </div>
+                  {/* 2nd card in stack (springs slightly as active peels away) */}
+                  <m.div
+                    key={`peek-${activeStageIdx}`}
+                    aria-hidden="true"
+                    initial={{ scale: 0.94, opacity: 0.35 }}
+                    animate={{ scale: 0.97, opacity: 0.6 }}
+                    transition={{ duration: 0.45, ease: EASE_OUT }}
+                    className="pointer-events-none absolute top-2.5 right-3 bottom-2.5 left-5 rounded-2xl overflow-hidden border border-line/75"
+                  >
+                    <img
+                      src={
+                        HARVEST_STAGE_FRAMES[
+                          (activeStageIdx + 1) % HARVEST_STAGE_FRAMES.length
+                        ].image
+                      }
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/40" />
+                  </m.div>
 
-          {/* Borderless Hairline Timeline (No Cards) */}
-          <ol className="w-full grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 border-t border-line pt-8">
-            {CARE_MILESTONES.map((item, idx) => (
-              <m.li
-                key={item.day}
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 'some' }}
-                transition={{ duration: 0.4, delay: idx * 0.07, ease: EASE_OUT }}
-                className="flex flex-col gap-1.5"
+                  {/* Active Stage Card (Peel-back exit + Ken Burns slow zoom + masked text rise) */}
+                  <div className="relative w-full aspect-[16/10]">
+                    <AnimatePresence mode="popLayout" custom={stageDirection}>
+                      <m.article
+                        key={HARVEST_STAGE_FRAMES[activeStageIdx].day}
+                        custom={stageDirection}
+                        initial={{
+                          opacity: 0,
+                          x: stageDirection > 0 ? 36 : -36,
+                          scale: 0.94,
+                          rotate: stageDirection > 0 ? 2 : -2,
+                        }}
+                        animate={{ opacity: 1, x: 0, scale: 1, rotate: 0 }}
+                        exit={{
+                          opacity: 0,
+                          x: stageDirection > 0 ? -96 : 96,
+                          y: -12,
+                          scale: 0.92,
+                          rotate: stageDirection > 0 ? -4 : 4,
+                        }}
+                        transition={{ duration: 0.48, ease: EASE_OUT }}
+                        className="relative w-full h-full rounded-2xl overflow-hidden border border-line shadow-2xl bg-[#0A1615]"
+                      >
+                        <m.img
+                          src={HARVEST_STAGE_FRAMES[activeStageIdx].image}
+                          alt={HARVEST_STAGE_FRAMES[activeStageIdx].alt}
+                          loading="eager"
+                          initial={{ scale: 1 }}
+                          animate={{ scale: 1.07 }}
+                          transition={{ duration: 3.4, ease: 'linear' }}
+                          className="w-full h-full object-cover"
+                        />
+                        <div
+                          className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent"
+                          aria-hidden="true"
+                        />
+                        <m.div
+                          initial={{ opacity: 0, clipPath: 'inset(100% 0 0 0)', y: 10 }}
+                          animate={{ opacity: 1, clipPath: 'inset(0% 0 0 0)', y: 0 }}
+                          transition={{ duration: 0.4, delay: 0.1, ease: EASE_OUT }}
+                          className="absolute inset-x-0 bottom-0 p-6 flex flex-col gap-1"
+                        >
+                          <span className="font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-[#EDAE1C]">
+                            {HARVEST_STAGE_FRAMES[activeStageIdx].day}
+                          </span>
+                          <span className="font-display text-[22px] font-bold text-white leading-snug">
+                            {HARVEST_STAGE_FRAMES[activeStageIdx].title}
+                          </span>
+                        </m.div>
+                      </m.article>
+                    </AnimatePresence>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right 5 cols: Real App Functionalities (Direct Tool Navigation) */}
+              <nav
+                aria-label="Terrace gardening tools"
+                className="col-span-5 flex flex-col divide-y divide-line border-y border-line"
               >
-                <span className="font-mono text-[13px] font-bold tracking-wide text-primary tabular-nums">
-                  {item.day}
-                </span>
-                <span className="font-title text-[16px] sm:text-[17px] font-bold text-main leading-snug">
-                  {item.title}
-                </span>
-              </m.li>
-            ))}
-          </ol>
+                <button
+                  type="button"
+                  onClick={onOpenPlanner}
+                  className="group text-left py-4 px-3 flex items-center justify-between gap-4 hover:bg-raised/60 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <MaterialIcon name="calculate" size={20} className="text-primary mt-0.5 shrink-0" />
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <span className="font-title text-[16px] font-bold text-main">
+                        {t.landing.openPlannerCta.replace(/\s*→$/, '')}
+                      </span>
+                      <span className="font-body text-[13px] text-text-muted leading-snug">
+                        Exact bag sizes, 40-30-30 mix weights &amp; seasonal care
+                      </span>
+                    </div>
+                  </div>
+                  <MaterialIcon
+                    name="arrow_forward"
+                    size={18}
+                    className="text-text-muted group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0"
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onBrowseBasics}
+                  className="group text-left py-4 px-3 flex items-center justify-between gap-4 hover:bg-raised/60 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <MaterialIcon name="menu_book" size={20} className="text-accent-text mt-0.5 shrink-0" />
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <span className="font-title text-[16px] font-bold text-main">
+                        {t.landing.browseBasicsCta}
+                      </span>
+                      <span className="font-body text-[13px] text-text-muted leading-snug">
+                        Visual 5-minute cards on soil, sun, risers &amp; neem care
+                      </span>
+                    </div>
+                  </div>
+                  <MaterialIcon
+                    name="arrow_forward"
+                    size={18}
+                    className="text-text-muted group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0"
+                  />
+                </button>
+
+                {onOpenCare && (
+                  <button
+                    type="button"
+                    onClick={onOpenCare}
+                    className="group text-left py-4 px-3 flex items-center justify-between gap-4 hover:bg-raised/60 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    <div className="flex items-start gap-3.5 min-w-0">
+                      <MaterialIcon name="healing" size={20} className="text-primary mt-0.5 shrink-0" />
+                      <div className="flex flex-col gap-0.5 min-w-0">
+                        <span className="font-title text-[16px] font-bold text-main">
+                          {t.nav.care}
+                        </span>
+                        <span className="font-body text-[13px] text-text-muted leading-snug">
+                          5-second physical checks for yellow leaves, curl &amp; pests
+                        </span>
+                      </div>
+                    </div>
+                    <MaterialIcon
+                      name="arrow_forward"
+                      size={18}
+                      className="text-text-muted group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0"
+                    />
+                  </button>
+                )}
+
+                {onOpenExamples && (
+                  <button
+                    type="button"
+                    onClick={onOpenExamples}
+                    className="group text-left py-4 px-3 flex items-center justify-between gap-4 hover:bg-raised/60 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    <div className="flex items-start gap-3.5 min-w-0">
+                      <MaterialIcon name="fact_check" size={20} className="text-accent-text mt-0.5 shrink-0" />
+                      <div className="flex flex-col gap-0.5 min-w-0">
+                        <span className="font-title text-[16px] font-bold text-main">
+                          Examples &amp; Prices
+                        </span>
+                        <span className="font-body text-[13px] text-text-muted leading-snug">
+                          Real terrace bills, DIY savings &amp; Day 1–60 harvests
+                        </span>
+                      </div>
+                    </div>
+                    <MaterialIcon
+                      name="arrow_forward"
+                      size={18}
+                      className="text-text-muted group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0"
+                    />
+                  </button>
+                )}
+              </nav>
+            </div>
+          ) : (
+            <div
+              className="w-full"
+              onMouseEnter={() => setStageAutoPaused(true)}
+              onMouseLeave={() => setStageAutoPaused(false)}
+              onTouchStart={() => setStageAutoPaused(true)}
+            >
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={advanceStage}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    advanceStage();
+                  }
+                }}
+                aria-label={`${HARVEST_STAGE_FRAMES[activeStageIdx].day}: ${HARVEST_STAGE_FRAMES[activeStageIdx].title}. Tap to view next stage.`}
+                className="relative w-full pb-2.5 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-2xl"
+              >
+                {/* Next card subtle stack peek underneath */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-3 top-2 bottom-0 rounded-2xl overflow-hidden border border-line/70 opacity-50 scale-[0.97]"
+                >
+                  <img
+                    src={
+                      HARVEST_STAGE_FRAMES[
+                        (activeStageIdx + 1) % HARVEST_STAGE_FRAMES.length
+                      ].image
+                    }
+                    alt=""
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-black/45" />
+                </div>
+
+                <div className="relative w-full aspect-[16/11]">
+                  <AnimatePresence mode="popLayout" custom={stageDirection}>
+                    <m.article
+                      key={HARVEST_STAGE_FRAMES[activeStageIdx].day}
+                      custom={stageDirection}
+                      initial={{
+                        opacity: 0,
+                        x: stageDirection > 0 ? 28 : -28,
+                        scale: 0.95,
+                        rotate: stageDirection > 0 ? 1.5 : -1.5,
+                      }}
+                      animate={{ opacity: 1, x: 0, scale: 1, rotate: 0 }}
+                      exit={{
+                        opacity: 0,
+                        x: stageDirection > 0 ? -72 : 72,
+                        y: -8,
+                        scale: 0.92,
+                        rotate: stageDirection > 0 ? -3.5 : 3.5,
+                      }}
+                      transition={{ duration: 0.42, ease: EASE_OUT }}
+                      className="relative w-full h-full rounded-2xl overflow-hidden border border-line shadow-lg bg-[#0A1615]"
+                    >
+                      <m.img
+                        src={HARVEST_STAGE_FRAMES[activeStageIdx].image}
+                        alt={HARVEST_STAGE_FRAMES[activeStageIdx].alt}
+                        loading="eager"
+                        initial={{ scale: 1 }}
+                        animate={{ scale: 1.07 }}
+                        transition={{ duration: 3.6, ease: 'linear' }}
+                        className="w-full h-full object-cover"
+                      />
+                      <div
+                        className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent"
+                        aria-hidden="true"
+                      />
+                      <m.div
+                        initial={{ opacity: 0, clipPath: 'inset(100% 0 0 0)', y: 8 }}
+                        animate={{ opacity: 1, clipPath: 'inset(0% 0 0 0)', y: 0 }}
+                        transition={{ duration: 0.36, delay: 0.08, ease: EASE_OUT }}
+                        className="absolute inset-x-0 bottom-0 p-4 flex flex-col gap-0.5"
+                      >
+                        <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#EDAE1C]">
+                          {HARVEST_STAGE_FRAMES[activeStageIdx].day}
+                        </span>
+                        <span className="font-title text-[17px] font-bold text-white leading-snug">
+                          {HARVEST_STAGE_FRAMES[activeStageIdx].title}
+                        </span>
+                      </m.div>
+                    </m.article>
+                  </AnimatePresence>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Functionalities Under Photos (Mobile & Reduced Motion) */}
+          {(!isDesktop || shouldReduceMotion) && (
+            <div className="w-full flex flex-col items-center gap-4 pt-1">
+              <div className="flex flex-wrap items-center justify-center gap-3.5 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={onOpenPlanner}
+                  className="group w-full sm:w-auto min-h-[52px] px-7 py-3 rounded-xl bg-btn-primary-bg text-btn-primary-text font-label text-label-lg shadow-lg inline-flex items-center justify-center gap-2 transition-colors hover:bg-btn-primary-hover active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <span>{t.landing.openPlannerCta.replace(/\s*→$/, '')}</span>
+                  <MaterialIcon
+                    name="arrow_forward"
+                    size={18}
+                    weight={600}
+                    className="transition-transform duration-150 group-hover:translate-x-1"
+                  />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onBrowseBasics}
+                  className="w-full sm:w-auto min-h-[52px] px-6 py-3 rounded-xl bg-btn-secondary-bg border-[1.5px] border-btn-secondary-border text-btn-secondary-text font-label text-label-md inline-flex items-center justify-center gap-2 hover:bg-raised transition-colors"
+                >
+                  <MaterialIcon name="menu_book" size={18} />
+                  <span>{t.landing.browseBasicsCta}</span>
+                </button>
+              </div>
+
+              {(onOpenCare || onOpenExamples) && (
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  {onOpenCare && (
+                    <button
+                      type="button"
+                      onClick={onOpenCare}
+                      className="min-h-[40px] px-4 py-1.5 rounded-full bg-raised border border-line text-main font-label text-[13px] inline-flex items-center gap-1.5 hover:border-primary transition-colors"
+                    >
+                      <MaterialIcon name="healing" size={16} className="text-primary" />
+                      <span>{t.nav.care}</span>
+                    </button>
+                  )}
+                  {onOpenExamples && (
+                    <button
+                      type="button"
+                      onClick={onOpenExamples}
+                      className="min-h-[40px] px-4 py-1.5 rounded-full bg-raised border border-line text-main font-label text-[13px] inline-flex items-center gap-1.5 hover:border-primary transition-colors"
+                    >
+                      <MaterialIcon name="fact_check" size={16} className="text-accent-text" />
+                      <span>Examples &amp; Prices</span>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </section>
 

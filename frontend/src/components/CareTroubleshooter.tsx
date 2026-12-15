@@ -14,6 +14,7 @@ import {
   CareDiagnoseResponse,
   CareSymptom,
   GrowthStage,
+  Season,
   SunlightBand,
 } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
@@ -44,6 +45,7 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
     selectedEntries,
     potOverrides,
     sunlightBand: plannerSun,
+    season: plannerSeason,
   } = usePlanner();
 
   const [plants, setPlants] = useState<ApiPlant[]>(catalog);
@@ -58,6 +60,7 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
     potOverrides[initialPlantId] || ''
   );
   const [sunlightBand, setSunlightBand] = useState<SunlightBand>(plannerSun);
+  const [season, setSeason] = useState<Season>(plannerSeason);
   const [symptomId, setSymptomId] = useState<string>('');
   const [showEnvironment, setShowEnvironment] = useState<boolean>(
     Boolean(potOverrides[initialPlantId])
@@ -118,6 +121,7 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
       stage,
       ...(containerId ? { container_id: containerId } : {}),
       sunlight_hours_band: sunlightBand,
+      season,
       ...(symptomId ? { symptom_id: symptomId } : {}),
     })
       .then((res) => {
@@ -138,7 +142,7 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
     return () => {
       cancelled = true;
     };
-  }, [plantId, stage, containerId, sunlightBand, symptomId, retryToken, t.care.loadError]);
+  }, [plantId, stage, containerId, sunlightBand, season, symptomId, retryToken, t.care.loadError]);
 
   const activePlant = useMemo(
     () => plants.find((p) => p.id === plantId) ?? diagnosis?.plant ?? null,
@@ -206,42 +210,77 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
           </div>
         </div>
 
-        {/* 2. Stage */}
-        <div className="flex flex-col gap-1.5">
-          <span className="font-label text-[12px] text-text-muted">
-            2. Growth stage
-          </span>
-          <div
-            className="grid grid-cols-2 sm:grid-cols-4 gap-1.5"
-            role="radiogroup"
-            aria-label={t.care.stageLabel}
-          >
-            {STAGES.map((item) => {
-              const active = stage === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => setStage(item.id)}
-                  className={`min-h-[42px] px-2.5 py-1.5 rounded-xl border text-left flex items-center gap-1.5 transition-colors ${
-                    active
-                      ? 'bg-primary text-on-primary border-primary'
-                      : 'bg-raised text-text-primary border-border hover:border-selected-border'
-                  }`}
-                >
-                  <MaterialIcon
-                    name={item.icon}
-                    size={16}
-                    className={active ? 'text-on-primary' : 'text-accent-text'}
-                  />
-                  <span className="font-label text-[12px] leading-tight truncate">
-                    {item.label}
-                  </span>
-                </button>
-              );
-            })}
+        {/* 2. Stage & Season */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div className="md:col-span-7 flex flex-col gap-1.5">
+            <span className="font-label text-[12px] text-text-muted">
+              2. Growth stage
+            </span>
+            <div
+              className="grid grid-cols-2 sm:grid-cols-4 gap-1.5"
+              role="radiogroup"
+              aria-label={t.care.stageLabel}
+            >
+              {STAGES.map((item) => {
+                const active = stage === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setStage(item.id)}
+                    className={`min-h-[42px] px-2.5 py-1.5 rounded-xl border text-left flex items-center gap-1.5 transition-colors ${
+                      active
+                        ? 'bg-primary text-on-primary border-primary'
+                        : 'bg-raised text-text-primary border-border hover:border-selected-border'
+                    }`}
+                  >
+                    <MaterialIcon
+                      name={item.icon}
+                      size={16}
+                      className={active ? 'text-on-primary' : 'text-accent-text'}
+                    />
+                    <span className="font-label text-[12px] leading-tight truncate">
+                      {item.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="md:col-span-5 flex flex-col gap-1.5">
+            <span className="font-label text-[12px] text-text-muted">
+              Season
+            </span>
+            <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Current season">
+              {(
+                [
+                  { id: 'summer', label: 'Summer' },
+                  { id: 'monsoon', label: 'Monsoon' },
+                  { id: 'winter', label: 'Winter' },
+                ] as { id: Season; label: string }[]
+              ).map((s) => {
+                const active = season === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setSeason(s.id)}
+                    className={`min-h-[42px] px-2 py-1.5 rounded-xl border font-label text-[12px] transition-colors ${
+                      active
+                        ? 'bg-primary text-on-primary border-primary'
+                        : 'bg-raised text-text-primary border-border hover:border-selected-border'
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -573,6 +612,21 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
                 <strong className="font-label text-text-primary">{diagnosis.plant.name.en} tip:</strong>{' '}
                 {diagnosis.plant_specific_tip.en}
               </p>
+
+              {diagnosis.seasonal_guidance && (
+                <div className="rounded-xl bg-surface border border-border p-3 flex flex-col gap-1.5">
+                  <div className="font-label text-[12px] text-accent-text inline-flex items-center gap-1.5">
+                    <MaterialIcon name="thermostat" size={15} />
+                    <span>{diagnosis.seasonal_guidance.headline}</span>
+                  </div>
+                  <p className="font-body text-[12px] text-text-primary">
+                    {diagnosis.seasonal_guidance.watering_adjustment}
+                  </p>
+                  <p className="font-body text-[12px] text-text-muted">
+                    {diagnosis.seasonal_guidance.shielding_or_drainage}
+                  </p>
+                </div>
+              )}
             </article>
           )}
         </div>

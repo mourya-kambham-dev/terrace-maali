@@ -2,8 +2,9 @@ import { m } from 'framer-motion';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { PageHeroHeader } from '../components/PageHeroHeader';
 import { useLang } from '../context/LangContext';
+import { usePlanner } from '../context/PlannerContext';
 import { PAGE_HERO_IMAGES } from '../data/plantPhotos';
-import { BudgetTier, StartMode, SunlightBand } from '../types/garden';
+import { BudgetTier, Season, StartMode, SunlightBand } from '../types/garden';
 
 interface SetupPageProps {
   startMode: StartMode;
@@ -25,6 +26,7 @@ export function SetupPage({
   onOpenCare,
 }: SetupPageProps) {
   const { t } = useLang();
+  const { season, setSeason } = usePlanner();
 
   const startModeOptions: {
     id: StartMode;
@@ -220,6 +222,53 @@ export function SetupPage({
                   </span>
                   <span className={`text-xs leading-tight ${isSelected ? 'opacity-90' : 'text-text-muted'}`}>
                     {option.shortName}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </m.article>
+
+        {/* Question 3: Season */}
+        <m.article
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, delay: 0.12 }}
+          className="warm-card rounded-xl p-3.5 flex flex-col gap-2"
+        >
+          <div className="flex items-center gap-2">
+            <MaterialIcon name="thermostat" size={18} className="text-accent-text" />
+            <span className="font-label text-label-md text-text-primary">
+              3. What season are you planting in?
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Planting season">
+            {(
+              [
+                { id: 'summer', label: 'Summer', sub: '35–44°C' },
+                { id: 'monsoon', label: 'Monsoon', sub: 'Heavy rain' },
+                { id: 'winter', label: 'Winter', sub: 'Mild sun' },
+              ] as { id: Season; label: string; sub: string }[]
+            ).map((opt) => {
+              const isSelected = season === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() => setSeason(opt.id)}
+                  className={`min-h-[54px] px-2 py-1.5 rounded-lg font-label flex flex-col items-center justify-center gap-0.5 text-center transition-colors ${
+                    isSelected
+                      ? 'bg-primary text-on-primary'
+                      : 'bg-raised text-text-primary border border-border hover:border-primary'
+                  }`}
+                >
+                  <span className="text-xs sm:text-label-md font-bold leading-tight">
+                    {opt.label}
+                  </span>
+                  <span className={`text-[11px] leading-tight ${isSelected ? 'opacity-90' : 'text-text-muted'}`}>
+                    {opt.sub}
                   </span>
                 </button>
               );

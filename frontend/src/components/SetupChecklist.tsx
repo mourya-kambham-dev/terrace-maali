@@ -147,6 +147,14 @@ export function SetupChecklist({
         dayBadge: t.checklist.day30Badge,
         title: t.checklist.taskDay30PruneTitle,
         description: t.checklist.taskDay30PruneDesc,
+      },
+      {
+        id: 'day75_post_harvest_recharge',
+        dayBadge: 'Day 75+',
+        title: 'Post-harvest sun-solarize & soil recharge',
+        description:
+          plan.post_harvest_recharge?.steps.join(' ') ??
+          'Cut spent annuals at the base, sun-dry used 40-30-30 mix for 2–3 days, and blend 20% fresh vermicompost + 1 tbsp neem cake before rotating to your next crop.',
       }
     );
 

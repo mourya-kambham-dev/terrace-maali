@@ -14,7 +14,10 @@ import {
   GrowthStage,
   PlanRequestPayload,
   PlanResponseData,
+  PostHarvestRecharge,
   PriceBenchmark,
+  Season,
+  SeasonalGuidance,
   SunlightBand,
   SunlightWarning,
   WarningTip,
@@ -1020,6 +1023,56 @@ function checkContainerFit(plant: ApiPlant, container: ApiContainer): ContainerW
   };
 }
 
+function buildSeasonalGuidance(season: Season = 'summer'): SeasonalGuidance {
+  if (season === 'monsoon') {
+    return {
+      season: 'monsoon',
+      headline: 'Monsoon drainage & root-rot guard',
+      watering_adjustment:
+        'Skip morning watering whenever rain soaked pots overnight; always run the 2-inch knuckle check first.',
+      shielding_or_drainage:
+        'Elevate every grow bag on 2-inch bricks or drain-cell mats and clear side holes weekly so rainwater never pools.',
+      crop_note:
+        'Add 1 tsp extra neem cake per pot before heavy rains and pause liquid feeds during continuous downpours.',
+    };
+  }
+  if (season === 'winter') {
+    return {
+      season: 'winter',
+      headline: 'Winter cool-weather & mildew care',
+      watering_adjustment:
+        'Cut watering frequency by ~40% (every 2–3 days after knuckle check) because evaporation drops sharply.',
+      shielding_or_drainage:
+        'Place pots in the sunniest south/west corner and water at the stem base before 10 AM so leaves dry before dusk.',
+      crop_note:
+        'Peak season for Spinach, Fenugreek, Coriander, Radish, and Tomato; watch lower leaves for white powdery mildew.',
+    };
+  }
+  return {
+    season: 'summer',
+    headline: 'Summer heat-shield & mulch routine (35–44°C)',
+    watering_adjustment:
+      'Water deeply at 6:30 AM and do a quick 5 PM wilt check; never drench hot soil at midday.',
+    shielding_or_drainage:
+      'Mulch the top 1 inch with dry leaves or cocopeat and use a 30–50% shade net between 12 PM and 4 PM.',
+    crop_note:
+      "Cluster black HDPE bags together so pots shade each other's sides and keep root zones cool.",
+  };
+}
+
+function buildPostHarvestRecharge(): PostHarvestRecharge {
+  return {
+    headline: 'Post-harvest soil recharge & crop rotation (Day 75+)',
+    steps: [
+      'Cut spent annuals (Tomato, Okra, Brinjal) at soil level once fruiting slows; pull thick woody roots.',
+      'Spread the used 40-30-30 mix on a mat in bright sun for 2–3 days to reset fungus gnats and dampness.',
+      'Blend in 20% fresh vermicompost + 1–2 tbsp neem cake + 1 handful cocopeat per bag, then rotate to a different crop family (e.g., Fruiting → Leafy Greens).',
+    ],
+    reuse_note:
+      'A well-aerated 40-30-30 mix can be recharged and reused for 3–4+ growing cycles instead of buying new soil.',
+  };
+}
+
 export function calculatePlanLocally(payload: PlanRequestPayload): PlanResponseData {
   const plantMap = new Map(FALLBACK_PLANTS.map((p) => [p.id, p]));
   const containerMap = new Map(FALLBACK_CONTAINERS.map((c) => [c.id, c]));
@@ -1206,6 +1259,8 @@ export function calculatePlanLocally(payload: PlanRequestPayload): PlanResponseD
       vermicompost_density_kg_per_l: 0.65,
       sources: HORTICULTURAL_SOURCES,
     },
+    seasonal_guidance: buildSeasonalGuidance(payload.season ?? 'summer'),
+    post_harvest_recharge: buildPostHarvestRecharge(),
   };
 }
 
@@ -1284,6 +1339,7 @@ export function diagnoseCareLocally(payload: CareDiagnosePayload): CareDiagnoseR
     plant_specific_tip: plant.tip,
     verification_note:
       'Always verify soil moisture at 2-inch knuckle depth and inspect leaf undersides before watering or spraying—never follow a blind calendar.',
+    seasonal_guidance: buildSeasonalGuidance(payload.season ?? 'summer'),
   };
 }
 

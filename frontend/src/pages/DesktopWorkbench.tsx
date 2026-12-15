@@ -12,7 +12,7 @@ import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
 import { usePlanner } from '../context/PlannerContext';
 import { PAGE_HERO_IMAGES } from '../data/plantPhotos';
-import { ApiPlant, PlantFilter, StartMode, SunlightBand } from '../types/garden';
+import { ApiPlant, PlantFilter, Season, StartMode, SunlightBand } from '../types/garden';
 import { buildWhatsAppShareUrl } from '../utils/planShare';
 
 const SKELETON_SLOTS = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6'] as const;
@@ -33,6 +33,7 @@ export function DesktopWorkbench({
     startMode,
     budgetTier,
     sunlightBand,
+    season,
     selectedPlants,
     potOverrides,
     selectedEntries,
@@ -46,6 +47,7 @@ export function DesktopWorkbench({
     setStartMode,
     setBudgetTier,
     setSunlightBand,
+    setSeason,
     setUnitCosts,
     resetUnitCosts,
     togglePlant,
@@ -192,6 +194,12 @@ export function DesktopWorkbench({
     { id: 'shade', label: 'Shady (<3 hrs)' },
   ];
 
+  const seasonChoices: { id: Season; label: string }[] = [
+    { id: 'summer', label: 'Summer' },
+    { id: 'monsoon', label: 'Monsoon' },
+    { id: 'winter', label: 'Winter' },
+  ];
+
   return (
     <div className="step-enter w-full bg-bg flex flex-col">
       <PageHeroHeader
@@ -257,8 +265,8 @@ export function DesktopWorkbench({
       ) : (
         <div className="grid grid-cols-12 gap-8 items-start">
           <section className="no-print col-span-7 flex flex-col gap-5">
-            {/* Step 1: Only 2 calm terrace questions */}
-            <div className="rounded-2xl bg-surface border border-border p-3.5 grid grid-cols-1 xl:grid-cols-2 gap-3">
+            {/* Step 1: Calm terrace questions (Bags, Sunlight, Season) */}
+            <div className="rounded-2xl bg-surface border border-border p-3.5 grid grid-cols-1 xl:grid-cols-3 gap-3">
               <div className="flex flex-col gap-1.5">
                 <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
                   1. Do you need grow bags?
@@ -307,6 +315,36 @@ export function DesktopWorkbench({
                         role="radio"
                         aria-checked={active}
                         onClick={() => setSunlightBand(opt.id)}
+                        className={`min-h-[38px] py-1.5 px-2 rounded-lg font-label text-[12px] transition-colors ${
+                          active ? 'bg-primary text-on-primary' : 'text-text-primary hover:bg-surface'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <span className="font-label text-[12px] uppercase tracking-wide text-text-muted inline-flex items-center gap-1">
+                  <MaterialIcon name="thermostat" size={14} className="text-accent-text" />
+                  <span>3. Current season</span>
+                </span>
+                <div
+                  role="radiogroup"
+                  aria-label="Current planting season"
+                  className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-raised border border-border"
+                >
+                  {seasonChoices.map((opt) => {
+                    const active = season === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => setSeason(opt.id)}
                         className={`min-h-[38px] py-1.5 px-2 rounded-lg font-label text-[12px] transition-colors ${
                           active ? 'bg-primary text-on-primary' : 'text-text-primary hover:bg-surface'
                         }`}

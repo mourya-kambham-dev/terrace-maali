@@ -337,3 +337,25 @@ def test_worked_examples_match_live_calculation_engine() -> None:
         assert example.premixed_benchmark_inr > example.computed_plan.cost_breakdown.total_inr
 
 
+def test_seasonal_guidance_and_post_harvest_recharge() -> None:
+    monsoon_plan = calculate_plan(
+        PlanRequest(
+            mode="scratch",
+            season="monsoon",
+            plants=[PlantSelection(plant_id="tomato", count=1)],
+        )
+    )
+    assert monsoon_plan.seasonal_guidance is not None
+    assert monsoon_plan.seasonal_guidance.season == "monsoon"
+    assert "drain" in monsoon_plan.seasonal_guidance.shielding_or_drainage.lower()
+    assert monsoon_plan.post_harvest_recharge is not None
+    assert len(monsoon_plan.post_harvest_recharge.steps) == 3
+
+    winter_care = diagnose_plant_care(
+        CareDiagnoseRequest(plant_id="spinach", stage="vegetative", season="winter")
+    )
+    assert winter_care.seasonal_guidance is not None
+    assert winter_care.seasonal_guidance.season == "winter"
+
+
+

@@ -355,6 +355,38 @@ export function CalmPlanSheet({
                   </ul>
                 </div>
               )}
+
+              {plan.seasonal_guidance && (
+                <div className="rounded-lg bg-raised border border-border p-3 flex flex-col gap-1.5">
+                  <span className="font-label text-[12px] text-accent-text inline-flex items-center gap-1.5">
+                    <MaterialIcon name="thermostat" size={15} />
+                    <span>{plan.seasonal_guidance.headline}</span>
+                  </span>
+                  <p className="font-body text-[12px] text-text-primary">
+                    {plan.seasonal_guidance.watering_adjustment}
+                  </p>
+                  <p className="font-body text-[12px] text-text-muted">
+                    {plan.seasonal_guidance.shielding_or_drainage}
+                  </p>
+                </div>
+              )}
+
+              {plan.post_harvest_recharge && (
+                <div className="rounded-lg bg-raised border border-border p-3 flex flex-col gap-1.5">
+                  <span className="font-label text-[12px] text-primary inline-flex items-center gap-1.5">
+                    <MaterialIcon name="recycling" size={15} />
+                    <span>{plan.post_harvest_recharge.headline}</span>
+                  </span>
+                  <ol className="list-decimal list-inside space-y-1 font-body text-[12px] text-text-primary">
+                    {plan.post_harvest_recharge.steps.map((step) => (
+                      <li key={step}>{step}</li>
+                    ))}
+                  </ol>
+                  <p className="font-body text-[11px] text-text-muted">
+                    {plan.post_harvest_recharge.reuse_note}
+                  </p>
+                </div>
+              )}
             </m.div>
           )}
         </AnimatePresence>

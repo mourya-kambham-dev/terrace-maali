@@ -6,6 +6,22 @@ export type BudgetTier = 'starter' | 'balanced' | 'full';
 
 export type SunlightBand = 'full' | 'partial' | 'shade';
 
+export type Season = 'summer' | 'monsoon' | 'winter';
+
+export interface SeasonalGuidance {
+  season: Season;
+  headline: string;
+  watering_adjustment: string;
+  shielding_or_drainage: string;
+  crop_note: string;
+}
+
+export interface PostHarvestRecharge {
+  headline: string;
+  steps: string[];
+  reuse_note: string;
+}
+
 export type SunType = 'full-sun' | 'partial-shade';
 
 export type PlantFilter =
@@ -60,6 +76,7 @@ export interface PlanRequestPayload {
   plants: { plant_id: string; count: number; container_id?: string }[];
   budget_tier: BudgetTier;
   sunlight_hours_band?: SunlightBand;
+  season?: Season;
   unit_costs?: UnitCostOverrides;
 }
 
@@ -166,6 +183,8 @@ export interface PlanResponseData {
   sunlight_warnings: SunlightWarning[];
   container_warnings?: ContainerWarning[];
   assumptions?: PlanAssumptions;
+  seasonal_guidance?: SeasonalGuidance;
+  post_harvest_recharge?: PostHarvestRecharge;
 }
 
 export type GrowthStage = 'seedling' | 'vegetative' | 'flowering' | 'fruiting';
@@ -195,6 +214,7 @@ export interface CareDiagnosePayload {
   stage: GrowthStage;
   container_id?: string;
   sunlight_hours_band: SunlightBand;
+  season?: Season;
   symptom_id?: string;
 }
 
@@ -206,6 +226,7 @@ export interface CareDiagnoseResponse {
   matched_symptom: CareSymptom | null;
   plant_specific_tip: LocalizedText;
   verification_note: string;
+  seasonal_guidance?: SeasonalGuidance;
 }
 
 export interface GardenState {

@@ -89,6 +89,28 @@ class UnitCostOverrides(BaseModel):
     neem_cake_inr_per_g: Optional[float] = Field(default=None, ge=0.01, le=5)
 
 
+BudgetTier = Literal["starter", "balanced", "full"]
+Season = Literal["summer", "monsoon", "winter"]
+
+
+class SeasonalGuidance(BaseModel):
+    """Season-specific watering, shielding/drainage, and crop care rules."""
+
+    season: Season
+    headline: str
+    watering_adjustment: str
+    shielding_or_drainage: str
+    crop_note: str
+
+
+class PostHarvestRecharge(BaseModel):
+    """Post-harvest soil solarization, recharge, and crop-rotation guide."""
+
+    headline: str
+    steps: list[str]
+    reuse_note: str
+
+
 class PlanRequest(BaseModel):
     """Request payload for terrace garden plan calculation."""
 
@@ -96,6 +118,7 @@ class PlanRequest(BaseModel):
     plants: list[PlantSelection] = Field(..., min_length=1)
     budget_tier: Optional[Literal["starter", "balanced", "full"]] = "starter"
     sunlight_hours_band: Literal["full", "partial", "shade"] = "full"
+    season: Season = "summer"
     unit_costs: Optional[UnitCostOverrides] = None
 
 
@@ -216,6 +239,8 @@ class PlanResponse(BaseModel):
     sunlight_warnings: list[SunlightWarning]
     container_warnings: list[ContainerWarning]
     assumptions: PlanAssumptions
+    seasonal_guidance: Optional[SeasonalGuidance] = None
+    post_harvest_recharge: Optional[PostHarvestRecharge] = None
 
 
 GrowthStage = Literal["seedling", "vegetative", "flowering", "fruiting"]
@@ -252,6 +277,7 @@ class CareDiagnoseRequest(BaseModel):
     stage: GrowthStage = "vegetative"
     container_id: Optional[str] = Field(default=None, min_length=1)
     sunlight_hours_band: Literal["full", "partial", "shade"] = "full"
+    season: Season = "summer"
     symptom_id: Optional[str] = Field(default=None, min_length=1)
 
 
@@ -265,6 +291,7 @@ class CareDiagnoseResponse(BaseModel):
     matched_symptom: Optional[CareSymptom] = None
     plant_specific_tip: LocalizedText
     verification_note: str
+    seasonal_guidance: Optional[SeasonalGuidance] = None
 
 
 class SendOtpRequest(BaseModel):

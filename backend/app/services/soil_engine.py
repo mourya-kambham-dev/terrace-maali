@@ -23,7 +23,10 @@ from app.models.schemas import (
     PlanRequest,
     PlanResponse,
     Plant,
+    PostHarvestRecharge,
     PriceBenchmark,
+    Season,
+    SeasonalGuidance,
     SoilMixBreakdown,
     SunlightWarning,
     WarningTip,
@@ -343,6 +346,46 @@ def _build_stage_guidance(plant: Plant, stage: GrowthStage) -> CareStageGuidance
     )
 
 
+def _build_seasonal_guidance(season: Season) -> SeasonalGuidance:
+    """Return concrete terrace adjustments for Indian summer, monsoon, or winter."""
+    if season == "monsoon":
+        return SeasonalGuidance(
+            season="monsoon",
+            headline="Monsoon drainage & root-rot guard",
+            watering_adjustment="Skip morning watering whenever rain soaked pots overnight; always run the 2-inch knuckle check first.",
+            shielding_or_drainage="Elevate every grow bag on 2-inch bricks or drain-cell mats and clear side holes weekly so rainwater never pools.",
+            crop_note="Add 1 tsp extra neem cake per pot before heavy rains and pause liquid feeds during continuous downpours.",
+        )
+    if season == "winter":
+        return SeasonalGuidance(
+            season="winter",
+            headline="Winter cool-weather & mildew care",
+            watering_adjustment="Cut watering frequency by ~40% (every 2–3 days after knuckle check) because evaporation drops sharply.",
+            shielding_or_drainage="Place pots in the sunniest south/west corner and water at the stem base before 10 AM so leaves dry before dusk.",
+            crop_note="Peak season for Spinach, Fenugreek, Coriander, Radish, and Tomato; watch lower leaves for white powdery mildew.",
+        )
+    return SeasonalGuidance(
+        season="summer",
+        headline="Summer heat-shield & mulch routine (35–44°C)",
+        watering_adjustment="Water deeply at 6:30 AM and do a quick 5 PM wilt check; never drench hot soil at midday.",
+        shielding_or_drainage="Mulch the top 1 inch with dry leaves or cocopeat and use a 30–50% shade net between 12 PM and 4 PM.",
+        crop_note="Cluster black HDPE bags together so pots shade each other's sides and keep root zones cool.",
+    )
+
+
+def _build_post_harvest_recharge() -> PostHarvestRecharge:
+    """Return the post-harvest soil solarization, recharge, and rotation loop."""
+    return PostHarvestRecharge(
+        headline="Post-harvest soil recharge & crop rotation (Day 75+)",
+        steps=[
+            "Cut spent annuals (Tomato, Okra, Brinjal) at soil level once fruiting slows; pull thick woody roots.",
+            "Spread the used 40-30-30 mix on a mat in bright sun for 2–3 days to reset fungus gnats and dampness.",
+            "Blend in 20% fresh vermicompost + 1–2 tbsp neem cake + 1 handful cocopeat per bag, then rotate to a different crop family (e.g., Fruiting → Leafy Greens).",
+        ],
+        reuse_note="A well-aerated 40-30-30 mix can be recharged and reused for 3–4+ growing cycles instead of buying new soil.",
+    )
+
+
 def diagnose_plant_care(
     request: CareDiagnoseRequest,
     plants: list[Plant] | None = None,
@@ -390,6 +433,7 @@ def diagnose_plant_care(
         verification_note=(
             "Always verify soil moisture at 2-inch knuckle depth and inspect leaf undersides before watering or spraying—never follow a blind calendar."
         ),
+        seasonal_guidance=_build_seasonal_guidance(request.season),
     )
 
 
@@ -594,5 +638,7 @@ def calculate_plan(
         sunlight_warnings=sunlight_warnings,
         container_warnings=container_warnings,
         assumptions=assumptions,
+        seasonal_guidance=_build_seasonal_guidance(request.season),
+        post_harvest_recharge=_build_post_harvest_recharge(),
     )
 
