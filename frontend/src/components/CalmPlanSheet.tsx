@@ -64,10 +64,11 @@ export function CalmPlanSheet({
 }: CalmPlanSheetProps) {
   const { t } = useLang();
   const { formatAmount, formatWhole } = useCurrency();
-  const { priceBenchmarks } = usePlanner();
+  const { priceBenchmarks, togglePlant } = usePlanner();
   const [mixHelpOpen, setMixHelpOpen] = useState(false);
   const [potsOpen, setPotsOpen] = useState(false);
   const [verifyPricesOpen, setVerifyPricesOpen] = useState(false);
+  const [timelineOpen, setTimelineOpen] = useState(true);
 
   const includeTools = budgetTier !== 'starter';
   const cocopeatExpandedL = Math.round(plan.soil_mix.cocopeat_kg * 12);
@@ -87,9 +88,24 @@ export function CalmPlanSheet({
               {formatWhole(plan.cost_breakdown.total_inr)}
             </div>
           </div>
-          <span className="px-2.5 py-1 rounded-full bg-surface border border-border font-mono text-[12px] text-text-primary tabular-nums">
-            ~{plan.wet_weight_kg} kg wet
-          </span>
+          <div className="flex flex-col items-end gap-1 shrink-0">
+            <span className="px-2.5 py-1 rounded-full bg-surface border border-border font-mono text-[12px] text-text-primary tabular-nums">
+              ~{plan.wet_weight_kg} kg wet
+            </span>
+            {plan.terrace_load && (
+              <span
+                className={`px-2.5 py-0.5 rounded-full font-label text-[11px] tabular-nums border ${
+                  plan.terrace_load.safety_level === 'light'
+                    ? 'bg-primary/10 text-primary border-primary/30'
+                    : plan.terrace_load.safety_level === 'moderate'
+                      ? 'bg-status-warning/10 text-status-warning border-status-warning/30'
+                      : 'bg-status-error/10 text-status-error border-status-error/30'
+                }`}
+              >
+                ~{plan.terrace_load.total_footprint_sqft} sq ft · {plan.terrace_load.load_kg_per_sqft} kg/sq ft ({plan.terrace_load.safety_level})
+              </span>
+            )}
+          </div>
         </header>
 
         <div className="rounded-xl bg-surface border border-border p-3">
@@ -178,6 +194,35 @@ export function CalmPlanSheet({
             </span>
           </li>
         </ul>
+
+        {plan.shopping_list && plan.shopping_list.length > 0 && (
+          <div className="rounded-xl bg-surface border border-border p-3 flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-label text-[12px] text-text-primary inline-flex items-center gap-1.5">
+                <MaterialIcon name="shopping_bag" size={15} className="text-accent-text" />
+                <span>Nursery / online pack sizes to buy</span>
+              </span>
+            </div>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {plan.shopping_list.map((pack) => (
+                <li
+                  key={pack.item}
+                  className="rounded-lg bg-raised border border-border px-2.5 py-2 flex flex-col gap-0.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-label text-[12px] text-text-primary">{pack.item}</span>
+                    <span className="font-mono text-[12px] font-semibold text-primary tabular-nums">
+                      {pack.packs_to_buy} × {pack.pack_size_label}
+                    </span>
+                  </div>
+                  <span className="font-body text-[11px] text-text-muted">
+                    Need {pack.needed_label} · {pack.leftover_note}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {priceBenchmarks.length > 0 && (
           <div className="no-print flex flex-col gap-2">
@@ -319,7 +364,7 @@ export function CalmPlanSheet({
             >
               <div className="rounded-lg bg-raised border border-border p-3 font-body text-[13px] text-text-primary">
                 <strong className="font-label">Roof wet-load (~{plan.wet_weight_kg} kg):</strong>{' '}
-                {plan.slab_safety_note.en}
+                {plan.terrace_load ? plan.terrace_load.advisory.en : plan.slab_safety_note.en}
               </div>
 
               <div className="flex flex-col gap-1.5">
@@ -423,6 +468,104 @@ export function CalmPlanSheet({
                   onChangePotSize={onChangePotSize}
                 />
               </m.div>
+            )}
+          </AnimatePresence>
+        </m.article>
+      )}
+
+      {plan.companion_suggestions && plan.companion_suggestions.length > 0 && (
+        <m.article layout className="warm-elevated rounded-xl p-4 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2 font-label text-label-md text-text-primary">
+              <MaterialIcon name="eco" size={18} className="text-primary" />
+              <span>Companion planting &amp; natural pest shield</span>
+            </span>
+          </div>
+          <ul className="flex flex-col gap-2">
+            {plan.companion_suggestions.map((comp) => (
+              <li
+                key={comp.companion_name}
+                className="rounded-lg bg-raised border border-border p-2.5 flex items-start justify-between gap-3"
+              >
+                <div className="min-w-0 flex flex-col gap-0.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-label text-[13px] text-text-primary">
+                      {comp.companion_name}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full font-label text-[10px] uppercase tracking-wide ${
+                        comp.status === 'already_paired'
+                          ? 'bg-primary/15 text-primary'
+                          : 'bg-accent/15 text-accent-text'
+                      }`}
+                    >
+                      {comp.status === 'already_paired' ? 'Active pair' : 'Recommended'}
+                    </span>
+                  </div>
+                  <span className="font-body text-[12px] text-text-muted">
+                    Pairs with {comp.pairs_with.join(', ')} — {comp.benefit}
+                  </span>
+                </div>
+                {comp.status === 'recommended' && comp.companion_plant_id && (
+                  <button
+                    type="button"
+                    onClick={() => togglePlant(comp.companion_plant_id!)}
+                    className="no-print shrink-0 px-2.5 py-1.5 rounded-lg bg-surface border border-border font-label text-[12px] text-accent hover:border-accent transition-colors"
+                  >
+                    + Add
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </m.article>
+      )}
+
+      {plan.care_timeline && plan.care_timeline.length > 0 && (
+        <m.article layout className="warm-elevated rounded-xl p-4 flex flex-col gap-2.5">
+          <button
+            type="button"
+            aria-expanded={timelineOpen}
+            onClick={() => setTimelineOpen((prev) => !prev)}
+            className="w-full min-h-[38px] flex items-center justify-between gap-2 text-left font-label text-label-md text-text-primary"
+          >
+            <span className="inline-flex items-center gap-2">
+              <MaterialIcon name="calendar_month" size={18} className="text-accent-text" />
+              <span>Week-by-week care &amp; harvest timeline</span>
+            </span>
+            <MaterialIcon name={timelineOpen ? 'expand_less' : 'expand_more'} size={18} />
+          </button>
+
+          <AnimatePresence initial={false}>
+            {timelineOpen && (
+              <m.ol
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16 }}
+                className="pt-2 border-t border-border flex flex-col gap-2.5"
+              >
+                {plan.care_timeline.map((step) => (
+                  <li
+                    key={step.window}
+                    className="rounded-lg bg-raised border border-border p-3 flex flex-col gap-1.5"
+                  >
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="px-2 py-0.5 rounded-md bg-primary/15 text-primary font-mono text-[11px] font-semibold">
+                        {step.window}
+                      </span>
+                      <span className="font-label text-[13px] text-text-primary">
+                        {step.title}
+                      </span>
+                    </div>
+                    <ul className="list-disc list-inside space-y-0.5 font-body text-[12px] text-text-muted">
+                      {step.tasks.map((task) => (
+                        <li key={task}>{task}</li>
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </m.ol>
             )}
           </AnimatePresence>
         </m.article>

@@ -43,15 +43,14 @@ export function PlantCard({
 
   return (
     <m.article
-      layout
       whileHover={{ y: -2 }}
       transition={{ duration: 0.18 }}
       className={`group relative rounded-2xl overflow-hidden flex flex-col justify-between transition-colors duration-150 ${
         isSelected ? 'warm-card-selected' : 'warm-card hover:border-primary'
       }`}
     >
-      {/* Top Botanical Media Frame */}
-      <div>
+      {/* Top Botanical Media Frame + Slide-Up Text Area */}
+      <div className="relative flex-1 flex flex-col overflow-hidden">
         <button
           type="button"
           aria-pressed={isSelected}
@@ -156,7 +155,7 @@ export function PlantCard({
               }`}
               title="Grow guide & care specs"
             >
-              <MaterialIcon name={isTipOpen ? 'close' : 'info'} size={16} weight={600} />
+              <MaterialIcon name="info" size={16} weight={600} />
             </button>
           </div>
 
@@ -176,48 +175,90 @@ export function PlantCard({
               </span>
             )}
           </div>
+        </div>
 
-          <AnimatePresence initial={false}>
-            {isTipOpen && (
-              <m.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.18 }}
-                className="overflow-hidden"
-              >
-                <div className="rounded-xl bg-raised border border-border p-2.5 flex flex-col gap-1.5 text-[12px] leading-snug">
-                  <p className="font-body text-text-primary">{plant.tip.en}</p>
-                  {plant.watering_cadence && (
-                    <div className="font-body text-text-muted">
-                      <strong className="font-label text-text-primary">Water:</strong>{' '}
-                      {plant.watering_cadence}
-                    </div>
-                  )}
-                  {plant.spacing_note && (
-                    <div className="font-body text-text-muted">
-                      <strong className="font-label text-text-primary">Spacing:</strong>{' '}
-                      {plant.spacing_note}
-                    </div>
-                  )}
-                  {plant.companions && plant.companions.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                      <span className="font-label text-[11px] text-text-muted">Pairs with:</span>
-                      {plant.companions.map((comp) => (
-                        <span
-                          key={comp}
-                          className="px-1.5 py-0.5 rounded bg-surface border border-border font-label text-[10px] text-text-primary"
-                        >
-                          {comp}
-                        </span>
-                      ))}
-                    </div>
+        {/* Slide-Up Text Area */}
+        <AnimatePresence initial={false}>
+          {isTipOpen && (
+            <m.div
+              initial={{ y: '55%', opacity: 0.92 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: '55%', opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+              className="absolute inset-0 z-10 bg-surface border-b border-border/60 p-3.5 flex flex-col gap-2"
+            >
+              <div className="flex items-start justify-between gap-2 shrink-0">
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-title text-[16px] font-bold text-text-primary leading-snug truncate">
+                    {plantName}
+                  </h2>
+                  {plant.botanical_name && (
+                    <p className="font-body italic text-[11px] text-text-muted truncate">
+                      {plant.botanical_name}
+                    </p>
                   )}
                 </div>
-              </m.div>
-            )}
-          </AnimatePresence>
-        </div>
+
+                <button
+                  type="button"
+                  aria-expanded={isTipOpen}
+                  aria-label={`${t.picker.tipButtonAriaLabel} ${plantName}`}
+                  onClick={() => onToggleTip(plant.id)}
+                  className="w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 bg-accent text-on-accent transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  title="Close grow guide"
+                >
+                  <MaterialIcon name="close" size={16} weight={600} />
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-1.5 text-[12px] font-mono text-text-muted tabular-nums shrink-0">
+                <span className="inline-flex items-center gap-1">
+                  <MaterialIcon name="shopping_bag" size={13} className="text-accent-text" />
+                  <span>{bagLabel}&quot; bag</span>
+                </span>
+                {sunWarning ? (
+                  <span className="font-label text-[11px] text-status-warning inline-flex items-center gap-0.5">
+                    <MaterialIcon name="warning" size={12} />
+                    <span>{sunWarning}</span>
+                  </span>
+                ) : (
+                  <span className="font-label text-[11px] text-accent-text">
+                    {plant.difficulty ?? 'Easy'}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex-1 min-h-0 overflow-y-auto rounded-xl bg-raised border border-border p-2.5 flex flex-col gap-1.5 text-[12px] leading-snug">
+                <p className="font-body text-text-primary">{plant.tip.en}</p>
+                {plant.watering_cadence && (
+                  <div className="font-body text-text-muted">
+                    <strong className="font-label text-text-primary">Water:</strong>{' '}
+                    {plant.watering_cadence}
+                  </div>
+                )}
+                {plant.spacing_note && (
+                  <div className="font-body text-text-muted">
+                    <strong className="font-label text-text-primary">Spacing:</strong>{' '}
+                    {plant.spacing_note}
+                  </div>
+                )}
+                {plant.companions && plant.companions.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                    <span className="font-label text-[11px] text-text-muted">Pairs with:</span>
+                    {plant.companions.map((comp) => (
+                      <span
+                        key={comp}
+                        className="px-1.5 py-0.5 rounded bg-surface border border-border font-label text-[10px] text-text-primary"
+                      >
+                        {comp}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </m.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Fixed-height bottom action slot */}

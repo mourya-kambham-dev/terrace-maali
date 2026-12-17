@@ -26,7 +26,7 @@ export function PlantPicker({
   onCalculate,
 }: PlantPickerProps) {
   const { t } = useLang();
-  const { sunlightBand, applyPreset, setSunlightBand, clearPlants } = usePlanner();
+  const { sunlightBand, season, applyPreset, setSunlightBand, clearPlants } = usePlanner();
   const [activeFilter, setActiveFilter] = useState<PlantFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedOnly, setSelectedOnly] = useState(false);
@@ -41,7 +41,7 @@ export function PlantPicker({
     setIsLoading(true);
     setError(null);
 
-    fetchPlants()
+    fetchPlants(activeFilter === 'this-season' ? { season } : undefined)
       .then((data) => {
         if (!cancelled) setPlants(data);
       })
@@ -57,7 +57,7 @@ export function PlantPicker({
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, t.picker.errorHint]);
+  }, [reloadKey, activeFilter, season, t.picker.errorHint]);
 
   const selectedEntries = useMemo(
     () => Object.entries(selectedPlants).filter(([, qty]) => qty > 0),
@@ -80,9 +80,10 @@ export function PlantPicker({
         searchQuery,
         selectedPlants,
         selectedOnly,
-        sunlightBand
+        sunlightBand,
+        season
       ),
-    [plants, activeFilter, searchQuery, selectedPlants, selectedOnly, sunlightBand]
+    [plants, activeFilter, searchQuery, selectedPlants, selectedOnly, sunlightBand, season]
   );
 
   const selectedSummaryText =

@@ -1,8 +1,15 @@
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Query
 
-from app.models.schemas import BasicsResponse, Container, Plant, PriceBenchmark, WorkedExample
+from app.models.schemas import (
+    BasicsResponse,
+    Container,
+    Plant,
+    PriceBenchmark,
+    Season,
+    WorkedExample,
+)
 from app.services.soil_engine import (
     get_all_containers,
     get_all_plants,
@@ -28,6 +35,14 @@ def list_plants(
         le=36,
         description="Filter plants that fit in grow bags up to this size (inches).",
     ),
+    season: Annotated[
+        Optional[Season],
+        Query(description="Filter by best sowing season ('summer', 'monsoon', or 'winter')."),
+    ] = None,
+    difficulty: Annotated[
+        Optional[Literal["Easy", "Moderate"]],
+        Query(description="Filter by difficulty ('Easy' or 'Moderate')."),
+    ] = None,
 ) -> list[Plant]:
     """Return beginner-friendly Indian terrace plants with optional filters."""
     plants = get_all_plants()
@@ -39,6 +54,10 @@ def list_plants(
         plants = [p for p in plants if normalized_tag in {t.lower() for t in p.tags}]
     if max_bag is not None:
         plants = [p for p in plants if p.min_bag_size <= max_bag]
+    if season is not None:
+        plants = [p for p in plants if season in p.best_seasons]
+    if difficulty is not None:
+        plants = [p for p in plants if p.difficulty == difficulty]
 
     return plants
 

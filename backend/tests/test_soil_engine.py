@@ -358,4 +358,43 @@ def test_seasonal_guidance_and_post_harvest_recharge() -> None:
     assert winter_care.seasonal_guidance.season == "winter"
 
 
+def test_plants_season_and_difficulty_filters() -> None:
+    summer_plants = list_plants(sun=None, tag=None, max_bag=None, season="summer", difficulty=None)
+    summer_ids = {p.id for p in summer_plants}
+    assert "okra" in summer_ids
+    assert "spinach" not in summer_ids
+
+    moderate_plants = list_plants(sun=None, tag=None, max_bag=None, season=None, difficulty="Moderate")
+    assert [p.id for p in moderate_plants] == ["bottle_gourd"]
+
+
+def test_terrace_load_shopping_list_companions_and_timeline() -> None:
+    plan = calculate_plan(
+        PlanRequest(
+            mode="scratch",
+            season="winter",
+            plants=[
+                PlantSelection(plant_id="tomato", count=2),
+                PlantSelection(plant_id="marigold", count=1),
+            ],
+        )
+    )
+    assert plan.terrace_load.total_footprint_sqft > 0
+    assert plan.terrace_load.wet_weight_kg == plan.wet_weight_kg
+    assert plan.terrace_load.load_kg_per_sqft > 0
+    assert plan.terrace_load.safety_level in {"light", "moderate", "heavy"}
+
+    assert len(plan.shopping_list) == 4
+    assert all(item.packs_to_buy >= 1 for item in plan.shopping_list)
+
+    statuses = {s.companion_plant_id: s.status for s in plan.companion_suggestions}
+    assert statuses.get("marigold") == "already_paired"
+    assert statuses.get("tulsi") == "recommended"
+
+    assert len(plan.care_timeline) == 4
+    assert plan.care_timeline[0].window == "Week 1"
+    assert "Harvest" in plan.care_timeline[-1].title
+
+
+
 

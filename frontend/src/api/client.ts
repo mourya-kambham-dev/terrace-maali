@@ -1,14 +1,4 @@
 import {
-  calculatePlanLocally,
-  diagnoseCareLocally,
-  FALLBACK_CARE_SYMPTOMS,
-  FALLBACK_CONTAINERS,
-  FALLBACK_PLANTS,
-  FALLBACK_PRICE_BENCHMARKS,
-  FALLBACK_WORKED_EXAMPLES,
-  getFallbackBasics,
-} from '../data/fallbackCatalog';
-import {
   ApiContainer,
   ApiPlant,
   AuthResponse,
@@ -19,6 +9,7 @@ import {
   PlanRequestPayload,
   PlanResponseData,
   PriceBenchmark,
+  Season,
   SendOtpResponse,
   WorkedExample,
 } from '../types/garden';
@@ -34,162 +25,8 @@ export interface PlantQueryFilters {
   sun?: 'full' | 'partial';
   tag?: string;
   max_bag?: number;
-}
-
-export async function fetchHealth(): Promise<HealthStatus> {
-  const response = await fetch(`${API_BASE_URL}/api/health`);
-  if (!response.ok) {
-    throw new Error(`Health check failed with status ${response.status}`);
-  }
-  return response.json() as Promise<HealthStatus>;
-}
-
-export async function fetchPlants(filters?: PlantQueryFilters): Promise<ApiPlant[]> {
-  const params = new URLSearchParams();
-  if (filters?.sun) params.set('sun', filters.sun);
-  if (filters?.tag) params.set('tag', filters.tag);
-  if (filters?.max_bag !== undefined) params.set('max_bag', String(filters.max_bag));
-
-  const query = params.toString();
-  const url = `${API_BASE_URL}/api/plants${query ? `?${query}` : ''}`;
-  try {
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch plants (${response.status})`);
-    }
-    return (await response.json()) as ApiPlant[];
-  } catch {
-    return FALLBACK_PLANTS.filter((p) => {
-      if (filters?.sun && p.sun !== filters.sun) return false;
-      if (filters?.tag && !p.tags.some((t) => t.toLowerCase() === filters.tag!.toLowerCase())) {
-        return false;
-      }
-      if (filters?.max_bag !== undefined && p.min_bag_size > filters.max_bag) return false;
-      return true;
-    });
-  }
-}
-
-export async function fetchContainers(): Promise<ApiContainer[]> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/containers`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch containers (${response.status})`);
-    }
-    return (await response.json()) as ApiContainer[];
-  } catch {
-    return FALLBACK_CONTAINERS;
-  }
-}
-
-export async function fetchBasicsCards(topic?: string): Promise<BasicsResponse> {
-  const params = new URLSearchParams();
-  if (topic && topic !== 'all') {
-    params.set('topic', topic);
-  }
-  const query = params.toString();
-  try {
-    const response = await fetch(
-      `${API_BASE_URL}/api/basics${query ? `?${query}` : ''}`
-    );
-    if (!response.ok) {
-      throw new Error(`Failed to fetch basics cards (${response.status})`);
-    }
-    return (await response.json()) as BasicsResponse;
-  } catch {
-    return getFallbackBasics(topic);
-  }
-}
-
-export async function fetchPriceBenchmarks(): Promise<PriceBenchmark[]> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/price-benchmarks`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch price benchmarks (${response.status})`);
-    }
-    return (await response.json()) as PriceBenchmark[];
-  } catch {
-    return FALLBACK_PRICE_BENCHMARKS;
-  }
-}
-
-export async function fetchWorkedExamples(): Promise<WorkedExample[]> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/worked-examples`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch worked examples (${response.status})`);
-    }
-    return (await response.json()) as WorkedExample[];
-  } catch {
-    return FALLBACK_WORKED_EXAMPLES;
-  }
-}
-
-export async function fetchCareSymptoms(): Promise<CareSymptom[]> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/care/symptoms`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch care symptoms (${response.status})`);
-    }
-    return (await response.json()) as CareSymptom[];
-  } catch {
-    return FALLBACK_CARE_SYMPTOMS;
-  }
-}
-
-export async function diagnosePlantCare(
-  payload: CareDiagnosePayload
-): Promise<CareDiagnoseResponse> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/care/diagnose`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    if (!response.ok) {
-      if (response.status >= 400 && response.status < 500) {
-        throw new Error(
-          await extractErrorMessage(response, `Care diagnosis failed (${response.status})`)
-        );
-      }
-      throw new Error(`Care diagnosis failed (${response.status})`);
-    }
-    return (await response.json()) as CareDiagnoseResponse;
-  } catch (err) {
-    if (err instanceof TypeError || (err instanceof Error && err.message.includes('5'))) {
-      return diagnoseCareLocally(payload);
-    }
-    if (err instanceof Error && err.message.includes('Failed to fetch')) {
-      return diagnoseCareLocally(payload);
-    }
-    return diagnoseCareLocally(payload);
-  }
-}
-
-export async function calculatePlan(
-  payload: PlanRequestPayload
-): Promise<PlanResponseData> {
-  try {
-    const response = await fetch(`${API_BASE_URL}/api/calculate-plan`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    if (!response.ok) {
-      if (response.status >= 400 && response.status < 500) {
-        throw new Error(
-          await extractErrorMessage(response, `Plan calculation failed (${response.status})`)
-        );
-      }
-      throw new Error(`Plan calculation failed (${response.status})`);
-    }
-    return (await response.json()) as PlanResponseData;
-  } catch (err) {
-    if (err instanceof Error && err.message.includes('422')) {
-      throw err;
-    }
-    return calculatePlanLocally(payload);
-  }
+  season?: Season;
+  difficulty?: 'Easy' | 'Moderate';
 }
 
 async function extractErrorMessage(response: Response, fallback: string): Promise<string> {
@@ -205,46 +42,119 @@ async function extractErrorMessage(response: Response, fallback: string): Promis
   return fallback;
 }
 
-export async function sendOtp(email: string): Promise<SendOtpResponse> {
-  const response = await fetch(`${API_BASE_URL}/auth/send-otp`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
-  });
+async function requestJson<T>(
+  path: string,
+  fallbackError: string,
+  init?: RequestInit
+): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, init);
   if (!response.ok) {
     throw new Error(
-      await extractErrorMessage(response, `Failed to send OTP (${response.status})`)
+      await extractErrorMessage(response, `${fallbackError} (${response.status})`)
     );
   }
-  return response.json() as Promise<SendOtpResponse>;
+  return (await response.json()) as T;
 }
 
-export async function verifyOtp(email: string, otp: string): Promise<AuthResponse> {
-  const response = await fetch(`${API_BASE_URL}/auth/verify-otp`, {
+function postJson<T>(path: string, payload: unknown, fallbackError: string): Promise<T> {
+  return requestJson<T>(path, fallbackError, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, otp }),
+    body: JSON.stringify(payload),
   });
-  if (!response.ok) {
-    throw new Error(
-      await extractErrorMessage(response, `OTP verification failed (${response.status})`)
-    );
-  }
-  return response.json() as Promise<AuthResponse>;
 }
 
-export async function loginWithGoogle(idToken: string): Promise<AuthResponse> {
-  const response = await fetch(`${API_BASE_URL}/auth/google`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id_token: idToken }),
-  });
-  if (!response.ok) {
-    throw new Error(
-      await extractErrorMessage(response, `Google Sign-In failed (${response.status})`)
-    );
+export function fetchHealth(): Promise<HealthStatus> {
+  return requestJson<HealthStatus>('/api/health', 'Health check failed');
+}
+
+export function fetchPlants(filters?: PlantQueryFilters): Promise<ApiPlant[]> {
+  const params = new URLSearchParams();
+  if (filters?.sun) params.set('sun', filters.sun);
+  if (filters?.tag) params.set('tag', filters.tag);
+  if (filters?.max_bag !== undefined) params.set('max_bag', String(filters.max_bag));
+  if (filters?.season) params.set('season', filters.season);
+  if (filters?.difficulty) params.set('difficulty', filters.difficulty);
+
+  const query = params.toString();
+  return requestJson<ApiPlant[]>(
+    `/api/plants${query ? `?${query}` : ''}`,
+    'Failed to fetch plants'
+  );
+}
+
+export function fetchContainers(): Promise<ApiContainer[]> {
+  return requestJson<ApiContainer[]>('/api/containers', 'Failed to fetch containers');
+}
+
+export function fetchBasicsCards(topic?: string): Promise<BasicsResponse> {
+  const params = new URLSearchParams();
+  if (topic && topic !== 'all') {
+    params.set('topic', topic);
   }
-  return response.json() as Promise<AuthResponse>;
+  const query = params.toString();
+  return requestJson<BasicsResponse>(
+    `/api/basics${query ? `?${query}` : ''}`,
+    'Failed to fetch basics cards'
+  );
+}
+
+export function fetchPriceBenchmarks(): Promise<PriceBenchmark[]> {
+  return requestJson<PriceBenchmark[]>(
+    '/api/price-benchmarks',
+    'Failed to fetch price benchmarks'
+  );
+}
+
+export function fetchWorkedExamples(): Promise<WorkedExample[]> {
+  return requestJson<WorkedExample[]>(
+    '/api/worked-examples',
+    'Failed to fetch worked examples'
+  );
+}
+
+export function fetchCareSymptoms(): Promise<CareSymptom[]> {
+  return requestJson<CareSymptom[]>('/api/care/symptoms', 'Failed to fetch care symptoms');
+}
+
+export function diagnosePlantCare(
+  payload: CareDiagnosePayload
+): Promise<CareDiagnoseResponse> {
+  return postJson<CareDiagnoseResponse>(
+    '/api/care/diagnose',
+    payload,
+    'Care diagnosis failed'
+  );
+}
+
+export function calculatePlan(
+  payload: PlanRequestPayload
+): Promise<PlanResponseData> {
+  return postJson<PlanResponseData>(
+    '/api/calculate-plan',
+    payload,
+    'Plan calculation failed'
+  );
+}
+
+export function sendOtp(email: string): Promise<SendOtpResponse> {
+  return postJson<SendOtpResponse>('/auth/send-otp', { email }, 'Failed to send OTP');
+}
+
+export function verifyOtp(email: string, otp: string): Promise<AuthResponse> {
+  return postJson<AuthResponse>(
+    '/auth/verify-otp',
+    { email, otp },
+    'OTP verification failed'
+  );
+}
+
+export function loginWithGoogle(idToken: string): Promise<AuthResponse> {
+  return postJson<AuthResponse>(
+    '/auth/google',
+    { id_token: idToken },
+    'Google Sign-In failed'
+  );
 }
 
 export { API_BASE_URL };

@@ -13,11 +13,22 @@
     "watering_cadence": "Every morning in summer; every 2 days in winter",
     "spacing_note": "1 plant per 12×12 bag with a 3 ft bamboo stake",
     "difficulty": "Easy",
-    "companions": ["Marigold", "Holy Basil"],
-    "tags": ["tough", "vegetable", "fruiting"],
+    "companions": [
+      "Marigold",
+      "Holy Basil"
+    ],
+    "tags": [
+      "tough",
+      "vegetable",
+      "fruiting"
+    ],
     "tip": {
       "en": "Stake the main stem early and pinch lower suckers so airflow prevents leaf blight."
-    }
+    },
+    "best_seasons": [
+      "winter",
+      "monsoon"
+    ]
   },
   {
     "id": "coriander",
@@ -33,11 +44,22 @@
     "watering_cadence": "Light misting until sprout, then every 1–2 days",
     "spacing_note": "Sow 15–20 crushed seeds evenly per 9×9 bag",
     "difficulty": "Easy",
-    "companions": ["Spinach", "Radish"],
-    "tags": ["tough", "herb", "leafy"],
+    "companions": [
+      "Spinach",
+      "Radish"
+    ],
+    "tags": [
+      "tough",
+      "herb",
+      "leafy"
+    ],
     "tip": {
       "en": "Gently crush whole coriander seeds into two halves before sowing for faster germination."
-    }
+    },
+    "best_seasons": [
+      "winter",
+      "monsoon"
+    ]
   },
   {
     "id": "chilli",
@@ -53,11 +75,23 @@
     "watering_cadence": "Check top 2 in; slightly dry cycle boosts fruiting",
     "spacing_note": "1 plant per 12×12 bag",
     "difficulty": "Easy",
-    "companions": ["Marigold", "Coriander"],
-    "tags": ["tough", "vegetable", "fruiting"],
+    "companions": [
+      "Marigold",
+      "Coriander"
+    ],
+    "tags": [
+      "tough",
+      "vegetable",
+      "fruiting"
+    ],
     "tip": {
       "en": "Avoid overwatering once flowering starts; slightly dry cycles encourage better fruit set."
-    }
+    },
+    "best_seasons": [
+      "summer",
+      "monsoon",
+      "winter"
+    ]
   },
   {
     "id": "spinach",
@@ -73,11 +107,22 @@
     "watering_cadence": "Keep topsoil evenly moist; avoid midday drenching",
     "spacing_note": "8–10 seeds per 9×9 bag, thinned to 2 in apart",
     "difficulty": "Easy",
-    "companions": ["Coriander", "Radish"],
-    "tags": ["tough", "leafy", "fast-growing"],
+    "companions": [
+      "Coriander",
+      "Radish"
+    ],
+    "tags": [
+      "tough",
+      "leafy",
+      "fast-growing"
+    ],
     "tip": {
       "en": "Harvest outer leaves first with scissors so the center keeps producing multiple cuts."
-    }
+    },
+    "best_seasons": [
+      "winter",
+      "monsoon"
+    ]
   },
   {
     "id": "mint",
@@ -93,11 +138,23 @@
     "watering_cadence": "Daily light watering in warm weather; keep damp",
     "spacing_note": "3–4 stem cuttings in a dedicated 9×9 bag",
     "difficulty": "Easy",
-    "companions": ["Tomato", "Coriander"],
-    "tags": ["tough", "herb", "perennial"],
+    "companions": [
+      "Tomato",
+      "Coriander"
+    ],
+    "tags": [
+      "tough",
+      "herb",
+      "perennial"
+    ],
     "tip": {
       "en": "Grow mint in its own container because its runners spread aggressively and crowd neighbors."
-    }
+    },
+    "best_seasons": [
+      "summer",
+      "monsoon",
+      "winter"
+    ]
   },
   {
     "id": "brinjal",
@@ -113,11 +170,23 @@
     "watering_cadence": "Deep morning soak; mulch top 1 in to retain moisture",
     "spacing_note": "1 plant per 15×15 deep bag",
     "difficulty": "Easy",
-    "companions": ["Marigold", "Spinach"],
-    "tags": ["tough", "vegetable", "fruiting"],
+    "companions": [
+      "Marigold",
+      "Spinach"
+    ],
+    "tags": [
+      "tough",
+      "vegetable",
+      "fruiting"
+    ],
     "tip": {
       "en": "Give brinjal a deep 15x15 bag and spray neem oil biweekly to deter aphids and shoot borers."
-    }
+    },
+    "best_seasons": [
+      "summer",
+      "monsoon",
+      "winter"
+    ]
   },
   {
     "id": "okra",
@@ -133,11 +202,22 @@
     "watering_cadence": "Every 1–2 days; avoid splashing foliage in evening",
     "spacing_note": "1–2 plants per 12×12 bag",
     "difficulty": "Easy",
-    "companions": ["Marigold", "Radish"],
-    "tags": ["tough", "vegetable", "summer"],
+    "companions": [
+      "Marigold",
+      "Radish"
+    ],
+    "tags": [
+      "tough",
+      "vegetable",
+      "summer"
+    ],
     "tip": {
       "en": "Soak okra seeds overnight in warm water before direct sowing; harvest pods while tender."
-    }
+    },
+    "best_seasons": [
+      "summer",
+      "monsoon"
+    ]
   },
   {
     "id": "fenugreek",
@@ -153,11 +233,22 @@
     "watering_cadence": "Gentle daily misting until 3 in tall",
     "spacing_note": "Broadcast 1 tbsp seeds per 9×9 bag",
     "difficulty": "Easy",
-    "companions": ["Spinach", "Coriander"],
-    "tags": ["tough", "leafy", "fast-growing"],
+    "companions": [
+      "Spinach",
+      "Coriander"
+    ],
+    "tags": [
+      "tough",
+      "leafy",
+      "fast-growing"
+    ],
     "tip": {
       "en": "Fenugreek is ready in 25-30 days; sow a fresh batch every two weeks for a steady supply."
-    }
+    },
+    "best_seasons": [
+      "winter",
+      "monsoon"
+    ]
   },
   {
     "id": "radish",
@@ -173,11 +264,21 @@
     "watering_cadence": "Steady moisture prevents woody or cracked roots",
     "spacing_note": "5–6 roots spaced 3 in apart in a 15×12 wide bag",
     "difficulty": "Easy",
-    "companions": ["Coriander", "Spinach"],
-    "tags": ["root", "fast-growing"],
+    "companions": [
+      "Coriander",
+      "Spinach"
+    ],
+    "tags": [
+      "root",
+      "fast-growing"
+    ],
     "tip": {
       "en": "Keep the mix loose with cocopeat so roots grow straight without forking."
-    }
+    },
+    "best_seasons": [
+      "winter",
+      "monsoon"
+    ]
   },
   {
     "id": "marigold",
@@ -193,11 +294,24 @@
     "watering_cadence": "Every 2 days at base; pinch spent blooms",
     "spacing_note": "1–2 plants per 9×9 bag near fruiting crops",
     "difficulty": "Easy",
-    "companions": ["Tomato", "Green Chilli", "Eggplant (Brinjal)"],
-    "tags": ["tough", "flower", "pollinator"],
+    "companions": [
+      "Tomato",
+      "Green Chilli",
+      "Eggplant (Brinjal)"
+    ],
+    "tags": [
+      "tough",
+      "flower",
+      "pollinator"
+    ],
     "tip": {
       "en": "Place marigolds near tomatoes and chillies to attract pollinators and deter nematodes."
-    }
+    },
+    "best_seasons": [
+      "winter",
+      "monsoon",
+      "summer"
+    ]
   },
   {
     "id": "tulsi",
@@ -213,11 +327,23 @@
     "watering_cadence": "Morning watering; keep drains clear during monsoon",
     "spacing_note": "1 sturdy sapling per 12×12 bag",
     "difficulty": "Easy",
-    "companions": ["Tomato", "Mint"],
-    "tags": ["tough", "herb", "perennial"],
+    "companions": [
+      "Tomato",
+      "Mint"
+    ],
+    "tags": [
+      "tough",
+      "herb",
+      "perennial"
+    ],
     "tip": {
       "en": "Pinch off flower spikes regularly to keep the plant bushy and aromatic."
-    }
+    },
+    "best_seasons": [
+      "summer",
+      "monsoon",
+      "winter"
+    ]
   },
   {
     "id": "curry_leaf",
@@ -233,11 +359,22 @@
     "watering_cadence": "Allow top 2 in to dry slightly between deep waterings",
     "spacing_note": "1 sapling per 15×15 deep bag",
     "difficulty": "Easy",
-    "companions": ["Lemongrass", "Holy Basil"],
-    "tags": ["tough", "herb", "perennial"],
+    "companions": [
+      "Lemongrass",
+      "Holy Basil"
+    ],
+    "tags": [
+      "tough",
+      "herb",
+      "perennial"
+    ],
     "tip": {
       "en": "Feed monthly with diluted buttermilk or vermicompost; avoid waterlogging in winter."
-    }
+    },
+    "best_seasons": [
+      "summer",
+      "monsoon"
+    ]
   },
   {
     "id": "bottle_gourd",
@@ -253,11 +390,22 @@
     "watering_cadence": "Daily morning soak once vines climb trellis",
     "spacing_note": "1 vine per 18×18 jumbo bag + 6 ft nylon trellis",
     "difficulty": "Moderate",
-    "companions": ["Marigold", "Radish"],
-    "tags": ["climber", "vegetable", "fruiting"],
+    "companions": [
+      "Marigold",
+      "Radish"
+    ],
+    "tags": [
+      "climber",
+      "vegetable",
+      "fruiting"
+    ],
     "tip": {
       "en": "Needs a sturdy terrace trellis and hand pollination in the evening if bees are scarce."
-    }
+    },
+    "best_seasons": [
+      "summer",
+      "monsoon"
+    ]
   },
   {
     "id": "cherry_tomato",
@@ -273,11 +421,22 @@
     "watering_cadence": "Consistent morning watering prevents fruit splitting",
     "spacing_note": "1 plant per 12×12 bag with a 4 ft stake",
     "difficulty": "Easy",
-    "companions": ["Holy Basil", "Marigold"],
-    "tags": ["tough", "vegetable", "fruiting"],
+    "companions": [
+      "Holy Basil",
+      "Marigold"
+    ],
+    "tags": [
+      "tough",
+      "vegetable",
+      "fruiting"
+    ],
     "tip": {
       "en": "Cherry tomatoes fruit more heavily and handle terrace heat better than large heirloom varieties."
-    }
+    },
+    "best_seasons": [
+      "winter",
+      "monsoon"
+    ]
   },
   {
     "id": "lemongrass",
@@ -293,10 +452,22 @@
     "watering_cadence": "2–3 times weekly; thrives in warm, well-drained mix",
     "spacing_note": "2–3 rooted stalks in a 15×12 wide bag",
     "difficulty": "Easy",
-    "companions": ["Curry Leaf", "Mint"],
-    "tags": ["tough", "herb", "perennial"],
+    "companions": [
+      "Curry Leaf",
+      "Mint"
+    ],
+    "tags": [
+      "tough",
+      "herb",
+      "perennial"
+    ],
     "tip": {
       "en": "Cut stalks just above the base node; it regrows vigorously and helps repel terrace mosquitoes."
-    }
+    },
+    "best_seasons": [
+      "summer",
+      "monsoon",
+      "winter"
+    ]
   }
 ]

@@ -1,4 +1,6 @@
 import json
+import math
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
@@ -12,6 +14,7 @@ from app.models.schemas import (
     CareDiagnoseResponse,
     CareStageGuidance,
     CareSymptom,
+    CompanionSuggestion,
     Container,
     ContainerSummary,
     ContainerWarning,
@@ -27,8 +30,11 @@ from app.models.schemas import (
     PriceBenchmark,
     Season,
     SeasonalGuidance,
+    ShoppingPackItem,
     SoilMixBreakdown,
     SunlightWarning,
+    TerraceLoadSummary,
+    TimelineMilestone,
     WarningTip,
     WorkedExample,
 )
@@ -73,24 +79,49 @@ def _load_json_file(filename: str) -> list[dict[str, Any]]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+@lru_cache(maxsize=1)
+def _cached_plants() -> tuple[Plant, ...]:
+    return tuple(Plant(**item) for item in _load_json_file("plants.json"))
+
+
+@lru_cache(maxsize=1)
+def _cached_containers() -> tuple[Container, ...]:
+    return tuple(Container(**item) for item in _load_json_file("containers.json"))
+
+
+@lru_cache(maxsize=1)
+def _cached_warnings() -> tuple[WarningTip, ...]:
+    return tuple(WarningTip(**item) for item in _load_json_file("warnings.json"))
+
+
+@lru_cache(maxsize=1)
+def _cached_basics_cards() -> tuple[BasicsCard, ...]:
+    return tuple(BasicsCard(**item) for item in _load_json_file("basics_cards.json"))
+
+
+@lru_cache(maxsize=1)
+def _cached_price_benchmarks() -> tuple[PriceBenchmark, ...]:
+    return tuple(PriceBenchmark(**item) for item in _load_json_file("price_benchmarks.json"))
+
+
 def get_all_plants() -> list[Plant]:
     """Return all plants from the catalog."""
-    return [Plant(**item) for item in _load_json_file("plants.json")]
+    return list(_cached_plants())
 
 
 def get_all_containers() -> list[Container]:
     """Return all standard Indian HDPE grow-bag sizes."""
-    return [Container(**item) for item in _load_json_file("containers.json")]
+    return list(_cached_containers())
 
 
 def get_all_warnings() -> list[WarningTip]:
     """Return all beginner buying traps and soil tips."""
-    return [WarningTip(**item) for item in _load_json_file("warnings.json")]
+    return list(_cached_warnings())
 
 
 def get_basics_cards(topic: str | None = None) -> list[BasicsCard]:
     """Return 5-Minute Basics cards, optionally filtered by topic (case-insensitive)."""
-    cards = [BasicsCard(**item) for item in _load_json_file("basics_cards.json")]
+    cards = list(_cached_basics_cards())
     if topic is not None:
         normalized = topic.strip().lower()
         if normalized:
@@ -100,11 +131,11 @@ def get_basics_cards(topic: str | None = None) -> list[BasicsCard]:
 
 def get_price_benchmarks() -> list[PriceBenchmark]:
     """Return market price benchmarks and live website verification links."""
-    return [PriceBenchmark(**item) for item in _load_json_file("price_benchmarks.json")]
+    return list(_cached_price_benchmarks())
 
 
-def get_worked_examples() -> list[WorkedExample]:
-    """Return curated real-world terrace examples enriched with live PlanResponse math."""
+@lru_cache(maxsize=1)
+def _cached_worked_examples() -> tuple[WorkedExample, ...]:
     plants = get_all_plants()
     containers = get_all_containers()
     warnings = get_all_warnings()
@@ -125,7 +156,12 @@ def get_worked_examples() -> list[WorkedExample]:
         )
         examples.append(WorkedExample(**item, computed_plan=computed))
 
-    return examples
+    return tuple(examples)
+
+
+def get_worked_examples() -> list[WorkedExample]:
+    """Return curated real-world terrace examples enriched with live PlanResponse math."""
+    return list(_cached_worked_examples())
 
 
 # ---------------------------------------------------------------------------
@@ -437,6 +473,248 @@ def diagnose_plant_care(
     )
 
 
+_COMPANION_BENEFITS: dict[str, str] = {
+    "marigold": "Deters aphids, whiteflies, and root nematodes while attracting pollinators.",
+    "tulsi": "Strong aroma masks fruiting crops from fruit flies and mosquitoes.",
+    "holy basil": "Strong aroma masks fruiting crops from fruit flies and mosquitoes.",
+    "coriander": "Attracts hoverflies and beneficial wasps that eat soft-bodied pests.",
+    "mint": "Repels ants and flea beetles when kept in a separate pot nearby.",
+    "spinach": "Low leafy canopy shades soil and suppresses weeds around taller crops.",
+    "radish": "Breaks up top-layer soil and matures fast before larger crops spread.",
+    "lemongrass": "Citronella scent helps deter mosquitoes and flying terrace pests.",
+}
+
+
+def _build_terrace_load(
+    container_counts: dict[str, int],
+    container_map: dict[str, Container],
+    wet_weight_kg: float,
+) -> TerraceLoadSummary:
+    """Compute estimated terrace footprint (sq ft) and structural wet-load safety."""
+    footprint_sqft = 0.0
+    for cid, count in container_counts.items():
+        container = container_map[cid]
+        # Add 2 inches clearance around each bag for airflow & drainage access
+        side_inches = container.size_inches + 2
+        footprint_sqft += ((side_inches * side_inches) / 144.0) * count
+
+    footprint_sqft = round(max(footprint_sqft, 0.5), 1)
+    load_kg_per_sqft = round(wet_weight_kg / footprint_sqft, 1)
+
+    if load_kg_per_sqft < 18.0:
+        safety_level: Literal["light", "moderate", "heavy"] = "light"
+        advisory = (
+            f"Light load (~{load_kg_per_sqft} kg/sq ft across ~{footprint_sqft} sq ft). "
+            "Safe for standard RCC terraces and reinforced balconies."
+        )
+    elif load_kg_per_sqft <= 28.0:
+        safety_level = "moderate"
+        advisory = (
+            f"Moderate load (~{load_kg_per_sqft} kg/sq ft across ~{footprint_sqft} sq ft). "
+            "Space larger bags along load-bearing beams or parapet walls."
+        )
+    else:
+        safety_level = "heavy"
+        advisory = (
+            f"Heavy localized load (~{load_kg_per_sqft} kg/sq ft across ~{footprint_sqft} sq ft). "
+            "Place 15\"+ bags directly over structural beams/parapet walls, not cantilevered balconies."
+        )
+
+    return TerraceLoadSummary(
+        total_footprint_sqft=footprint_sqft,
+        wet_weight_kg=wet_weight_kg,
+        load_kg_per_sqft=load_kg_per_sqft,
+        safety_level=safety_level,
+        advisory=LocalizedText(en=advisory),
+    )
+
+
+def _pack_round(needed: float, pack_size: float, unit: str, item_name: str) -> ShoppingPackItem:
+    """Round a raw quantity up to standard Indian retail pack sizes."""
+    packs = max(1, math.ceil(needed / pack_size))
+    bought = round(packs * pack_size, 2)
+    leftover = round(bought - needed, 2)
+    needed_fmt = f"{round(needed, 1):g} {unit}"
+    pack_fmt = f"{pack_size:g} {unit}"
+    bought_fmt = f"{bought:g} {unit}"
+    leftover_note = (
+        "Exact match"
+        if leftover <= 0.05
+        else f"~{leftover:g} {unit} extra for future top-ups"
+    )
+    return ShoppingPackItem(
+        item=item_name,
+        needed_label=needed_fmt,
+        pack_size_label=pack_fmt,
+        packs_to_buy=packs,
+        total_bought_label=bought_fmt,
+        leftover_note=leftover_note,
+    )
+
+
+def _build_shopping_list(soil_mix: SoilMixBreakdown) -> list[ShoppingPackItem]:
+    """Consolidate raw soil mix weights into buyable Indian market pack counts."""
+    soil_pack = 5.0 if soil_mix.garden_soil_kg <= 5.0 else 10.0
+    coco_pack = 1.0 if soil_mix.cocopeat_kg <= 2.0 else 5.0
+    compost_pack = 5.0
+    neem_pack = 500.0 if soil_mix.neem_cake_g < 1000.0 else 1000.0
+
+    return [
+        _pack_round(soil_mix.garden_soil_kg, soil_pack, "kg", "Garden soil"),
+        _pack_round(soil_mix.cocopeat_kg, coco_pack, "kg", "Cocopeat dry block"),
+        _pack_round(soil_mix.vermicompost_kg, compost_pack, "kg", "Vermicompost"),
+        _pack_round(soil_mix.neem_cake_g, neem_pack, "g", "Neem cake powder"),
+    ]
+
+
+def _build_companion_suggestions(
+    selected_plant_objs: list[Plant],
+    all_plants: list[Plant],
+) -> list[CompanionSuggestion]:
+    """Identify active companion pairs and recommend missing high-value companions."""
+    selected_ids = {p.id for p in selected_plant_objs}
+    name_to_plant = {p.name.en.lower(): p for p in all_plants}
+    # Handle common short aliases in plants.json companions list
+    alias_to_id = {
+        "holy basil": "tulsi",
+        "tulsi": "tulsi",
+        "green chilli": "chilli",
+        "eggplant (brinjal)": "brinjal",
+        "brinjal": "brinjal",
+    }
+
+    grouped: dict[str, dict[str, Any]] = {}
+    for plant in selected_plant_objs:
+        for comp_name in plant.companions:
+            key = comp_name.strip().lower()
+            matched_plant = name_to_plant.get(key)
+            comp_id = matched_plant.id if matched_plant else alias_to_id.get(key)
+            if comp_id and comp_id in selected_ids and comp_id == plant.id:
+                continue
+
+            entry = grouped.setdefault(
+                key,
+                {
+                    "name": matched_plant.name.en if matched_plant else comp_name,
+                    "plant_id": comp_id,
+                    "status": "already_paired" if (comp_id and comp_id in selected_ids) else "recommended",
+                    "pairs_with": [],
+                },
+            )
+            if plant.name.en not in entry["pairs_with"]:
+                entry["pairs_with"].append(plant.name.en)
+
+    suggestions: list[CompanionSuggestion] = []
+    for key, info in grouped.items():
+        benefit = _COMPANION_BENEFITS.get(
+            key,
+            f"Supports {', '.join(info['pairs_with'])} with better pest balance and microclimate.",
+        )
+        suggestions.append(
+            CompanionSuggestion(
+                companion_name=info["name"],
+                companion_plant_id=info["plant_id"],
+                status=info["status"],
+                pairs_with=info["pairs_with"],
+                benefit=benefit,
+            )
+        )
+
+    # Show active pairs first, then top recommendations (cap at 5 total)
+    suggestions.sort(key=lambda s: (0 if s.status == "already_paired" else 1, -len(s.pairs_with)))
+    return suggestions[:5]
+
+
+def _parse_harvest_days(raw: str | None) -> tuple[int, int] | None:
+    if not raw:
+        return None
+    nums = [int(n) for n in re.findall(r"\d+", raw)]
+    if not nums:
+        return None
+    return (min(nums), max(nums))
+
+
+def _build_care_timeline(
+    selected_plant_objs: list[Plant],
+    season: Season,
+) -> list[TimelineMilestone]:
+    """Generate a week-by-week care and harvest timeline for the selected crops."""
+    harvest_ranges = [
+        r for r in (_parse_harvest_days(p.days_to_harvest) for p in selected_plant_objs) if r
+    ]
+    min_days = min((r[0] for r in harvest_ranges), default=30)
+    max_days = max((r[1] for r in harvest_ranges), default=70)
+    min_weeks = max(3, math.floor(min_days / 7))
+    max_weeks = max(min_weeks + 1, math.ceil(max_days / 7))
+
+    season_prep = {
+        "summer": "Soak cocopeat thoroughly and position pots where afternoon shade (2–4 PM) is easy to add.",
+        "monsoon": "Elevate every grow bag on brick/drain-cell risers so heavy rain never waterlogs roots.",
+        "winter": "Place bags in the brightest south/west terrace spot for maximum winter sun.",
+    }[season]
+
+    fast_crops = [
+        p.name.en
+        for p in selected_plant_objs
+        if (r := _parse_harvest_days(p.days_to_harvest)) and r[1] <= 40
+    ]
+    fruiting_crops = [
+        p.name.en
+        for p in selected_plant_objs
+        if (r := _parse_harvest_days(p.days_to_harvest)) and r[1] > 40
+    ]
+
+    week4_tasks = [
+        "Apply 1 handful of vermicompost + 1 tsp neem cake per bag as a mid-cycle top-dress.",
+        "Spray diluted cold-pressed neem oil (3 ml/L) at dusk once every 10–14 days for pest prevention.",
+    ]
+    if fruiting_crops:
+        week4_tasks.append(
+            f"Add bamboo/coir stakes for {', '.join(fruiting_crops[:3])} before flowering/fruiting weight builds."
+        )
+
+    harvest_tasks = [
+        f"Harvest window spans ~{min_days}–{max_days} days across your selected crops.",
+    ]
+    if fast_crops:
+        harvest_tasks.append(
+            f"Quick greens ({', '.join(fast_crops[:3])}) are ready first—cut outer leaves or harvest in batches."
+        )
+    harvest_tasks.append(
+        "After final harvest, solarize and recharge the soil mix with 20% fresh vermicompost before replanting."
+    )
+
+    return [
+        TimelineMilestone(
+            window="Week 1",
+            title="Prep mix, hydrate cocopeat & sow/transplant",
+            tasks=[
+                "Hydrate cocopeat, mix 40-30-30 soil + neem cake, and fill bags leaving 1.5 inches from rim.",
+                season_prep,
+                "Water gently until slight runoff appears; keep newly sown seeds/saplings out of harsh midday sun for 3 days.",
+            ],
+        ),
+        TimelineMilestone(
+            window="Week 2–3",
+            title="Root establishment & first moisture check",
+            tasks=[
+                "Check top 1 inch of soil with your finger before watering—water only when the top layer feels dry.",
+                "Thin crowded seedlings so only the strongest 1–2 stems remain per pot.",
+            ],
+        ),
+        TimelineMilestone(
+            window="Week 4–6",
+            title="Active growth, staking & pest shield",
+            tasks=week4_tasks,
+        ),
+        TimelineMilestone(
+            window=f"Week {min_weeks}–{max_weeks}",
+            title="Harvest window & soil recharge",
+            tasks=harvest_tasks,
+        ),
+    ]
+
+
 def calculate_plan(
     request: PlanRequest,
     plants: list[Plant] | None = None,
@@ -611,6 +889,12 @@ def calculate_plan(
     sunlight_warnings = _build_sunlight_warnings(
         request.sunlight_hours_band, selected_plant_objs
     )
+    terrace_load = _build_terrace_load(container_counts, container_map, wet_weight_kg)
+    shopping_list = _build_shopping_list(soil_mix)
+    companion_suggestions = _build_companion_suggestions(
+        selected_plant_objs, list(plant_map.values())
+    )
+    care_timeline = _build_care_timeline(selected_plant_objs, request.season)
     assumptions = PlanAssumptions(
         garden_soil_inr_per_kg=soil_rate,
         cocopeat_inr_per_kg=cocopeat_rate,
@@ -633,6 +917,10 @@ def calculate_plan(
         tips=tips,
         wet_weight_kg=wet_weight_kg,
         slab_safety_note=slab_safety_note,
+        terrace_load=terrace_load,
+        shopping_list=shopping_list,
+        companion_suggestions=companion_suggestions,
+        care_timeline=care_timeline,
         math_breakdown=math_breakdown,
         buying_specs=buying_specs,
         sunlight_warnings=sunlight_warnings,

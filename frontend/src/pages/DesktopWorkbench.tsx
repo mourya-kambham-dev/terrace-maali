@@ -132,9 +132,10 @@ export function DesktopWorkbench({
         searchQuery,
         selectedPlants,
         selectedOnly,
-        sunlightBand
+        sunlightBand,
+        season
       ),
-    [allPlants, activeFilter, searchQuery, selectedPlants, selectedOnly, sunlightBand]
+    [allPlants, activeFilter, searchQuery, selectedPlants, selectedOnly, sunlightBand, season]
   );
 
   const plantsByContainer = useMemo(() => {

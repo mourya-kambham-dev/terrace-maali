@@ -26,6 +26,7 @@ export type SunType = 'full-sun' | 'partial-shade';
 
 export type PlantFilter =
   | 'all'
+  | 'this-season'
   | 'fits-sun'
   | 'full-sun'
   | 'partial-shade'
@@ -51,6 +52,7 @@ export interface ApiPlant {
   spacing_note?: string;
   difficulty?: 'Easy' | 'Moderate';
   companions?: string[];
+  best_seasons?: Season[];
   tags: string[];
   tip: LocalizedText;
 }
@@ -167,6 +169,37 @@ export interface PlanAssumptions {
   sources: string[];
 }
 
+export interface TerraceLoadSummary {
+  total_footprint_sqft: number;
+  wet_weight_kg: number;
+  load_kg_per_sqft: number;
+  safety_level: 'light' | 'moderate' | 'heavy';
+  advisory: LocalizedText;
+}
+
+export interface ShoppingPackItem {
+  item: string;
+  needed_label: string;
+  pack_size_label: string;
+  packs_to_buy: number;
+  total_bought_label: string;
+  leftover_note: string;
+}
+
+export interface CompanionSuggestion {
+  companion_name: string;
+  companion_plant_id?: string | null;
+  status: 'already_paired' | 'recommended';
+  pairs_with: string[];
+  benefit: string;
+}
+
+export interface TimelineMilestone {
+  window: string;
+  title: string;
+  tasks: string[];
+}
+
 export interface PlanResponseData {
   mode: 'scratch' | 'existing_pots';
   budget_tier: BudgetTier;
@@ -178,6 +211,10 @@ export interface PlanResponseData {
   tips: WarningTip[];
   wet_weight_kg: number;
   slab_safety_note: LocalizedText;
+  terrace_load?: TerraceLoadSummary;
+  shopping_list?: ShoppingPackItem[];
+  companion_suggestions?: CompanionSuggestion[];
+  care_timeline?: TimelineMilestone[];
   math_breakdown: MathBreakdown;
   buying_specs: BuyingSpec[];
   sunlight_warnings: SunlightWarning[];

@@ -29,6 +29,9 @@ class Plant(BaseModel):
     spacing_note: Optional[str] = None
     difficulty: Optional[Literal["Easy", "Moderate"]] = "Easy"
     companions: list[str] = Field(default_factory=list)
+    best_seasons: list[Literal["summer", "monsoon", "winter"]] = Field(
+        default_factory=lambda: ["summer", "monsoon", "winter"]
+    )
     tags: list[str] = Field(default_factory=list)
     tip: LocalizedText
 
@@ -221,6 +224,45 @@ class PlanAssumptions(BaseModel):
     sources: list[str]
 
 
+class TerraceLoadSummary(BaseModel):
+    """Terrace footprint and structural slab/balcony wet-load assessment."""
+
+    total_footprint_sqft: float = Field(..., ge=0)
+    wet_weight_kg: float = Field(..., ge=0)
+    load_kg_per_sqft: float = Field(..., ge=0)
+    safety_level: Literal["light", "moderate", "heavy"]
+    advisory: LocalizedText
+
+
+class ShoppingPackItem(BaseModel):
+    """Market-ready pack-size consolidation for raw soil-mix quantities."""
+
+    item: str
+    needed_label: str
+    pack_size_label: str
+    packs_to_buy: int = Field(..., ge=1)
+    total_bought_label: str
+    leftover_note: str
+
+
+class CompanionSuggestion(BaseModel):
+    """Active companion-planting insight for selected terrace crops."""
+
+    companion_name: str
+    companion_plant_id: Optional[str] = None
+    status: Literal["already_paired", "recommended"]
+    pairs_with: list[str]
+    benefit: str
+
+
+class TimelineMilestone(BaseModel):
+    """Week-by-week care and harvest milestone generated for the selected plan."""
+
+    window: str
+    title: str
+    tasks: list[str]
+
+
 class PlanResponse(BaseModel):
     """Complete terrace garden soil, container, cost, and tips plan."""
 
@@ -234,6 +276,10 @@ class PlanResponse(BaseModel):
     tips: list[WarningTip]
     wet_weight_kg: float = Field(..., ge=0)
     slab_safety_note: LocalizedText
+    terrace_load: TerraceLoadSummary
+    shopping_list: list[ShoppingPackItem]
+    companion_suggestions: list[CompanionSuggestion]
+    care_timeline: list[TimelineMilestone]
     math_breakdown: MathBreakdown
     buying_specs: list[BuyingSpec]
     sunlight_warnings: list[SunlightWarning]

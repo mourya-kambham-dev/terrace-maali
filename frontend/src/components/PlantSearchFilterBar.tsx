@@ -1,6 +1,6 @@
 import { m } from 'framer-motion';
 import { useLang } from '../context/LangContext';
-import { ApiPlant, PlantFilter, SunlightBand } from '../types/garden';
+import { ApiPlant, PlantFilter, Season, SunlightBand } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
 
 export function filterPlantsList(
@@ -9,7 +9,8 @@ export function filterPlantsList(
   searchQuery: string,
   selectedPlants?: Record<string, number>,
   selectedOnly?: boolean,
-  sunlightBand?: SunlightBand
+  sunlightBand?: SunlightBand,
+  season?: Season
 ): ApiPlant[] {
   const q = searchQuery.trim().toLowerCase();
 
@@ -18,6 +19,9 @@ export function filterPlantsList(
       return false;
     }
 
+    if (activeFilter === 'this-season' && season && plant.best_seasons) {
+      if (!plant.best_seasons.includes(season)) return false;
+    }
     if (activeFilter === 'fits-sun') {
       if (sunlightBand === 'partial' || sunlightBand === 'shade') {
         if (plant.sun !== 'partial') return false;
@@ -73,11 +77,13 @@ export function PlantSearchFilterBar({
   const filters: { id: PlantFilter; label: string }[] = simplified
     ? [
         { id: 'all', label: t.picker.filterAll },
+        { id: 'this-season', label: 'In season' },
         { id: 'fits-sun', label: 'Fits my sun' },
         { id: 'tough', label: 'Easy starters' },
       ]
     : [
         { id: 'all', label: t.picker.filterAll },
+        { id: 'this-season', label: 'In season' },
         { id: 'full-sun', label: t.picker.filterFullSun },
         { id: 'partial-shade', label: t.picker.filterPartialShade },
         { id: 'tough', label: t.picker.filterTough },
