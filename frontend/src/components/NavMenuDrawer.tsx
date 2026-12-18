@@ -11,6 +11,7 @@ interface NavMenuDrawerProps {
   isOpen: boolean;
   savedCount: number;
   onClose: () => void;
+  onOpenPlanner?: () => void;
   onOpenSaved: () => void;
   onOpenLogin: () => void;
   onOpenBasics?: () => void;
@@ -23,6 +24,7 @@ export function NavMenuDrawer({
   isOpen,
   savedCount,
   onClose,
+  onOpenPlanner,
   onOpenSaved,
   onOpenLogin,
   onOpenBasics,
@@ -96,63 +98,41 @@ export function NavMenuDrawer({
                 </button>
               </header>
 
-              {/* Main Details at Top: Saved Plans & Guides */}
+              {/* 3 Main Navigation Items: Planner, Learn, Saved */}
               <section className="flex flex-col gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenSaved();
-                  }}
-                  className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-raised border border-line text-main font-label text-[14px] flex items-center justify-between gap-2 hover:border-selected-border transition-colors"
-                >
-                  <span className="inline-flex items-center gap-2">
-                    <MaterialIcon name="bookmark" size={18} filled className="text-selected-border" />
-                    <span>{t.nav.menuSavedPlans}</span>
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full text-[12px] bg-savings-bg text-savings-text tabular-nums">
-                    {savedCount}
-                  </span>
-                </button>
+                {onOpenPlanner && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenPlanner();
+                    }}
+                    className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-raised border border-border text-text-primary font-label text-[14px] flex items-center justify-between gap-2 hover:border-selected-border transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <MaterialIcon name="calculate" size={18} className="text-primary" />
+                      <span>Planner</span>
+                    </span>
+                  </button>
+                )}
 
                 {(onOpenBasics || onOpenChecklist || onOpenCare || onOpenExamples) && (
-                  <div className="pt-2 border-t border-line flex flex-col gap-2">
+                  <div className="pt-2 border-t border-border flex flex-col gap-2">
                     <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
-                      Guides &amp; Care
+                      Learn
                     </span>
-                    {onOpenExamples && (
+                    {onOpenBasics && (
                       <button
                         type="button"
                         onClick={() => {
                           onClose();
-                          onOpenExamples();
+                          onOpenBasics();
                         }}
-                        className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-raised border border-line text-main font-label text-[14px] flex items-center justify-between gap-2 hover:border-selected-border transition-colors"
+                        className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-raised border border-border text-text-primary font-label text-[14px] flex items-center justify-between gap-2 hover:border-selected-border transition-colors"
                       >
                         <span className="inline-flex items-center gap-2">
-                          <MaterialIcon name="fact_check" size={18} className="text-accent-text" />
-                          <span>Worked Examples</span>
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full bg-savings-bg text-savings-text font-label text-[11px]">
-                          Prices
-                        </span>
-                      </button>
-                    )}
-                    {onOpenCare && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onClose();
-                          onOpenCare();
-                        }}
-                        className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-raised border border-line text-main font-label text-[14px] flex items-center justify-between gap-2 hover:border-selected-border transition-colors"
-                      >
-                        <span className="inline-flex items-center gap-2">
-                          <MaterialIcon name="healing" size={18} className="text-primary" />
-                          <span>{t.nav.care}</span>
-                        </span>
-                        <span className="px-2 py-0.5 rounded-full bg-savings-bg text-savings-text font-label text-[11px]">
-                          Free
+                          <MaterialIcon name="menu_book" size={18} className="text-secondary" />
+                          <span>{t.nav.basics}</span>
                         </span>
                       </button>
                     )}
@@ -163,43 +143,65 @@ export function NavMenuDrawer({
                           onClose();
                           onOpenChecklist();
                         }}
-                        className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-raised border border-line text-main font-label text-[14px] flex items-center justify-between gap-2 hover:border-selected-border transition-colors"
+                        className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-raised border border-border text-text-primary font-label text-[14px] flex items-center justify-between gap-2 hover:border-selected-border transition-colors"
                       >
                         <span className="inline-flex items-center gap-2">
-                          <MaterialIcon name="checklist" size={18} className="text-accent-text" />
-                          <span>{t.nav.checklist}</span>
+                          <MaterialIcon name="checklist" size={18} className="text-secondary" />
+                          <span>Setup Checklist</span>
                         </span>
-                        {!isAuthenticated && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-badge-sun-bg text-badge-sun-text font-label text-[11px]">
-                            <MaterialIcon name="lock" size={12} filled />
-                            <span>Unlock</span>
-                          </span>
-                        )}
                       </button>
                     )}
-                    {onOpenBasics && (
+                    {onOpenCare && (
                       <button
                         type="button"
                         onClick={() => {
                           onClose();
-                          onOpenBasics();
+                          onOpenCare();
                         }}
-                        className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-raised border border-line text-main font-label text-[14px] flex items-center justify-between gap-2 hover:border-selected-border transition-colors"
+                        className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-raised border border-border text-text-primary font-label text-[14px] flex items-center justify-between gap-2 hover:border-selected-border transition-colors"
                       >
                         <span className="inline-flex items-center gap-2">
-                          <MaterialIcon name="menu_book" size={18} className="text-selected-border" />
-                          <span>{t.nav.basics}</span>
+                          <MaterialIcon name="healing" size={18} className="text-secondary" />
+                          <span>Care &amp; Fix</span>
                         </span>
-                        {!isAuthenticated && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-badge-sun-bg text-badge-sun-text font-label text-[11px]">
-                            <MaterialIcon name="lock" size={12} filled />
-                            <span>Unlock</span>
-                          </span>
-                        )}
+                      </button>
+                    )}
+                    {onOpenExamples && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenExamples();
+                        }}
+                        className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-raised border border-border text-text-primary font-label text-[14px] flex items-center justify-between gap-2 hover:border-selected-border transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <MaterialIcon name="fact_check" size={18} className="text-secondary" />
+                          <span>Real setups</span>
+                        </span>
                       </button>
                     )}
                   </div>
                 )}
+
+                <div className="pt-2 border-t border-border">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenSaved();
+                    }}
+                    className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-raised border border-border text-text-primary font-label text-[14px] flex items-center justify-between gap-2 hover:border-selected-border transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <MaterialIcon name="bookmark" size={18} filled className="text-secondary" />
+                      <span>Saved</span>
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[12px] bg-savings-bg text-savings-text tabular-nums">
+                      {savedCount}
+                    </span>
+                  </button>
+                </div>
               </section>
 
               {/* Appearance / Theme & Currency Switcher */}

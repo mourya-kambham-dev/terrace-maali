@@ -9,6 +9,8 @@ import React, {
 } from 'react';
 import {
   calculatePlan,
+  fetchCities,
+  fetchClimateAdvice,
   fetchContainers,
   fetchPlants,
   fetchPriceBenchmarks,
@@ -19,6 +21,10 @@ import {
   ApiContainer,
   ApiPlant,
   BudgetTier,
+  CityClimateProfile,
+  CityId,
+  ClimateAdviceResponse,
+  OptimizedPlantPick,
   PlanResponseData,
   PlantId,
   PriceBenchmark,
@@ -38,6 +44,7 @@ interface DraftState {
   budgetTier: BudgetTier;
   sunlightBand: SunlightBand;
   season: Season;
+  city: CityId;
   selectedPlants: Record<PlantId, number>;
   potOverrides: Record<PlantId, string>;
   unitCosts: UnitCostOverrides;
@@ -48,6 +55,7 @@ const DEFAULT_DRAFT: DraftState = {
   budgetTier: 'starter',
   sunlightBand: 'full',
   season: 'summer',
+  city: 'bengaluru',
   selectedPlants: {},
   potOverrides: {},
   unitCosts: {},
@@ -63,6 +71,7 @@ function loadDraft(): DraftState {
       budgetTier: parsed.budgetTier ?? DEFAULT_DRAFT.budgetTier,
       sunlightBand: parsed.sunlightBand ?? DEFAULT_DRAFT.sunlightBand,
       season: parsed.season ?? DEFAULT_DRAFT.season,
+      city: parsed.city ?? DEFAULT_DRAFT.city,
       selectedPlants: parsed.selectedPlants ?? DEFAULT_DRAFT.selectedPlants,
       potOverrides: parsed.potOverrides ?? {},
       unitCosts: parsed.unitCosts ?? {},
@@ -83,6 +92,9 @@ interface PlannerContextValue {
   budgetTier: BudgetTier;
   sunlightBand: SunlightBand;
   season: Season;
+  city: CityId;
+  cities: CityClimateProfile[];
+  climateAdvice: ClimateAdviceResponse | null;
   selectedPlants: Record<PlantId, number>;
   potOverrides: Record<PlantId, string>;
   unitCosts: UnitCostOverrides;
@@ -101,12 +113,14 @@ interface PlannerContextValue {
   setBudgetTier: (tier: BudgetTier) => void;
   setSunlightBand: (band: SunlightBand) => void;
   setSeason: (season: Season) => void;
+  setCity: (city: CityId) => void;
   setUnitCosts: (costs: UnitCostOverrides) => void;
   resetUnitCosts: () => void;
   togglePlant: (id: PlantId) => void;
   changeQuantity: (id: PlantId, delta: number) => void;
   changePotSize: (plantId: PlantId, containerId: string) => void;
   applyPreset: (plants: Record<PlantId, number>) => void;
+  applyOptimizedPicks: (picks: OptimizedPlantPick[]) => void;
   applyWorkedExample: (example: WorkedExample) => void;
   clearPlants: () => void;
   openSavedPlan: (record: SavedPlanRecord) => void;
@@ -132,6 +146,8 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
   const [containers, setContainers] = useState<ApiContainer[]>([]);
   const [priceBenchmarks, setPriceBenchmarks] = useState<PriceBenchmark[]>([]);
   const [workedExamples, setWorkedExamples] = useState<WorkedExample[]>([]);
+  const [cities, setCities] = useState<CityClimateProfile[]>([]);
+  const [climateAdvice, setClimateAdvice] = useState<ClimateAdviceResponse | null>(null);
   const [planResult, setPlanResult] = useState<PlanResponseData | null>(null);
   const [isCalculating, setIsCalculating] = useState(false);
   const [planError, setPlanError] = useState<string | null>(null);
@@ -162,12 +178,14 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       fetchContainers().catch(() => [] as ApiContainer[]),
       fetchPriceBenchmarks().catch(() => [] as PriceBenchmark[]),
       fetchWorkedExamples().catch(() => [] as WorkedExample[]),
-    ]).then(([allPlants, allContainers, allBenchmarks, allExamples]) => {
+      fetchCities().catch(() => [] as CityClimateProfile[]),
+    ]).then(([allPlants, allContainers, allBenchmarks, allExamples, allCities]) => {
       if (!cancelled) {
         setCatalog(allPlants);
         setContainers(allContainers);
         setPriceBenchmarks(allBenchmarks);
         setWorkedExamples(allExamples);
+        setCities(allCities);
       }
     });
     return () => {
@@ -261,6 +279,27 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     setDraft((prev) => ({ ...prev, season }));
   }, []);
 
+  const setCity = useCallback((city: CityId) => {
+    setDraft((prev) => ({ ...prev, city }));
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const plantIds = Object.keys(draft.selectedPlants).filter(
+      (id) => (draft.selectedPlants[id] || 0) > 0
+    );
+    fetchClimateAdvice(draft.city, draft.season, plantIds)
+      .then((res) => {
+        if (!cancelled) setClimateAdvice(res);
+      })
+      .catch(() => {
+        // non-blocking climate advice
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [draft.city, draft.season, draft.selectedPlants]);
+
   const setUnitCosts = useCallback((unitCosts: UnitCostOverrides) => {
     setDraft((prev) => ({ ...prev, unitCosts }));
   }, []);
@@ -322,6 +361,22 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  const applyOptimizedPicks = useCallback((picks: OptimizedPlantPick[]) => {
+    const nextPlants: Record<PlantId, number> = {};
+    const nextPots: Record<PlantId, string> = {};
+    for (const pick of picks) {
+      nextPlants[pick.plant_id] = pick.count;
+      if (pick.container_id) {
+        nextPots[pick.plant_id] = pick.container_id;
+      }
+    }
+    setDraft((prev) => ({
+      ...prev,
+      selectedPlants: nextPlants,
+      potOverrides: nextPots,
+    }));
+  }, []);
+
   const applyWorkedExample = useCallback((example: WorkedExample) => {
     const nextPlants: Record<PlantId, number> = {};
     const nextOverrides: Record<PlantId, string> = {};
@@ -336,6 +391,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       budgetTier: example.budget_tier,
       sunlightBand: example.sunlight_hours_band,
       season: prev.season,
+      city: prev.city,
       selectedPlants: nextPlants,
       potOverrides: nextOverrides,
       unitCosts: {},
@@ -365,6 +421,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       budgetTier: record.budgetTier,
       sunlightBand: record.sunlightBand ?? 'full',
       season: prev.season,
+      city: prev.city,
       selectedPlants: record.selectedPlants,
       potOverrides: record.potOverrides ?? {},
       unitCosts: restoredCosts,
@@ -404,6 +461,9 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       budgetTier: draft.budgetTier,
       sunlightBand: draft.sunlightBand,
       season: draft.season,
+      city: draft.city,
+      cities,
+      climateAdvice,
       selectedPlants: draft.selectedPlants,
       potOverrides: draft.potOverrides,
       unitCosts: draft.unitCosts,
@@ -422,12 +482,14 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       setBudgetTier,
       setSunlightBand,
       setSeason,
+      setCity,
       setUnitCosts,
       resetUnitCosts,
       togglePlant,
       changeQuantity,
       changePotSize,
       applyPreset,
+      applyOptimizedPicks,
       applyWorkedExample,
       clearPlants,
       openSavedPlan,
@@ -438,17 +500,21 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       setAutoSaveOnMount,
     }),
     [
+      applyOptimizedPicks,
       applyPreset,
       applyWorkedExample,
       autoSaveOnMount,
       catalog,
       changePotSize,
       changeQuantity,
+      cities,
       clearPlants,
+      climateAdvice,
       containers,
       priceBenchmarks,
       workedExamples,
       draft.budgetTier,
+      draft.city,
       draft.potOverrides,
       draft.season,
       draft.selectedPlants,
@@ -467,6 +533,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       savedCount,
       selectedEntries,
       setBudgetTier,
+      setCity,
       setSeason,
       setStartMode,
       setSunlightBand,

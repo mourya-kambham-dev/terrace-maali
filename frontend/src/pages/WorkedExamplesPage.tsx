@@ -20,7 +20,7 @@ export function WorkedExamplesPage({
       <PageHeroHeader
         compact
         title="Real terrace setups, bills & harvests"
-        subtitle="Compare DIY 40-30-30 costs against ready potting mix, step through Day 1 to harvest, or load any setup into the planner."
+        subtitle="Compare mixing your own soil against ready potting mix, step through Day 1 to harvest, or load any setup into the planner."
         imageUrl={PAGE_HERO_IMAGES.examples}
         imageAlt="Freshly harvested homegrown vegetables in a basket"
         backButton={{ label: 'Back', onClick: onBack }}

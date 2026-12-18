@@ -3,7 +3,7 @@
   "nav": {
     "planner": "Planner",
     "basics": "5-Min Basics",
-    "checklist": "Day 1–30 Checklist",
+    "checklist": "Setup & Cycle Guide",
     "care": "Mid-Garden Care & Fix",
     "saved": "Saved",
     "signIn": "Sign in",
@@ -306,7 +306,7 @@
     "allCardsHeading": "Browse All Cards"
   },
   "checklist": {
-    "heading": "Interactive Day 1–30 Setup Guide",
+    "heading": "Setup & Harvest Cycle Guide",
     "subheading": "Tailored to your selected plants and containers. Progress saves automatically.",
     "emptyTitle": "Select at least 1 plant to generate your checklist",
     "emptyBody": "Your Day 1–30 setup guide adapts to your grow bag sizes and whether you are sowing seeds or transplanting saplings.",

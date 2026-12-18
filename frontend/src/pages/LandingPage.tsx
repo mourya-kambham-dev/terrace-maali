@@ -22,7 +22,7 @@ const HARVEST_STAGE_FRAMES = [
   },
   {
     day: 'Day 02',
-    title: '40-30-30 soil mix on brick risers',
+    title: 'Light soil mix raised on bricks',
     image:
       'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=900&q=80',
     alt: 'Scooping blended 40-30-30 potting soil into containers',
@@ -64,7 +64,7 @@ const HARVEST_STAGE_FRAMES = [
   },
   {
     day: 'Day 75+',
-    title: 'Sun-solarize, recharge mix & rotate',
+    title: 'Sun-dry, refresh soil & rotate crops',
     image:
       'https://images.unsplash.com/photo-1611843467160-25afb8df1074?auto=format&fit=crop&w=900&q=80',
     alt: 'Hands refreshing soil and planting the next crop cycle',
@@ -85,8 +85,8 @@ const NURSERY_HIGHLIGHTS = [
 ] as const;
 
 const SLAB_SPEC_TAGS = [
-  '260+ GSM UV HDPE Bags',
-  'Washed Low-EC Cocopeat',
+  'Thick Sun-Proof Grow Bags',
+  'Washed Salt-Free Cocopeat',
   '2-in Brick / Drain Risers',
 ] as const;
 
@@ -529,7 +529,7 @@ export function LandingPage({
                   onClick={onOpenExamples ?? onOpenPlanner}
                   className="group w-full sm:w-auto min-h-[50px] px-6 py-3 rounded-xl bg-btn-primary-bg text-btn-primary-text font-label text-label-md shadow-md inline-flex items-center justify-center gap-2 transition-colors hover:bg-btn-primary-hover active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  <span>See Example Costs, Soil Math &amp; Live Prices</span>
+                  <span>See Real Setups &amp; Live Prices</span>
                   <MaterialIcon
                     name="arrow_forward"
                     size={17}
@@ -837,7 +837,7 @@ export function LandingPage({
                         {t.landing.openPlannerCta.replace(/\s*→$/, '')}
                       </span>
                       <span className="font-body text-[13px] text-text-muted leading-snug">
-                        Exact bag sizes, 40-30-30 mix weights &amp; seasonal care
+                        Exact bag sizes, light soil weights &amp; seasonal care
                       </span>
                     </div>
                   </div>
@@ -860,7 +860,7 @@ export function LandingPage({
                         {t.landing.browseBasicsCta}
                       </span>
                       <span className="font-body text-[13px] text-text-muted leading-snug">
-                        Visual 5-minute cards on soil, sun, risers &amp; neem care
+                        Visual 5-minute cards on soil, sun, drainage &amp; neem care
                       </span>
                     </div>
                   </div>

@@ -77,30 +77,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </span>
       </button>
 
-      {/* Right: Single Account & Settings Menu Trigger */}
-      <button
-        type="button"
-        onClick={() => setMenuOpen(true)}
-        aria-label={t.nav.menuOpenAria}
-        aria-expanded={menuOpen}
-        className="min-h-[38px] px-3 py-1.5 rounded-full bg-raised border border-line text-main font-label text-[13px] inline-flex items-center gap-2 hover:border-selected-border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-text"
-      >
-        <MaterialIcon
-          name="account_circle"
-          size={18}
-          filled={isAuthenticated}
-          className={isAuthenticated ? 'text-accent-text' : 'text-text-muted'}
-        />
-        <span className="max-w-[96px] truncate">
-          {isAuthenticated && user ? user.name : t.nav.signIn}
-        </span>
-        {savedCount > 0 && (
-          <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-savings-bg text-savings-text tabular-nums">
-            {savedCount}
+      {/* Right: Account Pill (First Name) + Separate Menu Button */}
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => navigate(isAuthenticated ? '/saved' : '/login')}
+          className="min-h-[38px] px-3 py-1.5 rounded-full bg-raised border border-border text-text-primary font-label text-[13px] inline-flex items-center gap-2 hover:border-selected-border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-text"
+        >
+          <MaterialIcon
+            name="account_circle"
+            size={18}
+            filled={isAuthenticated}
+            className={isAuthenticated ? 'text-secondary' : 'text-text-muted'}
+          />
+          <span>
+            {isAuthenticated && user
+              ? user.name.trim().split(/\s+/)[0] || user.name
+              : t.nav.signIn}
           </span>
-        )}
-        <MaterialIcon name="menu" size={16} weight={600} className="text-text-muted" />
-      </button>
+          {savedCount > 0 && (
+            <span className="px-1.5 py-0.2 rounded-full text-[11px] bg-savings-bg text-savings-text tabular-nums">
+              {savedCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setMenuOpen(true)}
+          aria-label={t.nav.menuOpenAria}
+          aria-expanded={menuOpen}
+          className="w-9 h-9 rounded-full bg-raised border border-border text-text-primary inline-flex items-center justify-center hover:border-selected-border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-text"
+        >
+          <MaterialIcon name="menu" size={18} weight={600} />
+        </button>
+      </div>
     </div>
   );
 
@@ -146,6 +157,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         isOpen={menuOpen}
         savedCount={savedCount}
         onClose={() => setMenuOpen(false)}
+        onOpenPlanner={() => navigate('/planner')}
         onOpenSaved={() => navigate('/saved')}
         onOpenLogin={() => navigate('/login')}
         onOpenBasics={() => navigate('/basics')}

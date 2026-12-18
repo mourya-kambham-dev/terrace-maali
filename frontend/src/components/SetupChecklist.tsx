@@ -1,8 +1,8 @@
-import { AnimatePresence, m } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { useLang } from '../context/LangContext';
 import { PlanResponseData, StartMode } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
+import { Card, ProgressRing, SegmentedControl, TimelineItem } from './ui';
 
 const SEED_GROWN_PLANTS = new Set([
   'coriander',
@@ -151,7 +151,7 @@ export function SetupChecklist({
       {
         id: 'day75_post_harvest_recharge',
         dayBadge: 'Day 75+',
-        title: 'Post-harvest sun-solarize & soil recharge',
+        title: 'Sun-dry & refresh old soil',
         description:
           plan.post_harvest_recharge?.steps.join(' ') ??
           'Cut spent annuals at the base, sun-dry used 40-30-30 mix for 2–3 days, and blend 20% fresh vermicompost + 1 tbsp neem cake before rotating to your next crop.',
@@ -196,29 +196,89 @@ export function SetupChecklist({
     completedCount === 0
       ? 'Start with Day 1 below'
       : completedCount === tasks.length
-        ? 'All 30 days complete!'
-        : completionPct >= 50
-          ? 'Halfway there — keep going!'
-          : 'Great start on your terrace!';
+        ? 'Cycle complete — harvest ready!'
+        : completionPct >= 60
+          ? 'Milestone: Day 30 harvest window!'
+          : completionPct >= 25
+            ? 'Milestone: Day 7 sprouting!'
+            : 'Great start on your terrace!';
+
+  const growthStage =
+    completionPct >= 90 ? 3 : completionPct >= 55 ? 2 : completionPct >= 25 ? 1 : 0;
+
+  const weekGroups = useMemo(() => {
+    const week1: ChecklistTask[] = [];
+    const week2to4: ChecklistTask[] = [];
+    const cycleEnd: ChecklistTask[] = [];
+    for (const task of visibleTasks) {
+      if (task.id.startsWith('day1') || task.id.startsWith('day2') || task.id.startsWith('day3')) {
+        week1.push(task);
+      } else if (task.id.startsWith('day75')) {
+        cycleEnd.push(task);
+      } else {
+        week2to4.push(task);
+      }
+    }
+    return [
+      { label: 'Week 1 · Prep & Sow', items: week1 },
+      { label: 'Weeks 2–4 · Sprout & Feed', items: week2to4 },
+      { label: 'Cycle Wrap-Up · Harvest & Soil Recharge', items: cycleEnd },
+    ].filter((g) => g.items.length > 0);
+  }, [visibleTasks]);
 
   return (
-    <section className="flex flex-col gap-4" aria-label={t.checklist.heading}>
-      <div className="warm-card-tinted rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex flex-col gap-0.5">
-            <h2 className="font-title text-title-lg text-text-primary">
-              {t.checklist.heading}
-            </h2>
-            <p className="font-body text-[14px] text-text-muted">
-              {milestoneText}
-            </p>
+    <section className="flex flex-col gap-5" aria-label={t.checklist.heading}>
+      <Card tone="surface" className="p-4 sm:p-5 flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5">
+            <ProgressRing percent={completionPct} size={68}>
+              <svg viewBox="0 0 36 36" className="w-8 h-8" aria-hidden="true">
+                <line x1="8" y1="30" x2="28" y2="30" stroke="var(--color-border)" strokeWidth="2" strokeLinecap="round" />
+                {growthStage === 0 && (
+                  <circle cx="18" cy="27" r="2.5" fill="var(--color-primary)" />
+                )}
+                {growthStage >= 1 && (
+                  <path
+                    d="M18 30 V19 M18 22 C14 20 12 16 14 14 C17 15 18 18 18 22 Z"
+                    fill="none"
+                    stroke="var(--color-secondary)"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                )}
+                {growthStage >= 2 && (
+                  <path
+                    d="M18 19 V12 M18 16 C22 14 25 11 23 9 C20 10 18 13 18 16 Z"
+                    fill="none"
+                    stroke="var(--color-secondary)"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                )}
+                {growthStage === 3 && (
+                  <>
+                    <circle cx="13" cy="14" r="2.2" fill="var(--color-primary)" />
+                    <circle cx="23" cy="13" r="2.2" fill="var(--color-tertiary)" />
+                  </>
+                )}
+              </svg>
+            </ProgressRing>
+
+            <div className="flex flex-col gap-0.5">
+              <h2 className="font-headline text-title-lg text-text-primary">
+                {t.checklist.heading}
+              </h2>
+              <p className="font-body text-[14px] text-accent-text font-medium">
+                {milestoneText}
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-badge-shade-bg text-badge-shade-text font-label text-[13px] tabular-nums">
               <MaterialIcon name="check_circle" size={16} filled />
               <span>
-                {completedCount}/{tasks.length} ({completionPct}%)
+                {completedCount} of {tasks.length} done ({completionPct}%)
               </span>
             </span>
             {completedCount > 0 && (
@@ -233,138 +293,46 @@ export function SetupChecklist({
           </div>
         </div>
 
-        <div
-          className="w-full h-2 rounded-full bg-progress-track overflow-hidden"
-          role="progressbar"
-          aria-valuenow={completedCount}
-          aria-valuemin={0}
-          aria-valuemax={tasks.length}
-        >
-          <div
-            className="progress-fill h-full w-full rounded-full bg-progress-fill-color"
-            style={{ transform: `scaleX(${tasks.length > 0 ? completedCount / tasks.length : 0})` }}
-          />
-        </div>
-
-        <div className="flex items-center gap-1.5 pt-0.5" role="group" aria-label="Filter checklist tasks">
-          {([
+        <SegmentedControl
+          ariaLabel="Filter checklist tasks"
+          value={taskFilter}
+          onChange={setTaskFilter}
+          options={[
             { id: 'all', label: `All (${tasks.length})` },
             { id: 'todo', label: `To do (${tasks.length - completedCount})` },
             { id: 'done', label: `Done (${completedCount})` },
-          ] as { id: TaskFilter; label: string }[]).map((item) => {
-            const active = taskFilter === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setTaskFilter(item.id)}
-                className={`min-h-[34px] px-3 rounded-full font-label text-[12px] tabular-nums transition-colors ${
-                  active
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface text-text-primary border border-border hover:border-primary'
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+          ]}
+        />
+      </Card>
 
       {visibleTasks.length === 0 ? (
-        <div className="warm-card rounded-xl p-6 text-center font-body text-body-md text-text-muted">
+        <Card className="p-6 text-center font-body text-body-md text-text-muted">
           {taskFilter === 'todo' ? 'All tasks are checked off!' : 'No completed tasks yet.'}
-        </div>
+        </Card>
       ) : (
-        <ul className="flex flex-col gap-2.5">
-          {visibleTasks.map((task) => {
-            const isDone = checkedSet.has(task.id);
-            const isUpNext = task.id === nextTaskId;
-            return (
-              <li key={task.id}>
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={isDone}
-                  onClick={() => toggleTask(task.id)}
-                  className={`w-full text-left rounded-xl p-4 border transition-colors flex items-start gap-3.5 ${
-                    isDone
-                      ? 'warm-card border-l-4 border-l-status-success opacity-85'
-                      : isUpNext
-                        ? 'bg-surface-elevated border-primary border-l-4 border-l-primary shadow-sm'
-                        : 'bg-surface-elevated border-border hover:border-primary'
-                  }`}
-                >
-                  <span
-                    className={`mt-0.5 w-6 h-6 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
-                      isDone
-                        ? 'confirm-pulse bg-status-success border-status-success text-on-secondary'
-                        : isUpNext
-                          ? 'bg-surface border-primary'
-                          : 'bg-surface border-border'
-                    }`}
-                    aria-hidden="true"
-                  >
-                    <AnimatePresence mode="wait" initial={false}>
-                      {isDone && (
-                        <m.span
-                          key="checked"
-                          initial={{ opacity: 0, scale: 0.6, filter: 'blur(4px)' }}
-                          animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
-                          exit={{ opacity: 0, scale: 0.6, filter: 'blur(4px)' }}
-                          transition={{ duration: 0.16 }}
-                          className="inline-flex items-center justify-center"
-                        >
-                          <MaterialIcon name="check" size={14} weight={700} />
-                        </m.span>
-                      )}
-                    </AnimatePresence>
-                  </span>
-
-                  <div className="flex flex-col gap-1.5 min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-full bg-badge-sun-bg text-badge-sun-text font-label text-[12px] tabular-nums">
-                        {task.dayBadge}
-                      </span>
-                      {isUpNext && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-[11px]">
-                          <MaterialIcon name="flag" size={12} filled />
-                          <span>Up next</span>
-                        </span>
-                      )}
-                      <span
-                        className={`font-label text-label-md ${
-                          isDone ? 'line-through text-text-muted' : 'text-text-primary'
-                        }`}
-                      >
-                        {task.title}
-                      </span>
-                    </div>
-
-                    <p className="font-body text-[14px] text-text-muted text-pretty">
-                      {task.description}
-                    </p>
-
-                    {task.plantTags && task.plantTags.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                        {task.plantTags.map((plantName) => (
-                          <span
-                            key={plantName}
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-raised border border-border font-label text-[12px] text-text-primary"
-                          >
-                            <MaterialIcon name="eco" size={13} className="text-accent-text" />
-                            <span>{plantName}</span>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="flex flex-col gap-5">
+          {weekGroups.map((group) => (
+            <div key={group.label} className="flex flex-col gap-3">
+              <h3 className="font-label text-[12px] uppercase tracking-wide text-text-muted px-1">
+                {group.label}
+              </h3>
+              <div>
+                {group.items.map((task) => (
+                  <TimelineItem
+                    key={task.id}
+                    dayBadge={task.dayBadge}
+                    title={task.title}
+                    description={task.description}
+                    checked={checkedSet.has(task.id)}
+                    isCurrent={task.id === nextTaskId}
+                    plantChips={task.plantTags}
+                    onToggle={() => toggleTask(task.id)}
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       )}
     </section>
   );
