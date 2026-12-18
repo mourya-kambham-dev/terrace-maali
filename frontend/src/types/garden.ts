@@ -369,3 +369,70 @@ export interface WorkedExample {
   timeline: ExampleTimelineStep[];
   computed_plan: PlanResponseData;
 }
+
+export type CityId =
+  | 'bengaluru'
+  | 'delhi'
+  | 'mumbai'
+  | 'chennai'
+  | 'hyderabad'
+  | 'pune'
+  | 'kolkata';
+
+export interface CityClimateProfile {
+  id: CityId;
+  name: string;
+  climate_zone: string;
+  peak_summer_c: number;
+  monsoon_intensity: 'light' | 'moderate' | 'heavy';
+  summary: string;
+}
+
+export interface CropSuitabilityAlert {
+  plant_id: string;
+  plant_name: string;
+  status: 'thrives' | 'caution' | 'avoid';
+  message: string;
+}
+
+export interface ClimateAdviceResponse {
+  city: CityClimateProfile;
+  season: Season;
+  alert_mode: 'normal' | 'monsoon_shield' | 'heatwave_alert' | 'winter_sweet_spot';
+  mode_title: string;
+  soil_mix_tweak: string;
+  watering_rule: string;
+  action_checklist: string[];
+  crop_alerts: CropSuitabilityAlert[];
+}
+
+export type OptimizeGoal = 'quick_harvest' | 'max_variety' | 'low_effort';
+
+export interface OptimizePlanRequest {
+  budget_inr: number;
+  area_sqft: number;
+  weekly_minutes: number;
+  sunlight_hours_band: SunlightBand;
+  season: Season;
+  city?: CityId;
+  goal: OptimizeGoal;
+}
+
+export interface OptimizedPlantPick {
+  plant_id: string;
+  plant_name: string;
+  count: number;
+  container_id: string;
+  estimated_cost_inr: number;
+  footprint_sqft: number;
+  days_to_harvest: string;
+  reason: string;
+}
+
+export interface OptimizePlanResponse {
+  picks: OptimizedPlantPick[];
+  estimated_total_inr: number;
+  total_footprint_sqft: number;
+  first_harvest_days: number;
+  summary: string;
+}

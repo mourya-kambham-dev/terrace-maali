@@ -1,18 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fetchPlants } from '../api/client';
+import { AnimatedNumber } from '../components/AnimatedNumber';
+import { BudgetOptimizerPanel } from '../components/BudgetOptimizerPanel';
 import { CareTroubleshooter } from '../components/CareTroubleshooter';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { PageHeroHeader } from '../components/PageHeroHeader';
 import { PlantCard } from '../components/PlantCard';
 import { filterPlantsList, PlantSearchFilterBar } from '../components/PlantSearchFilterBar';
 import { StarterBundlesBar } from '../components/StarterBundlesBar';
+import { TerraceGridPlanner } from '../components/TerraceGridPlanner';
+import { TerraceLiveScene } from '../components/TerraceLiveScene';
+import { Button, SegmentedControl } from '../components/ui';
 import { WorkbenchLivePanel } from '../components/WorkbenchLivePanel';
+import { WorkedExamplesSection } from '../components/WorkedExamplesSection';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
 import { usePlanner } from '../context/PlannerContext';
 import { PAGE_HERO_IMAGES } from '../data/plantPhotos';
-import { ApiPlant, PlantFilter, Season, StartMode, SunlightBand } from '../types/garden';
+import { ApiPlant, CityId, PlantFilter, Season, StartMode, SunlightBand } from '../types/garden';
+import { formatCurrencyWhole } from '../utils/currency';
 import { buildWhatsAppShareUrl } from '../utils/planShare';
 
 const SKELETON_SLOTS = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6'] as const;
@@ -34,6 +41,8 @@ export function DesktopWorkbench({
     budgetTier,
     sunlightBand,
     season,
+    city,
+    cities,
     selectedPlants,
     potOverrides,
     selectedEntries,
@@ -48,19 +57,23 @@ export function DesktopWorkbench({
     setBudgetTier,
     setSunlightBand,
     setSeason,
+    setCity,
     setUnitCosts,
     resetUnitCosts,
     togglePlant,
     changeQuantity,
     changePotSize,
     applyPreset,
+    applyWorkedExample,
     clearPlants,
     savePlanToStorage,
     recalculate,
     setAutoSaveOnMount,
   } = usePlanner();
 
-  const [journeyMode, setJourneyMode] = useState<'plan' | 'care'>('plan');
+  const [journeyMode, setJourneyMode] = useState<'plan' | 'grid' | 'care'>('plan');
+  const [optimizerOpen, setOptimizerOpen] = useState(false);
+  const [terraceEditorOpen, setTerraceEditorOpen] = useState(selectedEntries.length === 0);
   const [activeFilter, setActiveFilter] = useState<PlantFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedOnly, setSelectedOnly] = useState(false);
@@ -176,10 +189,6 @@ export function DesktopWorkbench({
 
   const handleSavePlan = () => {
     if (!planResult) return;
-    if (!isAuthenticated) {
-      onRequireAuth();
-      return;
-    }
     savePlanToStorage(planResult);
     setStatusMessage(t.result.statusPlanSaved);
   };
@@ -208,53 +217,43 @@ export function DesktopWorkbench({
         title={
           journeyMode === 'plan'
             ? 'Plan your pots & soil mix'
-            : 'Care & fix growing plants'
+            : journeyMode === 'grid'
+              ? 'Arrange Your Terrace'
+              : 'Care & fix growing plants'
         }
         subtitle={
           journeyMode === 'plan'
-            ? 'Pick a 1-tap starter bundle or individual crops to compute exact bags, 40-30-30 soil weights, and roof load.'
-            : 'Run a 5-second physical check by growth stage, container fit, and leaf symptoms.'
+            ? 'Pick a 1-tap starter bundle, optimize for your budget, or choose crops for your city climate.'
+            : journeyMode === 'grid'
+              ? 'Map sun/shade/drain zones on your terrace and check wet-soil slab load & companion spacing.'
+              : 'Run a 5-second physical check by growth stage, soil feel, container fit, and city climate.'
         }
         imageUrl={
-          journeyMode === 'plan' ? PAGE_HERO_IMAGES.planner : PAGE_HERO_IMAGES.care
+          journeyMode === 'care' ? PAGE_HERO_IMAGES.care : PAGE_HERO_IMAGES.planner
         }
         imageAlt="Sunlit terrace garden grow bags and nursery plants"
-        actions={
-          <div
-            role="tablist"
-            aria-label="Choose your gardening stage"
-            className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/10 border border-white/20"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={journeyMode === 'plan'}
-              onClick={() => setJourneyMode('plan')}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg font-label text-[12px] inline-flex items-center justify-center gap-1.5 transition-colors ${
-                journeyMode === 'plan'
-                  ? 'bg-primary text-on-primary shadow'
-                  : 'text-white/85 hover:bg-white/10 hover:text-white'
-              }`}
-            >
-              <MaterialIcon name="shopping_bag" size={16} />
-              <span>Plan New Pots</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={journeyMode === 'care'}
-              onClick={() => setJourneyMode('care')}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg font-label text-[12px] inline-flex items-center justify-center gap-1.5 transition-colors ${
-                journeyMode === 'care'
-                  ? 'bg-primary text-on-primary shadow'
-                  : 'text-white/85 hover:bg-white/10 hover:text-white'
-              }`}
-            >
-              <MaterialIcon name="healing" size={16} />
-              <span>Care &amp; Fix</span>
-            </button>
-          </div>
-        }
+      />
+
+      {/* Tabs directly below slim header */}
+      <div className="no-print w-full bg-surface border-b border-border">
+        <div className="max-w-7xl mx-auto px-6 py-2.5 flex items-center justify-between gap-3">
+          <SegmentedControl
+            ariaLabel="Choose your gardening stage"
+            value={journeyMode}
+            onChange={setJourneyMode}
+            options={[
+              { id: 'plan', label: 'Plan & Mix', icon: 'shopping_bag' },
+              { id: 'grid', label: 'Terrace Layout', icon: 'grid_view' },
+              { id: 'care', label: 'Care & Fix', icon: 'healing' },
+            ]}
+          />
+        </div>
+      </div>
+
+      <BudgetOptimizerPanel
+        isOpen={optimizerOpen}
+        onClose={() => setOptimizerOpen(false)}
+        onApplied={() => setJourneyMode('plan')}
       />
 
       <div className="max-w-7xl w-full mx-auto px-6 py-6 print-container flex flex-col gap-5">
@@ -263,14 +262,44 @@ export function DesktopWorkbench({
         <div className="max-w-3xl w-full mx-auto">
           <CareTroubleshooter />
         </div>
+      ) : journeyMode === 'grid' ? (
+        <TerraceGridPlanner />
       ) : (
         <div className="grid grid-cols-12 gap-8 items-start">
-          <section className="no-print col-span-7 flex flex-col gap-5">
-            {/* Step 1: Calm terrace questions (Bags, Sunlight, Season) */}
-            <div className="rounded-2xl bg-surface border border-border p-3.5 grid grid-cols-1 xl:grid-cols-3 gap-3">
+          <section className="no-print col-span-12 lg:col-span-7 flex flex-col gap-5">
+            {/* Slim "Your terrace" summary row + expandable 3-question editor */}
+            <div className="warm-card rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
+                    Your terrace
+                  </span>
+                  <span className="font-body text-[14px] font-medium text-text-primary">
+                    {startMode === 'scratch' ? 'Need bags' : 'Have pots'} ·{' '}
+                    {sunlightBand === 'full'
+                      ? 'Sunny (6+ hrs)'
+                      : sunlightBand === 'partial'
+                        ? 'Partial (3–5 hrs)'
+                        : 'Shady (<3 hrs)'}{' '}
+                    · {cities.find((c) => c.id === city)?.name || city},{' '}
+                    {season.charAt(0).toUpperCase() + season.slice(1)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTerraceEditorOpen((v) => !v)}
+                  className="min-h-[36px] px-3 py-1 rounded-xl bg-raised border border-border font-label text-[12.5px] text-accent-text hover:border-selected-border inline-flex items-center gap-1"
+                >
+                  <MaterialIcon name={terraceEditorOpen ? 'expand_less' : 'edit'} size={15} />
+                  <span>{terraceEditorOpen ? 'Done' : 'Edit'}</span>
+                </button>
+              </div>
+
+              {terraceEditorOpen && (
+                <div className="pt-3 border-t border-border grid grid-cols-1 xl:grid-cols-3 gap-3">
               <div className="flex flex-col gap-1.5">
-                <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
-                  1. Do you need grow bags?
+                <span className="font-label text-[12px] uppercase tracking-wide text-text-muted whitespace-nowrap">
+                  1. Grow bags
                 </span>
                 <div
                   role="radiogroup"
@@ -287,7 +316,7 @@ export function DesktopWorkbench({
                         aria-checked={active}
                         onClick={() => setStartMode(opt.id)}
                         className={`min-h-[38px] py-1.5 px-2.5 rounded-lg font-label text-[12px] transition-colors ${
-                          active ? 'bg-primary text-on-primary' : 'text-text-primary hover:bg-surface'
+                          active ? 'bg-secondary text-on-secondary' : 'text-text-primary hover:bg-surface'
                         }`}
                       >
                         {opt.label}
@@ -298,9 +327,9 @@ export function DesktopWorkbench({
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <span className="font-label text-[12px] uppercase tracking-wide text-text-muted inline-flex items-center gap-1">
+                <span className="font-label text-[12px] uppercase tracking-wide text-text-muted inline-flex items-center gap-1 whitespace-nowrap">
                   <MaterialIcon name="wb_sunny" size={14} filled className="text-icon-gold" />
-                  <span>2. Direct sunlight on your terrace</span>
+                  <span>2. Sunlight</span>
                 </span>
                 <div
                   role="radiogroup"
@@ -317,7 +346,7 @@ export function DesktopWorkbench({
                         aria-checked={active}
                         onClick={() => setSunlightBand(opt.id)}
                         className={`min-h-[38px] py-1.5 px-2 rounded-lg font-label text-[12px] transition-colors ${
-                          active ? 'bg-primary text-on-primary' : 'text-text-primary hover:bg-surface'
+                          active ? 'bg-secondary text-on-secondary' : 'text-text-primary hover:bg-surface'
                         }`}
                       >
                         {opt.label}
@@ -328,10 +357,35 @@ export function DesktopWorkbench({
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <span className="font-label text-[12px] uppercase tracking-wide text-text-muted inline-flex items-center gap-1">
-                  <MaterialIcon name="thermostat" size={14} className="text-accent-text" />
-                  <span>3. Current season</span>
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-label text-[12px] uppercase tracking-wide text-text-muted inline-flex items-center gap-1 whitespace-nowrap">
+                    <MaterialIcon name="thermostat" size={14} className="text-accent-text" />
+                    <span>3. Season &amp; city</span>
+                  </span>
+                  <select
+                    aria-label="Indian city climate"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value as CityId)}
+                    className="px-2 py-0.5 rounded-lg bg-raised border border-border font-label text-[11px] text-text-primary focus:outline-none focus:border-selected-border"
+                  >
+                    {(cities.length > 0
+                      ? cities
+                      : [
+                          { id: 'bengaluru', name: 'Bengaluru' },
+                          { id: 'delhi', name: 'Delhi NCR' },
+                          { id: 'mumbai', name: 'Mumbai' },
+                          { id: 'chennai', name: 'Chennai' },
+                          { id: 'hyderabad', name: 'Hyderabad' },
+                          { id: 'pune', name: 'Pune' },
+                          { id: 'kolkata', name: 'Kolkata' },
+                        ]
+                    ).map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <div
                   role="radiogroup"
                   aria-label="Current planting season"
@@ -347,7 +401,7 @@ export function DesktopWorkbench({
                         aria-checked={active}
                         onClick={() => setSeason(opt.id)}
                         className={`min-h-[38px] py-1.5 px-2 rounded-lg font-label text-[12px] transition-colors ${
-                          active ? 'bg-primary text-on-primary' : 'text-text-primary hover:bg-surface'
+                          active ? 'bg-secondary text-on-secondary' : 'text-text-primary hover:bg-surface'
                         }`}
                       >
                         {opt.label}
@@ -357,10 +411,22 @@ export function DesktopWorkbench({
                 </div>
               </div>
             </div>
+              )}
+            </div>
+
+            {/* Living Terrace Illustration */}
+            <TerraceLiveScene
+              cityLabel={cities.find((c) => c.id === city)?.name || 'Terrace'}
+              season={season}
+              sunlightBand={sunlightBand}
+              selectedEntries={selectedEntries}
+              catalog={allPlants}
+            />
 
             {/* Step 2: 1-tap Starter Bundles */}
             <StarterBundlesBar
               selectedPlants={selectedPlants}
+              onOpenOptimizer={() => setOptimizerOpen(true)}
               onApplyBundle={(bundlePlants, recommendedSun) => {
                 applyPreset(bundlePlants);
                 if (sunlightBand === 'shade') {
@@ -450,38 +516,70 @@ export function DesktopWorkbench({
                 ))}
               </div>
             )}
+
+            <WorkedExamplesSection compact onLoadExample={applyWorkedExample} />
           </section>
 
-          <WorkbenchLivePanel
-            rightTab={rightTab}
-            onChangeRightTab={setRightTab}
-            isCalculating={isCalculating}
-            selectedEntries={selectedEntries}
-            planError={planError}
-            planResult={planResult}
-            startMode={startMode}
-            budgetTier={budgetTier}
-            onChangeBudgetTier={setBudgetTier}
-            plantsByContainer={plantsByContainer}
-            catalog={catalog}
-            containers={containers}
-            potOverrides={potOverrides}
-            onChangePotSize={changePotSize}
-            unitCosts={unitCosts}
-            onChangeUnitCosts={setUnitCosts}
-            onResetUnitCosts={resetUnitCosts}
-            onRecalculate={recalculate}
-            statusMessage={statusMessage}
-            isAuthenticated={isAuthenticated}
-            onDownloadPdf={handleDownloadPdf}
-            onSendWhatsApp={handleSendWhatsApp}
-            onSavePlan={handleSavePlan}
-            onOpenSavedPlans={onOpenSavedPlans}
-            onRequireAuth={onRequireAuth}
-          />
+          <div id="workbench-live-panel" className="col-span-12 lg:col-span-5">
+            <WorkbenchLivePanel
+              rightTab={rightTab}
+              onChangeRightTab={setRightTab}
+              isCalculating={isCalculating}
+              selectedEntries={selectedEntries}
+              planError={planError}
+              planResult={planResult}
+              startMode={startMode}
+              budgetTier={budgetTier}
+              onChangeBudgetTier={setBudgetTier}
+              plantsByContainer={plantsByContainer}
+              catalog={catalog}
+              containers={containers}
+              potOverrides={potOverrides}
+              onChangePotSize={changePotSize}
+              unitCosts={unitCosts}
+              onChangeUnitCosts={setUnitCosts}
+              onResetUnitCosts={resetUnitCosts}
+              onRecalculate={recalculate}
+              statusMessage={statusMessage}
+              isAuthenticated={isAuthenticated}
+              onDownloadPdf={handleDownloadPdf}
+              onSendWhatsApp={handleSendWhatsApp}
+              onSavePlan={handleSavePlan}
+              onOpenSavedPlans={onOpenSavedPlans}
+              onRequireAuth={onRequireAuth}
+              onOpenGrid={() => setJourneyMode('grid')}
+            />
+          </div>
         </div>
       )}
       </div>
+
+      {/* Persistent Mobile Plan Bar */}
+      {journeyMode === 'plan' && planResult && selectedEntries.length > 0 && (
+        <div className="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur-sm border-t border-border px-4 py-3 shadow-soft flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="font-display text-[20px] leading-tight text-text-primary tabular-nums">
+              <AnimatedNumber
+                value={planResult.cost_breakdown.total_inr}
+                format={(n) => formatCurrencyWhole(n, currency)}
+              />
+            </div>
+            <div className="font-body text-[12px] text-text-muted tabular-nums">
+              {planResult.total_pots} pots · ~{planResult.wet_weight_kg} kg wet
+            </div>
+          </div>
+          <Button
+            variant="primary"
+            onClick={() =>
+              document
+                .getElementById('workbench-live-panel')
+                ?.scrollIntoView({ behavior: 'smooth' })
+            }
+          >
+            Review plan
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

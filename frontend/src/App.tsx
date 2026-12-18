@@ -3,7 +3,9 @@ import { domAnimation, LazyMotion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
-import { MemberGateCard } from './components/MemberGateCard';
+import { PageHeroHeader } from './components/PageHeroHeader';
+import { TerraceGridPlanner } from './components/TerraceGridPlanner';
+import { PAGE_HERO_IMAGES } from './data/plantPhotos';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CurrencyProvider } from './context/CurrencyContext';
 import { LangProvider } from './context/LangContext';
@@ -43,7 +45,7 @@ function useIsDesktop(): boolean {
 function AppRoutes() {
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated: _isAuthenticated } = useAuth();
   const {
     startMode,
     budgetTier,
@@ -200,31 +202,11 @@ function AppRoutes() {
 
         <Route
           path="/basics"
-          element={
-            isAuthenticated ? (
-              <BasicsDeck />
-            ) : (
-              <MemberGateCard
-                featureName="5-Min Basics"
-                onSignIn={() => navigate('/login')}
-                onBackToPlanner={() => navigate(isDesktop ? '/planner' : '/setup')}
-              />
-            )
-          }
+          element={<BasicsDeck />}
         />
         <Route
           path="/checklist"
-          element={
-            isAuthenticated ? (
-              <ChecklistPage onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/setup')} />
-            ) : (
-              <MemberGateCard
-                featureName="Day 1–30 Checklist"
-                onSignIn={() => navigate('/login')}
-                onBackToPlanner={() => navigate(isDesktop ? '/planner' : '/setup')}
-              />
-            )
-          }
+          element={<ChecklistPage onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/setup')} />}
         />
 
         <Route
@@ -261,6 +243,24 @@ function AppRoutes() {
               }}
               onPlansChanged={refreshSavedCount}
             />
+          }
+        />
+
+        <Route
+          path="/grid"
+          element={
+            <div className="step-enter w-full bg-bg min-h-[100dvh] flex flex-col">
+              <PageHeroHeader
+                compact
+                title="Sun-Path Terrace Floorplan"
+                subtitle="Auto-arranged grow bags for sunlight, drain clearance, and slab load."
+                imageUrl={PAGE_HERO_IMAGES.planner}
+                imageAlt="Sunlit terrace garden grow bags"
+              />
+              <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+                <TerraceGridPlanner />
+              </div>
+            </div>
           }
         />
 

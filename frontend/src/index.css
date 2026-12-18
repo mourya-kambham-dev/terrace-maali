@@ -4,12 +4,18 @@
 
 :root,
 [data-theme="bright"] {
-  --color-bg: #F5D698;
+  --color-bg: #F3CF8A;
   --color-surface: #FAE4B5;
-  --color-raised: #EEC878;
+  --color-raised: #EBC070;
   --color-border: #DDB05A;
   --color-text: #2E2008;
   --color-text-muted: #5C4300;
+
+  --color-hero-bg: #0E322F;
+  --color-hero-border: #185853;
+  --color-hero-text: #F5EEDD;
+  --color-hero-muted: #A7D2CE;
+  --color-hero-numeral: #FFDC80;
 
   --color-primary: #AE3721;
   --color-primary-hover: #8C2C1A;
@@ -58,6 +64,12 @@
   --color-text: #E6E1D8;
   --color-text-muted: #9DB3B0;
 
+  --color-hero-bg: #134540;
+  --color-hero-border: #1E6B66;
+  --color-hero-text: #E6E1D8;
+  --color-hero-muted: #A7D2CE;
+  --color-hero-numeral: #F7C444;
+
   --color-primary: #C8432B;
   --color-primary-hover: #AE3721;
   --color-on-primary: #FFFFFF;
@@ -102,7 +114,7 @@
   body {
     background-color: var(--color-bg);
     color: var(--color-text);
-    font-family: 'DM Sans', 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Inter', sans-serif;
     font-size: 16px;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;

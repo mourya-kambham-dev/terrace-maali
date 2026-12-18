@@ -12,10 +12,12 @@ import {
   StartMode,
   UnitCostOverrides,
 } from '../types/garden';
+import { AnimatedNumber } from './AnimatedNumber';
 import { MaterialIcon } from './MaterialIcon';
+import { PlantVisualThumb } from './PlantVisualThumb';
+import { Button, Card, HeroCard, StatTile } from './ui';
 import {
   MathBreakdownDrawer,
-  PlanShareActions,
   PotSizeCustomizerCard,
 } from './PlanResultCards';
 import { PriceVerificationPanel } from './PriceCheckLinks';
@@ -40,6 +42,24 @@ interface CalmPlanSheetProps {
   onSavePlan: () => void;
   isAuthenticated: boolean;
   onOpenChecklist?: () => void;
+  onOpenGrid?: () => void;
+}
+
+const STORY_STAGE_PHOTOS = [
+  'https://images.pexels.com/photos/6913405/pexels-photo-6913405.jpeg?auto=compress&cs=tinysrgb&w=600',
+  'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1588879460618-9249e7d947d1?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1592841200221-a6898f307baa?auto=format&fit=crop&w=600&q=80',
+  'https://images.unsplash.com/photo-1611843467160-25afb8df1074?auto=format&fit=crop&w=600&q=80',
+];
+
+function parseHarvestRange(daysStr?: string): [number, number] {
+  if (!daysStr) return [45, 65];
+  const nums = daysStr.match(/\d+/g)?.map(Number) || [];
+  if (nums.length >= 2) return [nums[0], Math.min(90, nums[1])];
+  if (nums.length === 1) return [nums[0], Math.min(90, nums[0] + 15)];
+  return [45, 65];
 }
 
 export function CalmPlanSheet({
@@ -59,56 +79,301 @@ export function CalmPlanSheet({
   onDownloadPdf,
   onSendWhatsApp,
   onSavePlan,
-  isAuthenticated,
+  isAuthenticated: _isAuthenticated,
   onOpenChecklist,
+  onOpenGrid,
 }: CalmPlanSheetProps) {
   const { t } = useLang();
   const { formatAmount, formatWhole } = useCurrency();
-  const { priceBenchmarks, togglePlant } = usePlanner();
+  const { priceBenchmarks, togglePlant, climateAdvice, city, cities, season } = usePlanner();
   const [mixHelpOpen, setMixHelpOpen] = useState(false);
   const [potsOpen, setPotsOpen] = useState(false);
   const [verifyPricesOpen, setVerifyPricesOpen] = useState(false);
   const [timelineOpen, setTimelineOpen] = useState(true);
+  const [boughtItems, setBoughtItems] = useState<Record<string, boolean>>({});
+  const [doneSteps, setDoneSteps] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = localStorage.getItem('terraceMaali_timeline_done_v1');
+      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const toggleTimelineStep = (key: string) => {
+    setDoneSteps((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      try {
+        localStorage.setItem('terraceMaali_timeline_done_v1', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const includeTools = budgetTier !== 'starter';
-  const cocopeatExpandedL = Math.round(plan.soil_mix.cocopeat_kg * 12);
   const warningsCount =
     (plan.container_warnings?.length ?? 0) + plan.sunlight_warnings.length;
 
+  // Compute "Buying full packs" total from priceBenchmarks + plan.shopping_list
+  const fullPacksTotalInr = (() => {
+    if (!plan.shopping_list || plan.shopping_list.length === 0) {
+      return plan.cost_breakdown.total_inr;
+    }
+    const benchById = Object.fromEntries(priceBenchmarks.map((b) => [b.id, b.assumed_inr]));
+    const parseGramsOrKg = (label: string): { qty: number; unit: 'kg' | 'g' } => {
+      const m = label.match(/([\d.]+)\s*(kg|g)/i);
+      if (!m) return { qty: 0, unit: 'kg' };
+      return { qty: Number(m[1]), unit: m[2].toLowerCase() as 'kg' | 'g' };
+    };
+
+    let packsMaterialInr = 0;
+    for (const pack of plan.shopping_list) {
+      const name = pack.item.toLowerCase();
+      const { qty, unit } = parseGramsOrKg(pack.total_bought_label);
+      if (name.includes('soil')) {
+        packsMaterialInr += qty * (unit === 'g' ? 0.001 : 1) * (benchById.garden_soil ?? 12);
+      } else if (name.includes('coco')) {
+        packsMaterialInr += qty * (unit === 'g' ? 0.001 : 1) * (benchById.cocopeat ?? 45);
+      } else if (name.includes('compost')) {
+        packsMaterialInr += qty * (unit === 'g' ? 0.001 : 1) * (benchById.vermicompost ?? 25);
+      } else if (name.includes('neem')) {
+        const grams = unit === 'kg' ? qty * 1000 : qty;
+        packsMaterialInr += grams * (benchById.neem_cake ?? 0.08);
+      }
+    }
+
+    const total =
+      Math.round(packsMaterialInr) +
+      plan.cost_breakdown.containers_inr +
+      plan.cost_breakdown.tier_extras_inr;
+    return Math.max(plan.cost_breakdown.total_inr, total);
+  })();
+
   return (
     <div className="flex flex-col gap-3.5 pb-6">
-      {/* BLOCK 1: Plain Shopping List */}
-      <article className="warm-card-tinted rounded-2xl border-t-[3px] border-t-primary p-4 sm:p-5 flex flex-col gap-3.5">
+      {/* HERO CARD: Teal 800/700 dark focal card with Marigold 200/300 numerals + 3 StatTiles */}
+      <HeroCard className="flex flex-col gap-5">
         <header className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-0.5">
-            <span className="font-label text-[12px] text-text-muted">
-              What you need · {plan.total_pots} {plan.total_pots === 1 ? 'pot' : 'pots'}
+          <div className="flex flex-col gap-1">
+            <span className="font-label text-[12px] uppercase tracking-wide text-hero-muted">
+              Buy full packs ≈
             </span>
-            <div className="font-display text-display-lg-mobile md:text-[32px] leading-tight text-text-primary tabular-nums">
-              {formatWhole(plan.cost_breakdown.total_inr)}
+            <div className="font-display text-[36px] sm:text-[40px] leading-none text-hero-numeral tabular-nums">
+              <AnimatedNumber value={fullPacksTotalInr} format={formatWhole} />
             </div>
-          </div>
-          <div className="flex flex-col items-end gap-1 shrink-0">
-            <span className="px-2.5 py-1 rounded-full bg-surface border border-border font-mono text-[12px] text-text-primary tabular-nums">
-              ~{plan.wet_weight_kg} kg wet
+            <span className="font-body text-[14px] text-hero-muted tabular-nums mt-0.5">
+              Exact materials: {formatWhole(plan.cost_breakdown.total_inr)}
             </span>
-            {plan.terrace_load && (
-              <span
-                className={`px-2.5 py-0.5 rounded-full font-label text-[11px] tabular-nums border ${
-                  plan.terrace_load.safety_level === 'light'
-                    ? 'bg-primary/10 text-primary border-primary/30'
-                    : plan.terrace_load.safety_level === 'moderate'
-                      ? 'bg-status-warning/10 text-status-warning border-status-warning/30'
-                      : 'bg-status-error/10 text-status-error border-status-error/30'
-                }`}
-              >
-                ~{plan.terrace_load.total_footprint_sqft} sq ft · {plan.terrace_load.load_kg_per_sqft} kg/sq ft ({plan.terrace_load.safety_level})
-              </span>
-            )}
           </div>
+          {onOpenGrid && (
+            <button
+              type="button"
+              onClick={onOpenGrid}
+              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 font-label text-[12.5px] text-hero-text hover:bg-white/20 inline-flex items-center gap-1.5 shrink-0 transition-colors"
+            >
+              <MaterialIcon name="grid_view" size={15} />
+              <span>Arrange my pots →</span>
+            </button>
+          )}
         </header>
 
-        <div className="rounded-xl bg-surface border border-border p-3">
+        <div className="grid grid-cols-3 gap-2.5">
+          <StatTile onHero label="Pots" value={String(plan.total_pots)} />
+          <StatTile onHero label="Pot space" value={`${Math.round(plan.soil_mix.total_volume_liters)} L`} />
+          <StatTile onHero label="Wet weight" value={`~${plan.wet_weight_kg} kg`} />
+        </div>
+      </HeroCard>
+
+      {/* Shareable "My Terrace Garden" Card */}
+      {selectedEntries.length > 0 && (
+        <Card tone="surface" className="p-4 sm:p-5 flex flex-col gap-3 border-2 border-dashed border-secondary/45">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="font-label text-[12px] uppercase tracking-wide text-accent-text block">
+                Shareable Snapshot
+              </span>
+              <h3 className="font-headline text-headline-md text-text-primary">
+                My {cities.find((c) => c.id === city)?.name || 'Terrace'} {season} Garden
+              </h3>
+            </div>
+            <Button variant="secondary" onClick={onSendWhatsApp}>
+              <MaterialIcon name="share" size={16} />
+              <span>Share on WhatsApp</span>
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {selectedEntries.map((entry) => {
+              const plant = catalog.find((p) => p.id === entry.plant_id);
+              return (
+                <div
+                  key={entry.plant_id}
+                  className="inline-flex items-center gap-1.5 pr-3 pl-1 py-1 rounded-full bg-raised border border-border"
+                >
+                  <PlantVisualThumb
+                    plantId={entry.plant_id}
+                    plantName={plant?.name.en || entry.plant_id}
+                    className="w-6 h-6"
+                    roundedClass="rounded-full"
+                  />
+                  <span className="font-label text-[12px] text-text-primary">
+                    {entry.count}× {plant?.name.en.split('/')[0].trim() || entry.plant_id}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          <p className="font-body text-[14px] text-text-muted">
+            <strong className="font-label text-text-primary">{plan.total_pots} pots</strong> ·{' '}
+            <strong className="font-label text-text-primary">{formatWhole(fullPacksTotalInr)}</strong> ·{' '}
+            40% soil / 30% coco / 30% compost · First harvest ~Week{' '}
+            {Math.max(
+              3,
+              Math.round(
+                Math.min(
+                  ...selectedEntries.map((e) => {
+                    const p = catalog.find((item) => item.id === e.plant_id);
+                    return parseHarvestRange(p?.days_to_harvest)[0];
+                  })
+                ) / 7
+              )
+            )}
+          </p>
+        </Card>
+      )}
+
+      {/* 3 "Why you can trust this" Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div className="warm-card rounded-2xl p-3 flex flex-col gap-1">
+          <span className="font-label text-[12px] text-accent-text inline-flex items-center gap-1.5">
+            <MaterialIcon name="verified_user" size={15} />
+            <span>Roof-safe weight</span>
+          </span>
+          <span className="font-body text-[12px] text-text-primary">
+            {plan.terrace_load
+              ? `Load under pots: ${plan.terrace_load.load_kg_per_sqft} kg/ft² (${plan.terrace_load.safety_level})`
+              : `~${plan.wet_weight_kg} kg total wet load`}
+          </span>
+          <span className="font-body text-[11px] text-text-muted">
+            Guide only, not a structural check
+          </span>
+        </div>
+
+        <div className="warm-card rounded-2xl p-3 flex flex-col gap-1">
+          <span className="font-label text-[12px] text-accent-text inline-flex items-center gap-1.5">
+            <MaterialIcon name="compost" size={15} />
+            <span>Light soil recipe</span>
+          </span>
+          <span className="font-body text-[12px] text-text-primary">
+            {plan.soil_mix.garden_soil_kg} kg soil + {plan.soil_mix.cocopeat_kg} kg coco + {plan.soil_mix.vermicompost_kg} kg compost
+          </span>
+        </div>
+
+        <div className="warm-card rounded-2xl p-3 flex flex-col gap-1">
+          <span className="font-label text-[12px] text-accent-text inline-flex items-center gap-1.5">
+            <MaterialIcon name="storefront" size={15} />
+            <span>Nursery buying specs</span>
+          </span>
+          <span className="font-body text-[12px] text-text-primary">
+            Thick sun-proof grow bags &amp; salt-free cocopeat
+          </span>
+        </div>
+      </div>
+
+      {/* Receipt-Style Shopping List */}
+      <article className="warm-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-headline text-title-md text-text-primary">
+            Shopping Receipt
+          </h3>
+          <span className="font-label text-[12px] text-text-muted">
+            Tap items as you buy
+          </span>
+        </div>
+
+        <ul className="rounded-xl bg-raised/45 border border-border divide-y divide-border">
+          {startMode === 'scratch' &&
+            plan.containers.map((group) => {
+              const assigned = plantsByContainer[group.container_id] ?? [];
+              const key = `bag-${group.container_id}`;
+              const checked = Boolean(boughtItems[key]);
+              return (
+                <li key={key}>
+                  <button
+                    type="button"
+                    onClick={() => setBoughtItems((p) => ({ ...p, [key]: !checked }))}
+                    className={`w-full text-left px-3.5 py-2.5 flex items-start justify-between gap-3 transition-opacity ${
+                      checked ? 'opacity-60' : ''
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <MaterialIcon
+                        name={checked ? 'check_box' : 'check_box_outline_blank'}
+                        size={18}
+                        className={checked ? 'text-secondary shrink-0 mt-0.5' : 'text-text-muted shrink-0 mt-0.5'}
+                      />
+                      <div className="min-w-0">
+                        <div className={`font-label text-[14px] text-text-primary tabular-nums ${checked ? 'line-through' : ''}`}>
+                          {group.count} × {group.label.en}
+                        </div>
+                        {assigned.length > 0 && (
+                          <div className="font-body text-[12px] text-text-muted">
+                            For {assigned.join(', ')}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
+                      {formatAmount(group.total_price_inr)}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+
+          {plan.shopping_list && plan.shopping_list.length > 0 ? (
+            plan.shopping_list.map((pack) => {
+              const key = `pack-${pack.item}`;
+              const checked = Boolean(boughtItems[key]);
+              return (
+                <li key={key}>
+                  <button
+                    type="button"
+                    onClick={() => setBoughtItems((p) => ({ ...p, [key]: !checked }))}
+                    className={`w-full text-left px-3.5 py-2.5 flex items-start justify-between gap-3 transition-opacity ${
+                      checked ? 'opacity-60' : ''
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <MaterialIcon
+                        name={checked ? 'check_box' : 'check_box_outline_blank'}
+                        size={18}
+                        className={checked ? 'text-secondary shrink-0 mt-0.5' : 'text-text-muted shrink-0 mt-0.5'}
+                      />
+                      <div className="min-w-0">
+                        <div className={`font-body text-[14px] text-text-primary ${checked ? 'line-through' : ''}`}>
+                          {pack.item} · <strong className="font-mono">{pack.packs_to_buy} × {pack.pack_size_label}</strong>
+                        </div>
+                        <div className="font-body text-[12px] text-text-muted">
+                          Need {pack.needed_label} · {pack.leftover_note}
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                </li>
+              );
+            })
+          ) : (
+            <li className="px-3.5 py-2.5 font-body text-[13px] text-text-muted">
+              {plan.soil_mix.garden_soil_kg} kg soil · {plan.soil_mix.cocopeat_kg} kg cocopeat · {plan.soil_mix.vermicompost_kg} kg compost · {plan.soil_mix.neem_cake_g} g neem cake
+            </li>
+          )}
+        </ul>
+
+        <div className="rounded-xl bg-raised/45 border border-border p-3">
           <SoilMixVisualBar
             compact
             soilKg={plan.soil_mix.garden_soil_kg}
@@ -117,112 +382,6 @@ export function CalmPlanSheet({
             totalLiters={Math.round(plan.soil_mix.total_volume_liters)}
           />
         </div>
-
-        {/* Clean, Scannable Shopping Items */}
-        <ul className="rounded-xl bg-surface border border-border divide-y divide-border">
-          {startMode === 'scratch' &&
-            plan.containers.map((group) => {
-              const assigned = plantsByContainer[group.container_id] ?? [];
-              return (
-                <li
-                  key={group.container_id}
-                  className="px-3.5 py-2.5 flex items-start justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <div className="font-label text-[14px] text-text-primary tabular-nums">
-                      {group.count} × {group.label.en}
-                    </div>
-                    {assigned.length > 0 && (
-                      <div className="font-body text-[12px] text-text-muted">
-                        For {assigned.join(', ')}
-                      </div>
-                    )}
-                  </div>
-                  <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
-                    {formatAmount(group.total_price_inr)}
-                  </span>
-                </li>
-              );
-            })}
-
-          <li className="px-3.5 py-2.5 flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="font-body text-[14px] text-text-primary">
-                Garden soil · <strong className="font-mono">{plan.soil_mix.garden_soil_kg} kg</strong>
-              </div>
-              <div className="font-body text-[12px] text-text-muted">40% base</div>
-            </div>
-            <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
-              {formatAmount(plan.cost_breakdown.garden_soil_inr)}
-            </span>
-          </li>
-
-          <li className="px-3.5 py-2.5 flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="font-body text-[14px] text-text-primary">
-                Cocopeat (dry) · <strong className="font-mono">{plan.soil_mix.cocopeat_kg} kg</strong>
-              </div>
-              <div className="font-body text-[12px] text-text-muted">
-                30% lightener (swells to ~{cocopeatExpandedL} L)
-              </div>
-            </div>
-            <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
-              {formatAmount(plan.cost_breakdown.cocopeat_inr)}
-            </span>
-          </li>
-
-          <li className="px-3.5 py-2.5 flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="font-body text-[14px] text-text-primary">
-                Vermicompost · <strong className="font-mono">{plan.soil_mix.vermicompost_kg} kg</strong>
-              </div>
-              <div className="font-body text-[12px] text-text-muted">30% slow-release feed</div>
-            </div>
-            <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
-              {formatAmount(plan.cost_breakdown.vermicompost_inr)}
-            </span>
-          </li>
-
-          <li className="px-3.5 py-2.5 flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="font-body text-[14px] text-text-primary">
-                Neem cake powder · <strong className="font-mono">{plan.soil_mix.neem_cake_g} g</strong>
-              </div>
-            </div>
-            <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
-              {formatAmount(plan.cost_breakdown.neem_cake_inr)}
-            </span>
-          </li>
-        </ul>
-
-        {plan.shopping_list && plan.shopping_list.length > 0 && (
-          <div className="rounded-xl bg-surface border border-border p-3 flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-label text-[12px] text-text-primary inline-flex items-center gap-1.5">
-                <MaterialIcon name="shopping_bag" size={15} className="text-accent-text" />
-                <span>Nursery / online pack sizes to buy</span>
-              </span>
-            </div>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {plan.shopping_list.map((pack) => (
-                <li
-                  key={pack.item}
-                  className="rounded-lg bg-raised border border-border px-2.5 py-2 flex flex-col gap-0.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-label text-[12px] text-text-primary">{pack.item}</span>
-                    <span className="font-mono text-[12px] font-semibold text-primary tabular-nums">
-                      {pack.packs_to_buy} × {pack.pack_size_label}
-                    </span>
-                  </div>
-                  <span className="font-body text-[11px] text-text-muted">
-                    Need {pack.needed_label} · {pack.leftover_note}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
 
         {priceBenchmarks.length > 0 && (
           <div className="no-print flex flex-col gap-2">
@@ -280,30 +439,25 @@ export function CalmPlanSheet({
           </span>
         </label>
 
-        <PlanShareActions
-          hasPlan
-          onDownloadPdf={onDownloadPdf}
-          onSendWhatsApp={onSendWhatsApp}
-        />
-
-        <div className="no-print flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onSavePlan}
-            className="flex-1 min-h-[46px] px-4 py-2 rounded-xl bg-accent text-on-accent font-label text-[14px] inline-flex items-center justify-center gap-1.5 hover:bg-accent-hover transition-colors"
-          >
-            <MaterialIcon name="bookmark" size={17} />
-            <span>{isAuthenticated ? t.result.savePlan : t.result.signInToSave}</span>
-          </button>
+        {/* Sticky Action Bar: Send to WhatsApp (primary), Download PDF, Save plan */}
+        <div className="no-print sticky bottom-2 z-20 rounded-2xl bg-surface/95 backdrop-blur-sm border border-border p-2.5 shadow-soft flex flex-wrap items-center gap-2">
+          <Button variant="primary" onClick={onSendWhatsApp} className="flex-1">
+            <MaterialIcon name="chat" size={17} />
+            <span>Send to WhatsApp</span>
+          </Button>
+          <Button variant="ghost" onClick={onDownloadPdf}>
+            <MaterialIcon name="picture_as_pdf" size={16} />
+            <span>PDF</span>
+          </Button>
+          <Button variant="ghost" onClick={onSavePlan}>
+            <MaterialIcon name="bookmark" size={16} className="text-secondary" />
+            <span>{t.result.savePlan}</span>
+          </Button>
           {onOpenChecklist && (
-            <button
-              type="button"
-              onClick={onOpenChecklist}
-              className="min-h-[46px] px-3.5 py-2 rounded-xl bg-surface border border-border font-label text-[13px] text-text-primary inline-flex items-center gap-1.5 hover:border-primary transition-colors"
-            >
-              <MaterialIcon name="checklist" size={17} className="text-accent-text" />
-              <span>Day 1–30</span>
-            </button>
+            <Button variant="ghost" onClick={onOpenChecklist}>
+              <MaterialIcon name="checklist" size={16} className="text-secondary" />
+              <span>Setup Guide</span>
+            </Button>
           )}
         </div>
       </article>
@@ -401,18 +555,31 @@ export function CalmPlanSheet({
                 </div>
               )}
 
-              {plan.seasonal_guidance && (
+              {(climateAdvice || plan.seasonal_guidance) && (
                 <div className="rounded-lg bg-raised border border-border p-3 flex flex-col gap-1.5">
                   <span className="font-label text-[12px] text-accent-text inline-flex items-center gap-1.5">
                     <MaterialIcon name="thermostat" size={15} />
-                    <span>{plan.seasonal_guidance.headline}</span>
+                    <span>
+                      {climateAdvice ? climateAdvice.mode_title : plan.seasonal_guidance!.headline}
+                    </span>
                   </span>
                   <p className="font-body text-[12px] text-text-primary">
-                    {plan.seasonal_guidance.watering_adjustment}
+                    {climateAdvice ? climateAdvice.soil_mix_tweak : plan.seasonal_guidance!.watering_adjustment}
                   </p>
                   <p className="font-body text-[12px] text-text-muted">
-                    {plan.seasonal_guidance.shielding_or_drainage}
+                    {climateAdvice ? climateAdvice.watering_rule : plan.seasonal_guidance!.shielding_or_drainage}
                   </p>
+                  {climateAdvice && climateAdvice.crop_alerts.some((a) => a.status !== 'thrives') && (
+                    <div className="pt-1 space-y-1">
+                      {climateAdvice.crop_alerts
+                        .filter((a) => a.status !== 'thrives')
+                        .map((a) => (
+                          <p key={a.plant_id} className="font-body text-[11.5px] text-status-warning">
+                            • <strong>{a.plant_name}:</strong> {a.message}
+                          </p>
+                        ))}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -538,34 +705,88 @@ export function CalmPlanSheet({
 
           <AnimatePresence initial={false}>
             {timelineOpen && (
-              <m.ol
+              <m.div
                 initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.16 }}
-                className="pt-2 border-t border-border flex flex-col gap-2.5"
+                className="pt-2 border-t border-border flex flex-col gap-3"
               >
-                {plan.care_timeline.map((step) => (
-                  <li
-                    key={step.window}
-                    className="rounded-lg bg-raised border border-border p-3 flex flex-col gap-1.5"
-                  >
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="px-2 py-0.5 rounded-md bg-primary/15 text-primary font-mono text-[11px] font-semibold">
-                        {step.window}
-                      </span>
-                      <span className="font-label text-[13px] text-text-primary">
-                        {step.title}
-                      </span>
-                    </div>
-                    <ul className="list-disc list-inside space-y-0.5 font-body text-[12px] text-text-muted">
-                      {step.tasks.map((task) => (
-                        <li key={task}>{task}</li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </m.ol>
+                {/* Compact Harvest Readiness Pills */}
+                {selectedEntries.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedEntries.map((entry) => {
+                      const plant = catalog.find((p) => p.id === entry.plant_id);
+                      if (!plant) return null;
+                      const [hStart] = parseHarvestRange(plant.days_to_harvest);
+                      return (
+                        <span
+                          key={plant.id}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-raised border border-border font-label text-[11.5px] text-text-primary"
+                        >
+                          <PlantVisualThumb
+                            plantId={plant.id}
+                            plantName={plant.name.en}
+                            className="w-4 h-4"
+                            roundedClass="rounded-full"
+                          />
+                          <span>{plant.name.en.split('/')[0].trim()}</span>
+                          <span className="text-secondary font-semibold">~{hStart}d</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Visual Photo Story Strip (Option 1) */}
+                <div className="flex gap-2.5 overflow-x-auto pb-1 snap-x snap-mandatory">
+                  {plan.care_timeline.map((step, idx) => {
+                    const isDone = Boolean(doneSteps[step.window]);
+                    const photo = STORY_STAGE_PHOTOS[idx % STORY_STAGE_PHOTOS.length];
+                    const shortAction = step.tasks[0] || step.title;
+                    return (
+                      <button
+                        key={step.window}
+                        type="button"
+                        onClick={() => toggleTimelineStep(step.window)}
+                        className={`snap-start shrink-0 w-[180px] rounded-xl overflow-hidden border text-left transition-all flex flex-col ${
+                          isDone
+                            ? 'border-secondary bg-raised/70 opacity-75'
+                            : 'border-border bg-raised hover:border-selected-border'
+                        }`}
+                      >
+                        <div className="relative h-24 w-full overflow-hidden">
+                          <img
+                            src={photo}
+                            alt={step.title}
+                            loading="lazy"
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+                          <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-surface/95 text-text-primary font-mono text-[10px] font-semibold">
+                            {step.window}
+                          </span>
+                          <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-surface/90 inline-flex items-center justify-center">
+                            <MaterialIcon
+                              name={isDone ? 'check_circle' : 'radio_button_unchecked'}
+                              size={16}
+                              className={isDone ? 'text-secondary' : 'text-text-muted'}
+                            />
+                          </span>
+                        </div>
+                        <div className="p-2.5 flex flex-col gap-0.5">
+                          <span className={`font-label text-[12.5px] text-text-primary leading-snug line-clamp-1 ${isDone ? 'line-through' : ''}`}>
+                            {step.title}
+                          </span>
+                          <span className="font-body text-[11px] text-text-muted leading-snug line-clamp-2">
+                            {shortAction}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </m.div>
             )}
           </AnimatePresence>
         </m.article>

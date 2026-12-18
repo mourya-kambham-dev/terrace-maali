@@ -1,5 +1,4 @@
 import { m } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
 import { useLang } from '../context/LangContext';
 import { usePlanner } from '../context/PlannerContext';
 import {
@@ -13,10 +12,8 @@ import {
 } from '../types/garden';
 import { CalmPlanSheet } from './CalmPlanSheet';
 import { MaterialIcon } from './MaterialIcon';
-import { MemberGateCard } from './MemberGateCard';
 import { PlanResultSkeleton } from './PlanResultCards';
 import { SetupChecklist } from './SetupChecklist';
-import { WorkedExamplesSection } from './WorkedExamplesSection';
 
 interface WorkbenchLivePanelProps {
   rightTab: 'plan' | 'checklist';
@@ -44,6 +41,7 @@ interface WorkbenchLivePanelProps {
   onSavePlan: () => void;
   onOpenSavedPlans: () => void;
   onRequireAuth?: () => void;
+  onOpenGrid?: () => void;
 }
 
 export function WorkbenchLivePanel({
@@ -71,11 +69,11 @@ export function WorkbenchLivePanel({
   onSendWhatsApp,
   onSavePlan,
   onOpenSavedPlans,
-  onRequireAuth,
+  onRequireAuth: _onRequireAuth,
+  onOpenGrid,
 }: WorkbenchLivePanelProps) {
   const { t } = useLang();
-  const { applyWorkedExample } = usePlanner();
-  const navigate = useNavigate();
+  const { workedExamples: _workedExamples } = usePlanner();
 
   return (
     <aside className="col-span-5 lg:sticky lg:top-24 flex flex-col gap-3 max-h-[calc(100vh-7rem)]">
@@ -120,10 +118,7 @@ export function WorkbenchLivePanel({
               />
             )}
             <MaterialIcon name="checklist" size={16} className="relative z-10" />
-            <span className="relative z-10">Day 1–30</span>
-            {!isAuthenticated && (
-              <MaterialIcon name="lock" size={13} filled className="relative z-10 opacity-80" />
-            )}
+            <span className="relative z-10">Setup Guide</span>
           </button>
         </div>
 
@@ -136,19 +131,16 @@ export function WorkbenchLivePanel({
 
       <div className="flex-1 overflow-y-auto pr-1">
         {selectedEntries.length === 0 ? (
-          <div className="flex flex-col gap-3">
-            <div className="warm-card-tinted rounded-2xl p-6 flex flex-col items-center text-center gap-2.5">
-              <div className="w-11 h-11 rounded-2xl bg-surface-elevated border border-border flex items-center justify-center">
-                <MaterialIcon name="eco" size={24} className="text-selected-border" />
-              </div>
-              <h2 className="font-title text-title-lg text-text-primary">
-                Start by picking a bundle or plant
-              </h2>
-              <p className="font-body text-body-md text-text-muted max-w-xs">
-                Tap one of the 1-tap starter bundles on the left, or load a worked terrace example below.
-              </p>
+          <div className="warm-card-tinted rounded-2xl p-6 flex flex-col items-center text-center gap-2.5">
+            <div className="w-11 h-11 rounded-2xl bg-surface border border-border flex items-center justify-center">
+              <MaterialIcon name="eco" size={24} className="text-secondary" />
             </div>
-            <WorkedExamplesSection compact onLoadExample={applyWorkedExample} />
+            <h2 className="font-title text-title-lg text-text-primary">
+              Start by picking a bundle or plant
+            </h2>
+            <p className="font-body text-body-md text-text-muted max-w-xs">
+              Tap one of the 1-tap starter bundles on the left, or pick plants below.
+            </p>
           </div>
         ) : planError ? (
           <div
@@ -167,19 +159,11 @@ export function WorkbenchLivePanel({
         ) : !planResult ? (
           <PlanResultSkeleton />
         ) : rightTab === 'checklist' ? (
-          isAuthenticated ? (
-            <SetupChecklist
-              plan={planResult}
-              startMode={startMode}
-              selectedPlantIds={selectedEntries.map((e) => e.plant_id)}
-            />
-          ) : (
-            <MemberGateCard
-              featureName={t.workspace.tabChecklist}
-              onSignIn={() => (onRequireAuth ? onRequireAuth() : navigate('/login'))}
-              onBackToPlanner={() => onChangeRightTab('plan')}
-            />
-          )
+          <SetupChecklist
+            plan={planResult}
+            startMode={startMode}
+            selectedPlantIds={selectedEntries.map((e) => e.plant_id)}
+          />
         ) : (
           <div className="flex flex-col gap-3">
             {statusMessage && (
@@ -221,6 +205,7 @@ export function WorkbenchLivePanel({
               onSendWhatsApp={onSendWhatsApp}
               onSavePlan={onSavePlan}
               isAuthenticated={isAuthenticated}
+              onOpenGrid={onOpenGrid}
             />
           </div>
         )}

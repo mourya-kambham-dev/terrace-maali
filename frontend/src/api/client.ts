@@ -6,6 +6,11 @@ import {
   CareDiagnosePayload,
   CareDiagnoseResponse,
   CareSymptom,
+  CityClimateProfile,
+  CityId,
+  ClimateAdviceResponse,
+  OptimizePlanRequest,
+  OptimizePlanResponse,
   PlanRequestPayload,
   PlanResponseData,
   PriceBenchmark,
@@ -134,6 +139,35 @@ export function calculatePlan(
     '/api/calculate-plan',
     payload,
     'Plan calculation failed'
+  );
+}
+
+export function fetchCities(): Promise<CityClimateProfile[]> {
+  return requestJson<CityClimateProfile[]>(
+    '/api/intelligence/cities',
+    'Failed to load cities'
+  );
+}
+
+export function fetchClimateAdvice(
+  city: CityId,
+  season: Season,
+  plantIds: string[]
+): Promise<ClimateAdviceResponse> {
+  return postJson<ClimateAdviceResponse>(
+    '/api/intelligence/climate-advice',
+    { city, season, plant_ids: plantIds },
+    'Failed to load climate advice'
+  );
+}
+
+export function optimizeGardenPlan(
+  payload: OptimizePlanRequest
+): Promise<OptimizePlanResponse> {
+  return postJson<OptimizePlanResponse>(
+    '/api/intelligence/optimize-plan',
+    payload,
+    'Failed to optimize plan'
   );
 }
 

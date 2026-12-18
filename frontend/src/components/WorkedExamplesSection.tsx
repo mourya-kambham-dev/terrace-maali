@@ -5,6 +5,7 @@ import { usePlanner } from '../context/PlannerContext';
 import { PriceBenchmark, WorkedExample } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
 import { PlantVisualThumb } from './PlantVisualThumb';
+import { Button, Card } from './ui';
 import { PriceCheckInline } from './PriceCheckLinks';
 import { SoilMixVisualBar } from './SoilMixVisualBar';
 
@@ -44,7 +45,12 @@ export function WorkedExamplesSection({
     priceBenchmarks.map((b) => [b.container_id ? `container:${b.container_id}` : b.id, b])
   );
 
-  // Build unified interactive story beats: timeline steps + hiccup beat
+  const parseDayNumber = (label: string) => {
+    const match = label.match(/\d+/);
+    return match ? Number(match[0]) : 999;
+  };
+
+  // Build unified interactive story beats sorted chronologically by day
   const storyBeats = [
     ...active.timeline.map((step) => ({
       kind: 'milestone' as const,
@@ -59,7 +65,7 @@ export function WorkedExamplesSection({
       detail: active.hiccup_and_fix.issue,
       resolution: active.hiccup_and_fix.resolution,
     },
-  ];
+  ].sort((a, b) => parseDayNumber(a.day) - parseDayNumber(b.day));
   const currentStepIdx = Math.min(
     storyBeats.length - 1,
     stepIndexByExample[active.id] ?? 0
@@ -112,14 +118,10 @@ export function WorkedExamplesSection({
           <p className="font-body text-[13px] text-text-primary leading-snug">
             {active.outcome_summary}
           </p>
-          <button
-            type="button"
-            onClick={() => onLoadExample(active)}
-            className="w-full min-h-[40px] px-3 py-2 rounded-xl bg-accent text-on-accent font-label text-[13px] inline-flex items-center justify-center gap-1.5 hover:bg-accent-hover transition-colors"
-          >
-            <span>Load setup in planner</span>
+          <Button variant="primary" fullWidth onClick={() => onLoadExample(active)}>
+            <span>Make this mine</span>
             <MaterialIcon name="arrow_forward" size={16} />
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -183,6 +185,50 @@ export function WorkedExamplesSection({
             );
           })}
         </div>
+
+        {/* Before -> Harvest Visual Strip + Make This Mine CTA */}
+        <Card tone="surface" className="p-4 sm:p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-border">
+                <img
+                  src="https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=300&q=75"
+                  alt="Day 1 potting mix setup"
+                  loading="lazy"
+                  className="w-full h-full object-cover"
+                />
+                <span className="absolute bottom-0.5 left-0.5 px-1.5 rounded bg-surface/90 font-mono text-[9px] text-text-primary">
+                  Day 1
+                </span>
+              </div>
+              <MaterialIcon name="arrow_forward" size={16} className="text-text-muted" />
+              <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-secondary">
+                <img
+                  src="https://images.unsplash.com/photo-1592841200221-a6898f307baa?auto=format&fit=crop&w=300&q=75"
+                  alt="8-week terrace harvest"
+                  loading="lazy"
+                  className="w-full h-full object-cover"
+                />
+                <span className="absolute bottom-0.5 left-0.5 px-1.5 rounded bg-secondary text-on-secondary font-mono text-[9px]">
+                  Harvest
+                </span>
+              </div>
+            </div>
+            <div className="min-w-0">
+              <span className="font-label text-[12px] uppercase tracking-wide text-accent-text block">
+                Real harvest result
+              </span>
+              <p className="font-body text-[14px] text-text-primary leading-snug line-clamp-2">
+                {active.outcome_summary}
+              </p>
+            </div>
+          </div>
+
+          <Button variant="primary" onClick={() => onLoadExample(active)} className="shrink-0">
+            <span>Make this mine</span>
+            <MaterialIcon name="arrow_forward" size={16} />
+          </Button>
+        </Card>
 
         {/* Main Interactive Story Stage */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -251,7 +297,7 @@ export function WorkedExamplesSection({
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center gap-3">
                     <span className="w-24 shrink-0 font-label text-[12px] text-text-primary">
-                      DIY 40-30-30
+                      Mix your own
                     </span>
                     <div className="flex-1 h-7 rounded-lg bg-surface border border-border overflow-hidden p-0.5">
                       <m.div
@@ -319,13 +365,11 @@ export function WorkedExamplesSection({
                       onClick={() => setStepIdx(idx)}
                       className={`shrink-0 min-h-[36px] px-3 py-1 rounded-full font-mono text-[12px] inline-flex items-center gap-1.5 border transition-colors ${
                         isSelected
-                          ? isHiccup
-                            ? 'bg-status-warning text-on-tertiary border-status-warning font-bold'
-                            : 'bg-primary text-on-primary border-primary font-bold'
-                          : 'bg-surface border-border text-text-primary hover:border-primary'
+                          ? 'bg-secondary text-on-secondary border-secondary font-bold'
+                          : 'bg-surface border-border text-text-primary hover:border-secondary'
                       }`}
                     >
-                      {isHiccup && <MaterialIcon name="healing" size={14} />}
+                      <MaterialIcon name={isHiccup ? 'healing' : 'event'} size={14} />
                       <span>{beat.day}</span>
                     </button>
                   );
@@ -452,7 +496,7 @@ export function WorkedExamplesSection({
               <li className="px-3.5 py-2.5 flex flex-col gap-1">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="font-label text-[13px] text-text-primary">
-                    Low-EC Cocopeat · {plan.soil_mix.cocopeat_kg} kg dry
+                    Salt-free Cocopeat · {plan.soil_mix.cocopeat_kg} kg dry
                   </span>
                   <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
                     {formatWhole(plan.cost_breakdown.cocopeat_inr)}

@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.models.schemas import HealthResponse
-from app.routers import auth, calculator, care, plants
+from app.routers import auth, calculator, care, intelligence, plants
 
 app = FastAPI(title=settings.app_name)
 
@@ -38,6 +38,7 @@ app.include_router(auth.router)
 app.include_router(plants.router)
 app.include_router(calculator.router)
 app.include_router(care.router)
+app.include_router(intelligence.router)
 
 
 @app.get("/api/health", response_model=HealthResponse)
