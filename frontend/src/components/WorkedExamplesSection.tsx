@@ -1,31 +1,45 @@
-import { AnimatePresence, m } from 'framer-motion';
-import { useState } from 'react';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
+import { KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { useCurrency } from '../context/CurrencyContext';
 import { usePlanner } from '../context/PlannerContext';
-import { PriceBenchmark, WorkedExample } from '../types/garden';
+import { PLANT_VISUALS } from '../data/plantPhotos';
+import { WorkedExample } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
 import { PlantVisualThumb } from './PlantVisualThumb';
-import { Button, Card } from './ui';
-import { PriceCheckInline } from './PriceCheckLinks';
-import { SoilMixVisualBar } from './SoilMixVisualBar';
+import { Button } from './ui';
 
 interface WorkedExamplesSectionProps {
   onLoadExample: (example: WorkedExample) => void;
   compact?: boolean;
 }
 
-/** Interactive worked terrace examples: visual cost comparison + step-by-step Day 1 to harvest story. */
+const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+
+/** Interactive worked terrace examples: Image Accordion + card-free flexible nursery estimate. */
 export function WorkedExamplesSection({
   onLoadExample,
   compact = false,
 }: WorkedExamplesSectionProps) {
-  const { workedExamples, priceBenchmarks, catalog } = usePlanner();
+  const { workedExamples, catalog, containers } = usePlanner();
   const { formatWhole } = useCurrency();
+  const shouldReduceMotion = useReducedMotion();
   const [activeId, setActiveId] = useState<string>('');
-  const [stepIndexByExample, setStepIndexByExample] = useState<Record<string, number>>({});
-  const [showStoreLinks, setShowStoreLinks] = useState(false);
+  const [expandedPlantIdx, setExpandedPlantIdx] = useState<number | null>(null);
+  const [hasOwnPots, setHasOwnPots] = useState<boolean>(false);
+  const [headerShown, setHeaderShown] = useState<boolean>(() => !!shouldReduceMotion);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  const plantNameMap = new Map(catalog.map((p) => [p.id, p.name.en]));
+  useEffect(() => {
+    if (shouldReduceMotion) {
+      setHeaderShown(true);
+      return;
+    }
+    const id = requestAnimationFrame(() => setHeaderShown(true));
+    return () => cancelAnimationFrame(id);
+  }, [shouldReduceMotion]);
+
+  const plantMap = new Map(catalog.map((p) => [p.id, p]));
+  const containerNameMap = new Map(containers.map((c) => [c.id, c.label.en]));
 
   if (workedExamples.length === 0) {
     return null;
@@ -33,48 +47,65 @@ export function WorkedExamplesSection({
 
   const active =
     workedExamples.find((ex) => ex.id === activeId) ?? workedExamples[0];
+
+  const selectSetup = (id: string) => {
+    setActiveId(id);
+    setExpandedPlantIdx(null);
+    setHasOwnPots(false);
+  };
+
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const count = workedExamples.length;
+    let nextIndex: number | null = null;
+    if (e.key === 'ArrowRight') nextIndex = (index + 1) % count;
+    else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + count) % count;
+    else if (e.key === 'Home') nextIndex = 0;
+    else if (e.key === 'End') nextIndex = count - 1;
+    if (nextIndex === null) return;
+    e.preventDefault();
+    selectSetup(workedExamples[nextIndex].id);
+    tabRefs.current[nextIndex]?.focus();
+  };
+
   const plan = active.computed_plan;
   const totalInr = plan.cost_breakdown.total_inr;
+  const containersCostInr = plan.cost_breakdown.containers_inr;
+  const canToggleOwnPots = active.mode === 'scratch' && containersCostInr > 0;
+  const usingOwnPots = active.mode === 'existing_pots' || (canToggleOwnPots && hasOwnPots);
+
+  const displayTotalInr =
+    canToggleOwnPots && hasOwnPots
+      ? Math.max(0, totalInr - containersCostInr)
+      : totalInr;
+
   const premixedInr = active.premixed_benchmark_inr;
-  const savingsVsPremixed = Math.max(0, premixedInr - totalInr);
-  const savingsPct = premixedInr > 0 ? Math.round((savingsVsPremixed / premixedInr) * 100) : 0;
+  const savingsVsPremixed = Math.max(0, premixedInr - displayTotalInr);
+  const savingsPct =
+    premixedInr > 0 ? Math.round((savingsVsPremixed / premixedInr) * 100) : 0;
   const diyBarWidthPct =
-    premixedInr > 0 ? Math.min(100, Math.max(24, Math.round((totalInr / premixedInr) * 100))) : 70;
+    premixedInr > 0
+      ? Math.min(100, Math.max(24, Math.round((displayTotalInr / premixedInr) * 100)))
+      : 70;
 
-  const benchmarkMap = new Map<string, PriceBenchmark>(
-    priceBenchmarks.map((b) => [b.container_id ? `container:${b.container_id}` : b.id, b])
-  );
+  const savingsText = formatWhole(savingsVsPremixed);
 
-  const parseDayNumber = (label: string) => {
-    const match = label.match(/\d+/);
-    return match ? Number(match[0]) : 999;
-  };
-
-  // Build unified interactive story beats sorted chronologically by day
-  const storyBeats = [
-    ...active.timeline.map((step) => ({
-      kind: 'milestone' as const,
-      day: step.day,
-      title: step.title,
-      detail: step.detail,
-    })),
-    {
-      kind: 'hiccup' as const,
-      day: active.hiccup_and_fix.day,
-      title: `Hiccup & quick fix`,
-      detail: active.hiccup_and_fix.issue,
-      resolution: active.hiccup_and_fix.resolution,
-    },
-  ].sort((a, b) => parseDayNumber(a.day) - parseDayNumber(b.day));
-  const currentStepIdx = Math.min(
-    storyBeats.length - 1,
-    stepIndexByExample[active.id] ?? 0
-  );
-  const currentBeat = storyBeats[currentStepIdx];
-
-  const setStepIdx = (idx: number) => {
-    setStepIndexByExample((prev) => ({ ...prev, [active.id]: idx }));
-  };
+  // Up to 4 real plant photos for the interactive Image Accordion
+  const accordionPlants = active.plants.slice(0, 4).map((entry) => {
+    const plantObj = plantMap.get(entry.plant_id);
+    const label = plantObj?.name.en ?? entry.plant_id.replace(/_/g, ' ');
+    const cid = entry.container_id || plantObj?.recommended_container_id;
+    const containerLabel = usingOwnPots
+      ? 'Your own pot'
+      : (cid ? containerNameMap.get(cid) : undefined) ?? 'Grow bag';
+    const visual = PLANT_VISUALS[entry.plant_id];
+    return {
+      ...entry,
+      label,
+      containerLabel,
+      photoUrl: visual?.photoUrl,
+      categoryLabel: visual?.categoryLabel,
+    };
+  });
 
   if (compact) {
     return (
@@ -95,8 +126,8 @@ export function WorkedExamplesSection({
               <button
                 key={ex.id}
                 type="button"
-                onClick={() => setActiveId(ex.id)}
-                className={`px-2.5 py-1 rounded-lg font-label text-[12px] border transition-colors ${
+                onClick={() => selectSetup(ex.id)}
+                className={`px-2.5 py-1 rounded-full font-label text-[12px] border transition-colors ${
                   isCurrent
                     ? 'bg-primary text-on-primary border-primary'
                     : 'bg-surface border-border text-text-primary hover:border-primary'
@@ -108,7 +139,7 @@ export function WorkedExamplesSection({
           })}
         </div>
 
-        <div className="rounded-xl bg-surface border border-border p-3 flex flex-col gap-2.5">
+        <div className="pt-2.5 border-t border-border flex flex-col gap-2.5">
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-body text-[12px] text-text-muted">{active.city_context}</span>
             <span className="font-mono text-[14px] font-bold text-text-primary tabular-nums shrink-0">
@@ -131,442 +162,405 @@ export function WorkedExamplesSection({
     <section
       id="worked-examples"
       aria-label="Worked Terrace Examples"
-      className="w-full bg-bg text-text-primary py-7 sm:py-10"
+      className="w-full bg-bg text-text-primary flex-1"
     >
-      <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6">
-        {/* Interactive Setup Selector */}
-        <div
-          role="tablist"
-          aria-label="Choose a worked terrace example"
-          className="grid grid-cols-1 md:grid-cols-3 gap-3"
-        >
-          {workedExamples.map((ex) => {
-            const isCurrent = ex.id === active.id;
-            const exTotal = ex.computed_plan.cost_breakdown.total_inr;
-            return (
-              <button
-                key={ex.id}
-                type="button"
-                role="tab"
-                aria-selected={isCurrent}
-                onClick={() => setActiveId(ex.id)}
-                className={`text-left rounded-2xl p-4 border transition-all flex flex-col justify-between gap-3 ${
-                  isCurrent
-                    ? 'warm-card-selected shadow-md'
-                    : 'warm-card hover:border-primary'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center -space-x-2">
-                    {ex.plants.map((p) => (
+      <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6 sm:gap-8">
+        {/* Top Header + Sliding Setup Switcher */}
+        <header className="flex flex-col gap-4">
+          <div className={`t-stagger flex flex-col gap-1.5 ${headerShown ? 'is-shown' : ''}`}>
+            <h1 className="t-stagger-line t-stagger-line--1 font-display text-[26px] sm:text-[32px] lg:text-[36px] font-extrabold tracking-[-0.025em] text-text-primary leading-[1.1] text-balance">
+              Estimate before you visit the nursery
+            </h1>
+            <p className="t-stagger-line t-stagger-line--2 font-body text-[14px] sm:text-[15px] text-text-muted leading-snug max-w-xl">
+              Skip hours of searching—check pot sizes, soil kilos, and a fair total, then continue to the Planner when ready.
+            </p>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Choose a worked terrace example"
+            className="flex items-center gap-2 overflow-x-auto lg:flex-wrap no-scrollbar py-0.5"
+          >
+            {workedExamples.map((ex, idx) => {
+              const isCurrent = ex.id === active.id;
+              return (
+                <button
+                  key={ex.id}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  tabIndex={isCurrent ? 0 : -1}
+                  aria-selected={isCurrent}
+                  onClick={() => selectSetup(ex.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  className={`relative shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-left transition-colors ${
+                    isCurrent
+                      ? 'border-primary text-on-primary'
+                      : 'bg-surface border-border text-text-primary hover:border-primary/60'
+                  }`}
+                >
+                  {isCurrent && (
+                    <m.span
+                      layoutId="worked-setup-pill"
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 380, damping: 32 }
+                      }
+                      className="absolute inset-0 rounded-full bg-primary"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center -space-x-1.5">
+                    {ex.plants.slice(0, 3).map((p) => (
                       <PlantVisualThumb
                         key={p.plant_id}
                         plantId={p.plant_id}
-                        plantName={plantNameMap.get(p.plant_id) ?? p.plant_id}
-                        className="w-8 h-8 ring-2 ring-surface"
+                        plantName={plantMap.get(p.plant_id)?.name.en ?? p.plant_id}
+                        className="w-5 h-5 ring-1 ring-surface"
                         roundedClass="rounded-full"
                       />
                     ))}
-                  </div>
-                  <span className="font-mono text-[16px] font-bold text-text-primary tabular-nums">
-                    {formatWhole(exTotal)}
                   </span>
-                </div>
-
-                <div>
-                  <div className="font-title text-[16px] font-bold text-text-primary leading-snug">
+                  <span className="relative z-10 font-label text-[13px] whitespace-nowrap">
                     {ex.title}
-                  </div>
-                  <div className="font-body text-[12px] text-text-muted mt-0.5">
-                    {ex.city_context}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Before -> Harvest Visual Strip + Make This Mine CTA */}
-        <Card tone="surface" className="p-4 sm:p-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-border">
-                <img
-                  src="https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=300&q=75"
-                  alt="Day 1 potting mix setup"
-                  loading="lazy"
-                  className="w-full h-full object-cover"
-                />
-                <span className="absolute bottom-0.5 left-0.5 px-1.5 rounded bg-surface/90 font-mono text-[9px] text-text-primary">
-                  Day 1
-                </span>
-              </div>
-              <MaterialIcon name="arrow_forward" size={16} className="text-text-muted" />
-              <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-secondary">
-                <img
-                  src="https://images.unsplash.com/photo-1592841200221-a6898f307baa?auto=format&fit=crop&w=300&q=75"
-                  alt="8-week terrace harvest"
-                  loading="lazy"
-                  className="w-full h-full object-cover"
-                />
-                <span className="absolute bottom-0.5 left-0.5 px-1.5 rounded bg-secondary text-on-secondary font-mono text-[9px]">
-                  Harvest
-                </span>
-              </div>
-            </div>
-            <div className="min-w-0">
-              <span className="font-label text-[12px] uppercase tracking-wide text-accent-text block">
-                Real harvest result
-              </span>
-              <p className="font-body text-[14px] text-text-primary leading-snug line-clamp-2">
-                {active.outcome_summary}
-              </p>
-            </div>
-          </div>
-
-          <Button variant="primary" onClick={() => onLoadExample(active)} className="shrink-0">
-            <span>Make this mine</span>
-            <MaterialIcon name="arrow_forward" size={16} />
-          </Button>
-        </Card>
-
-        {/* Main Interactive Story Stage */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left 7 cols: Visual Proof + Interactive Day 1 -> Harvest Scrubber */}
-          <div className="lg:col-span-7 flex flex-col gap-5">
-            {/* Visual Cost Comparison + Substrate Breakdown */}
-            <article className="warm-card rounded-2xl p-5 sm:p-6 flex flex-col gap-5">
-              <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-border">
-                <div className="flex flex-col gap-1.5">
-                  <h2 className="font-display text-[22px] sm:text-[26px] font-extrabold text-text-primary leading-tight">
-                    {active.title}
-                  </h2>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {active.plants.map((entry) => {
-                      const label =
-                        plantNameMap.get(entry.plant_id) ??
-                        entry.plant_id.replace(/_/g, ' ');
-                      return (
-                        <span
-                          key={entry.plant_id}
-                          className="inline-flex items-center gap-1.5 pr-2.5 pl-1 py-0.5 rounded-full bg-raised border border-border font-label text-[12px] text-text-primary"
-                        >
-                          <PlantVisualThumb
-                            plantId={entry.plant_id}
-                            plantName={label}
-                            className="w-5 h-5"
-                            roundedClass="rounded-full"
-                          />
-                          <span>
-                            {label} × {entry.count}
-                          </span>
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4 font-mono text-[13px] tabular-nums">
-                  <div className="text-right">
-                    <div className="font-bold text-text-primary">{plan.total_pots} pots</div>
-                    <div className="text-[11px] text-text-muted">
-                      {active.mode === 'scratch' ? 'New bags' : 'Own pots'}
-                    </div>
-                  </div>
-                  <div className="h-7 w-px bg-border" />
-                  <div className="text-right">
-                    <div className="font-bold text-text-primary">~{plan.wet_weight_kg} kg</div>
-                    <div className="text-[11px] text-text-muted">Wet load</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 2-Second Visual: DIY vs Ready Potting Soil Bar */}
-              <div className="flex flex-col gap-2.5">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-label text-[12px] text-text-muted">
-                    Cost vs. buying pre-mixed potting soil
                   </span>
-                  {savingsVsPremixed > 0 && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-savings-bg text-savings-text font-mono text-[11px] font-bold tabular-nums">
-                      Save {formatWhole(savingsVsPremixed)} ({savingsPct}%)
-                    </span>
-                  )}
-                </div>
+                </button>
+              );
+            })}
+          </div>
+        </header>
 
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center gap-3">
-                    <span className="w-24 shrink-0 font-label text-[12px] text-text-primary">
-                      Mix your own
-                    </span>
-                    <div className="flex-1 h-7 rounded-lg bg-surface border border-border overflow-hidden p-0.5">
-                      <m.div
-                        key={`diy-${active.id}`}
-                        initial={{ width: 0 }}
-                        animate={{ width: `${diyBarWidthPct}%` }}
-                        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                        className="h-full rounded-md bg-primary flex items-center justify-end px-2.5"
-                      >
-                        <span className="font-mono text-[12px] font-bold text-on-primary tabular-nums">
-                          {formatWhole(totalInr)}
+        {/* Unified 2-Column Stage: Image Accordion + Shimmer Savings (Left) | Card-Free Nursery Estimate (Right) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+          {/* Left 7 cols */}
+          <div className="lg:col-span-7 flex flex-col gap-6">
+            {/* Interactive Image Accordion (equal widths at rest so every plant—including the 1st—animates on hover/tap) */}
+            <AnimatePresence mode="wait">
+              <m.div
+                key={active.id}
+                initial={shouldReduceMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+                transition={{ duration: 0.3 }}
+                onMouseLeave={() => setExpandedPlantIdx(null)}
+                className="acc h-[220px] sm:h-[260px] lg:h-[300px] gap-2 rounded-2xl"
+              >
+                {accordionPlants.map((plant, idx) => {
+                  const isSingle = accordionPlants.length === 1;
+                  const isExpanded = isSingle || idx === expandedPlantIdx;
+                  const isResting = !isSingle && expandedPlantIdx === null;
+                  const potUnit = plant.count === 1 ? 'pot' : 'pots';
+                  return (
+                    <m.button
+                      key={plant.plant_id}
+                      type="button"
+                      onMouseEnter={() => setExpandedPlantIdx(idx)}
+                      onFocus={() => setExpandedPlantIdx(idx)}
+                      onClick={() =>
+                        setExpandedPlantIdx((prev) => (prev === idx ? null : idx))
+                      }
+                      aria-label={`${plant.label}, ${plant.count} ${potUnit}, ${plant.containerLabel}`}
+                      aria-pressed={isExpanded}
+                      animate={{ flexGrow: isExpanded ? 3.2 : 1 }}
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 165, damping: 24 }
+                      }
+                      className="acc-cell rounded-2xl bg-raised text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                      {plant.photoUrl ? (
+                        <img
+                          src={plant.photoUrl}
+                          alt={plant.label}
+                          loading="eager"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <PlantVisualThumb
+                            plantId={plant.plant_id}
+                            plantName={plant.label}
+                            className="w-12 h-12"
+                          />
+                        </div>
+                      )}
+
+                      <div
+                        className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none"
+                        aria-hidden="true"
+                      />
+
+                      {isExpanded && plant.categoryLabel && (
+                        <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-black/45 backdrop-blur-md font-label text-[10.5px] tracking-wide text-white/95">
+                          {plant.categoryLabel}
                         </span>
-                      </m.div>
-                    </div>
-                  </div>
+                      )}
 
-                  <div className="flex items-center gap-3">
-                    <span className="w-24 shrink-0 font-label text-[12px] text-text-muted">
-                      Ready mix
-                    </span>
-                    <div className="flex-1 h-7 rounded-lg bg-surface border border-border overflow-hidden p-0.5">
-                      <div className="h-full w-full rounded-md bg-raised flex items-center justify-end px-2.5">
-                        <span className="font-mono text-[12px] text-text-muted tabular-nums">
-                          ~{formatWhole(premixedInr)}
+                      <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 text-white">
+                        {isExpanded || isResting ? (
+                          <div className="min-w-0">
+                            <span className="font-label text-[13.5px] sm:text-[15px] block truncate">
+                              {plant.label}
+                            </span>
+                            {isExpanded && (
+                              <span className="font-body text-[11.5px] text-white/80 block truncate">
+                                {plant.containerLabel}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="sr-only">{plant.label}</span>
+                        )}
+                        <span className="px-2 py-0.5 rounded-md bg-white/15 backdrop-blur-sm font-mono text-[11px] font-bold text-white shrink-0 tabular-nums">
+                          {plant.count} {potUnit}
                         </span>
                       </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 2-Second Visual: 40-30-30 Soil Ratio & Cocopeat 12x Swell */}
-              <div className="pt-4 border-t border-border">
-                <SoilMixVisualBar
-                  soilKg={plan.soil_mix.garden_soil_kg}
-                  cocopeatKg={plan.soil_mix.cocopeat_kg}
-                  cocopeatExpandedL={Math.round(plan.soil_mix.cocopeat_kg * 12)}
-                  vermicompostKg={plan.soil_mix.vermicompost_kg}
-                  totalLiters={plan.soil_mix.total_volume_liters}
-                />
-              </div>
-            </article>
-
-            {/* Interactive Day 1 -> Harvest Stepper (One Beat at a Time) */}
-            <article className="warm-card-tinted rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-label text-[13px] text-text-primary inline-flex items-center gap-1.5">
-                  <MaterialIcon name="timeline" size={18} className="text-primary" />
-                  <span>Step through how it grew</span>
-                </span>
-                <span className="font-mono text-[12px] text-text-muted tabular-nums">
-                  {currentStepIdx + 1} / {storyBeats.length}
-                </span>
-              </div>
-
-              {/* Interactive Day Scrub Pills */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                {storyBeats.map((beat, idx) => {
-                  const isSelected = idx === currentStepIdx;
-                  const isHiccup = beat.kind === 'hiccup';
-                  return (
-                    <button
-                      key={`${beat.day}-${idx}`}
-                      type="button"
-                      onClick={() => setStepIdx(idx)}
-                      className={`shrink-0 min-h-[36px] px-3 py-1 rounded-full font-mono text-[12px] inline-flex items-center gap-1.5 border transition-colors ${
-                        isSelected
-                          ? 'bg-secondary text-on-secondary border-secondary font-bold'
-                          : 'bg-surface border-border text-text-primary hover:border-secondary'
-                      }`}
-                    >
-                      <MaterialIcon name={isHiccup ? 'healing' : 'event'} size={14} />
-                      <span>{beat.day}</span>
-                    </button>
+                    </m.button>
                   );
                 })}
-              </div>
+              </m.div>
+            </AnimatePresence>
 
-              {/* Focused Single-Beat Stage */}
-              <AnimatePresence mode="wait">
-                <m.div
-                  key={`${active.id}-${currentStepIdx}`}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.16 }}
-                  className="rounded-xl bg-surface border border-border p-4 flex flex-col gap-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[12px] font-bold text-primary">
-                      {currentBeat.day}
+            {/* DIY vs. Ready Mix Savings Visual with Shimmer Text */}
+            <div className="pt-1 flex flex-col gap-3.5">
+              {savingsVsPremixed > 0 && (
+                <div className="font-display text-[20px] sm:text-[22px] font-extrabold tracking-[-0.02em] text-text-primary leading-snug">
+                  Save{' '}
+                  <span className="inline-block px-2.5 py-0.5 rounded-lg bg-savings-bg tabular-nums">
+                    <span className="t-shimmer" data-text={savingsText}>
+                      {savingsText}
                     </span>
-                    {currentBeat.kind === 'hiccup' && (
-                      <span className="px-2 py-0.5 rounded-full bg-badge-sun-bg text-badge-sun-text font-label text-[11px]">
-                        Real problem solved
+                  </span>{' '}
+                  <span className="font-body text-[14px] font-normal text-text-muted">
+                    ({savingsPct}% less than ready potting bags)
+                  </span>
+                </div>
+              )}
+
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center gap-3">
+                  <span className="w-24 shrink-0 font-label text-[12.5px] text-text-primary">
+                    Mix your own
+                  </span>
+                  <div className="flex-1 h-9 rounded-xl bg-surface overflow-hidden p-1">
+                    <m.div
+                      key={`diy-${active.id}-${usingOwnPots ? 'own' : 'new'}`}
+                      initial={{ width: 0 }}
+                      animate={{ width: `${diyBarWidthPct}%` }}
+                      transition={{ duration: 0.7, ease: EASE_OUT }}
+                      className="h-full rounded-lg bg-primary flex items-center justify-end px-3"
+                    >
+                      <span className="font-mono text-[12.5px] font-bold text-on-primary tabular-nums">
+                        {formatWhole(displayTotalInr)}
                       </span>
-                    )}
+                    </m.div>
                   </div>
-                  <h3 className="font-title text-[17px] font-bold text-text-primary leading-snug">
-                    {currentBeat.title}
-                  </h3>
-                  <p className="font-body text-[14px] text-text-muted leading-relaxed">
-                    {currentBeat.detail}
-                  </p>
-                  {currentBeat.kind === 'hiccup' && (
-                    <div className="mt-1 rounded-lg bg-raised border border-border p-3 font-body text-[13px] text-text-primary">
-                      <strong className="font-label text-accent-text">Fix: </strong>
-                      {currentBeat.resolution}
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <span className="w-24 shrink-0 font-label text-[12.5px] text-text-muted">
+                    Ready mix
+                  </span>
+                  <div className="flex-1 h-9 rounded-xl bg-surface overflow-hidden p-1">
+                    <div className="h-full w-full rounded-lg bg-raised flex items-center justify-end px-3">
+                      <span className="font-mono text-[12.5px] text-text-muted tabular-nums">
+                        ~{formatWhole(premixedInr)}
+                      </span>
                     </div>
-                  )}
-                </m.div>
-              </AnimatePresence>
-
-              {/* Stepper Controls + Outcome Summary */}
-              <div className="flex items-center justify-between gap-3 pt-1">
-                <button
-                  type="button"
-                  disabled={currentStepIdx === 0}
-                  onClick={() => setStepIdx(Math.max(0, currentStepIdx - 1))}
-                  className="min-h-[38px] px-3.5 rounded-xl bg-surface border border-border font-label text-[12px] text-text-primary inline-flex items-center gap-1 disabled:opacity-40 hover:border-primary"
-                >
-                  <MaterialIcon name="arrow_back" size={15} />
-                  <span>Prev</span>
-                </button>
-
-                <span className="font-body text-[12px] text-text-muted text-center line-clamp-1">
-                  {active.outcome_summary}
-                </span>
-
-                <button
-                  type="button"
-                  disabled={currentStepIdx >= storyBeats.length - 1}
-                  onClick={() =>
-                    setStepIdx(Math.min(storyBeats.length - 1, currentStepIdx + 1))
-                  }
-                  className="min-h-[38px] px-3.5 rounded-xl bg-accent text-on-accent font-label text-[12px] inline-flex items-center gap-1 disabled:opacity-40 hover:bg-accent-hover"
-                >
-                  <span>Next</span>
-                  <MaterialIcon name="arrow_forward" size={15} />
-                </button>
+                  </div>
+                </div>
               </div>
-            </article>
+            </div>
           </div>
 
-          {/* Right 5 cols: Clean Nursery Bill + Action */}
-          <aside className="lg:col-span-5 warm-card rounded-2xl p-5 sm:p-6 flex flex-col gap-4 lg:sticky lg:top-20">
-            <div className="flex items-baseline justify-between gap-2">
+          {/* Right 5 cols: Dark-Botanical Flexible Nursery Estimate */}
+          <aside className="lg:col-span-5 lg:sticky lg:top-20 relative overflow-hidden rounded-3xl bg-hero-bg text-hero-text p-6 sm:p-7 shadow-xl flex flex-col gap-5">
+            <div
+              className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-black/25 pointer-events-none"
+              aria-hidden="true"
+            />
+
+            <div className="relative z-10 flex items-start justify-between gap-3">
               <div>
-                <h3 className="font-title text-[18px] font-bold text-text-primary">
-                  Nursery bill
-                </h3>
-                <p className="font-body text-[12px] text-text-muted">
-                  Exact quantities for this setup
-                </p>
+                <span className="font-label text-[12px] text-hero-muted block">
+                  Estimated nursery total
+                </span>
+                <div className="mt-1">
+                  <RollingOdometer
+                    text={formatWhole(displayTotalInr)}
+                    shouldReduceMotion={!!shouldReduceMotion}
+                    className="font-display text-[36px] sm:text-[42px] font-extrabold tracking-[-0.03em] text-hero-text"
+                  />
+                </div>
               </div>
-              <span className="font-display text-[26px] font-extrabold text-text-primary tabular-nums">
-                {formatWhole(totalInr)}
-              </span>
+              {savingsVsPremixed > 0 && (
+                <span className="px-3 py-1 rounded-full bg-hero-border font-mono text-[11.5px] font-bold text-hero-numeral tabular-nums shrink-0">
+                  {savingsPct}% cheaper
+                </span>
+              )}
             </div>
 
-            <ul className="rounded-xl bg-surface border border-border divide-y divide-border">
-              {active.mode === 'scratch' &&
-                plan.containers.map((group) => (
-                  <li key={group.container_id} className="px-3.5 py-2.5 flex flex-col gap-1">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="font-label text-[13px] text-text-primary">
-                        {group.count} × {group.label.en}
-                      </span>
-                      <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
-                        {formatWhole(group.total_price_inr)}
-                      </span>
-                    </div>
-                    {showStoreLinks && (
-                      <PriceCheckInline
-                        benchmark={benchmarkMap.get(`container:${group.container_id}`)}
-                        compact
-                      />
-                    )}
-                  </li>
-                ))}
+            {/* Flexible "Have own pots?" toggle */}
+            {canToggleOwnPots && (
+              <div className="relative z-10 inline-flex p-1 rounded-full bg-black/20 self-start">
+                <button
+                  type="button"
+                  onClick={() => setHasOwnPots(false)}
+                  className={`px-3 py-1.5 rounded-full font-label text-[12px] transition-colors ${
+                    !hasOwnPots
+                      ? 'bg-white/15 text-hero-text'
+                      : 'text-hero-muted hover:text-hero-text'
+                  }`}
+                >
+                  Need new bags
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHasOwnPots(true)}
+                  className={`px-3 py-1.5 rounded-full font-label text-[12px] transition-colors ${
+                    hasOwnPots
+                      ? 'bg-white/15 text-hero-text'
+                      : 'text-hero-muted hover:text-hero-text'
+                  }`}
+                >
+                  Already have pots
+                </button>
+              </div>
+            )}
 
-              <li className="px-3.5 py-2.5 flex flex-col gap-1">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="font-label text-[13px] text-text-primary">
-                    Garden soil · {plan.soil_mix.garden_soil_kg} kg
-                  </span>
-                  <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
-                    {formatWhole(plan.cost_breakdown.garden_soil_inr)}
-                  </span>
-                </div>
-                {showStoreLinks && (
-                  <PriceCheckInline benchmark={benchmarkMap.get('garden_soil')} compact />
-                )}
-              </li>
-
-              <li className="px-3.5 py-2.5 flex flex-col gap-1">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="font-label text-[13px] text-text-primary">
-                    Salt-free Cocopeat · {plan.soil_mix.cocopeat_kg} kg dry
-                  </span>
-                  <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
-                    {formatWhole(plan.cost_breakdown.cocopeat_inr)}
-                  </span>
-                </div>
-                {showStoreLinks && (
-                  <PriceCheckInline benchmark={benchmarkMap.get('cocopeat')} compact />
-                )}
-              </li>
-
-              <li className="px-3.5 py-2.5 flex flex-col gap-1">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="font-label text-[13px] text-text-primary">
-                    Vermicompost · {plan.soil_mix.vermicompost_kg} kg + Neem ({plan.soil_mix.neem_cake_g} g)
-                  </span>
-                  <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
-                    {formatWhole(
-                      plan.cost_breakdown.vermicompost_inr + plan.cost_breakdown.neem_cake_inr
-                    )}
-                  </span>
-                </div>
-                {showStoreLinks && (
-                  <PriceCheckInline benchmark={benchmarkMap.get('vermicompost')} compact />
-                )}
-              </li>
-
-              {plan.cost_breakdown.tier_extras_inr > 0 && (
-                <li className="px-3.5 py-2.5 flex flex-col gap-1">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="font-label text-[13px] text-text-primary">
-                      Starter tools + neem oil
-                    </span>
-                    <span className="font-mono text-[13px] text-text-primary tabular-nums shrink-0">
-                      {formatWhole(plan.cost_breakdown.tier_extras_inr)}
-                    </span>
-                  </div>
-                  {showStoreLinks && (
-                    <PriceCheckInline benchmark={benchmarkMap.get('starter_tools')} compact />
-                  )}
-                </li>
-              )}
-            </ul>
-
-            <button
-              type="button"
-              onClick={() => setShowStoreLinks((prev) => !prev)}
-              className="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-raised border border-border font-label text-[12px] text-accent-text inline-flex items-center justify-between gap-2 hover:border-primary transition-colors"
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <MaterialIcon name="storefront" size={15} />
-                <span>
-                  {showStoreLinks
-                    ? 'Hide online store links'
-                    : 'Verify rates on Amazon, Flipkart & Ugaoo'}
+            {/* Uncompressed Containers & 3-Col Soil Mix */}
+            <div className="relative z-10 flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <span className="font-label text-[11.5px] text-hero-muted">
+                  Containers
                 </span>
-              </span>
-              <MaterialIcon name={showStoreLinks ? 'expand_less' : 'expand_more'} size={17} />
-            </button>
+                {usingOwnPots ? (
+                  <span className="font-body text-[14px] text-hero-text">
+                    Reusing your own {plan.total_pots} pots
+                  </span>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {plan.containers.map((c) => (
+                      <span
+                        key={c.container_id}
+                        className="px-2.5 py-1 rounded-lg bg-hero-border/70 font-body text-[12.5px] text-hero-text tabular-nums"
+                      >
+                        {c.count} × {c.label.en}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <span className="font-label text-[11.5px] text-hero-muted">
+                  Soil mix
+                </span>
+                <dl className="grid grid-cols-3 divide-x divide-hero-border py-3 border-y border-hero-border text-center">
+                  <div className="px-2">
+                    <dd className="font-mono text-[16px] font-bold text-hero-text tabular-nums">
+                      ~{Math.round(plan.soil_mix.garden_soil_kg)} kg
+                    </dd>
+                    <dt className="font-body text-[11.5px] text-hero-muted mt-0.5">
+                      Garden soil
+                    </dt>
+                  </div>
+                  <div className="px-2">
+                    <dd className="font-mono text-[16px] font-bold text-hero-text tabular-nums">
+                      ~{Math.max(1, Math.round(plan.soil_mix.cocopeat_kg))} kg
+                    </dd>
+                    <dt className="font-body text-[11.5px] text-hero-muted mt-0.5">
+                      Cocopeat
+                    </dt>
+                  </div>
+                  <div className="px-2">
+                    <dd className="font-mono text-[16px] font-bold text-hero-text tabular-nums">
+                      ~{Math.round(plan.soil_mix.vermicompost_kg)} kg
+                    </dd>
+                    <dt className="font-body text-[11.5px] text-hero-muted mt-0.5">
+                      Compost
+                    </dt>
+                  </div>
+                </dl>
+              </div>
+            </div>
 
             <button
               type="button"
               onClick={() => onLoadExample(active)}
-              className="w-full min-h-[50px] px-5 py-2.5 rounded-xl bg-btn-primary-bg text-btn-primary-text font-label text-label-md inline-flex items-center justify-center gap-2 hover:bg-btn-primary-hover transition-colors shadow"
+              className="group relative z-10 w-full min-h-[52px] px-5 py-3 rounded-2xl bg-tertiary hover:brightness-105 active:scale-[0.985] text-on-tertiary font-label text-[14px] font-bold inline-flex items-center justify-center gap-2 transition-all shadow-lg"
             >
-              <span>Customize this setup in Planner</span>
-              <MaterialIcon name="arrow_forward" size={18} />
+              <span>Continue to Planner</span>
+              <MaterialIcon
+                name="arrow_forward"
+                size={18}
+                className="transition-transform duration-200 group-hover:translate-x-1"
+              />
             </button>
           </aside>
         </div>
       </div>
     </section>
+  );
+}
+
+interface RollingOdometerProps {
+  text: string;
+  shouldReduceMotion: boolean;
+  className?: string;
+}
+
+const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
+
+/** Bencho-inspired `rolling-counter`: 0–9 vertical digit reels with staggered spring carry. */
+function RollingOdometer({
+  text,
+  shouldReduceMotion,
+  className = '',
+}: RollingOdometerProps) {
+  const chars = Array.from(text);
+
+  if (shouldReduceMotion) {
+    return <span className={`tabular-nums ${className}`}>{text}</span>;
+  }
+
+  return (
+    <span className={`rct-window ${className}`} aria-label={text}>
+      {chars.map((char, idx) => {
+        const digit = Number(char);
+        const isDigit = char >= '0' && char <= '9';
+        if (!isDigit) {
+          return (
+            <span key={`sep-${idx}-${char}`} aria-hidden="true">
+              {char}
+            </span>
+          );
+        }
+
+        const reverseIdx = chars.length - 1 - idx;
+        return (
+          <span key={`col-${reverseIdx}`} className="rct-col" aria-hidden="true">
+            <m.span
+              className="rct-strip"
+              initial={false}
+              animate={{ y: `-${digit * 10}%` }}
+              transition={{
+                type: 'spring',
+                stiffness: 120,
+                damping: 18,
+                delay: Math.min(reverseIdx, 4) * 0.065,
+              }}
+            >
+              {DIGITS.map((d) => (
+                <span key={d}>{d}</span>
+              ))}
+            </m.span>
+          </span>
+        );
+      })}
+    </span>
   );
 }

@@ -36,7 +36,7 @@ export const PLANT_VISUALS: Record<string, PlantVisualMeta> = {
   },
   chilli: {
     photoUrl:
-      'https://images.unsplash.com/photo-1583119022894-919a68a3d0e3?auto=format&fit=crop&w=700&q=80',
+      'https://images.unsplash.com/photo-1754994701837-83376fb06c42?auto=format&fit=crop&w=700&q=80',
     accentBg: 'from-[#134540]/25 to-[#8C2C1A]/25',
     categoryLabel: 'Fruiting Crop',
   },

@@ -28,6 +28,9 @@ frontend/.agents/
 skills-lock.json
 frontend/skills-lock.json
 
+# Local UI reference libraries (copy only used components to src/)
+local-ui-libs/
+
 # OS & editor files
 .DS_Store
 Thumbs.db
