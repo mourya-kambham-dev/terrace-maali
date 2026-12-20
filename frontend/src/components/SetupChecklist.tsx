@@ -1,8 +1,10 @@
+import { m, useReducedMotion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { useLang } from '../context/LangContext';
 import { PlanResponseData, StartMode } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
-import { Card, ProgressRing, SegmentedControl, TimelineItem } from './ui';
+import { SmoothDisclosure } from './ShoppingListPrimitives';
+import { ProgressRing, SegmentedControl } from './ui';
 
 const SEED_GROWN_PLANTS = new Set([
   'coriander',
@@ -29,6 +31,7 @@ interface ChecklistTask {
   title: string;
   description: string;
   plantTags?: string[];
+  phase: 'prep' | 'grow' | 'recharge';
 }
 
 type TaskFilter = 'all' | 'todo' | 'done';
@@ -54,6 +57,7 @@ export function SetupChecklist({
   selectedPlantIds,
 }: SetupChecklistProps) {
   const { t } = useLang();
+  const shouldReduceMotion = useReducedMotion();
 
   const planSignature = useMemo(() => {
     const sortedPlants = [...selectedPlantIds].sort().join(',');
@@ -65,6 +69,8 @@ export function SetupChecklist({
 
   const [checkedByKey, setCheckedByKey] = useState<Record<string, string[]>>({});
   const [taskFilter, setTaskFilter] = useState<TaskFilter>('all');
+  const [expandedTaskIds, setExpandedTaskIds] = useState<Record<string, boolean>>({});
+  const [collapsedPhases, setCollapsedPhases] = useState<Record<string, boolean>>({});
 
   const checkedIds = useMemo(
     () => checkedByKey[storageKey] ?? readChecklistIds(storageKey),
@@ -96,6 +102,7 @@ export function SetupChecklist({
           startMode === 'scratch'
             ? t.checklist.taskDay1HolesScratch
             : t.checklist.taskDay1HolesExisting,
+        phase: 'prep',
       },
     ];
 
@@ -105,6 +112,7 @@ export function SetupChecklist({
         dayBadge: t.checklist.day2Badge,
         title: t.checklist.taskDay2TwigsTitle,
         description: t.checklist.taskDay2TwigsDesc,
+        phase: 'prep',
       });
     }
 
@@ -113,6 +121,7 @@ export function SetupChecklist({
       dayBadge: t.checklist.day2Badge,
       title: t.checklist.taskDay2MixTitle,
       description: t.checklist.taskDay2MixDesc,
+      phase: 'prep',
     });
 
     if (seedPlants.length > 0) {
@@ -122,6 +131,7 @@ export function SetupChecklist({
         title: t.checklist.taskDay3SeedsTitle,
         description: `${t.checklist.taskDay3SeedsDescPrefix} ${formatNames(seedPlants)}.`,
         plantTags: seedPlants.map(toTitle),
+        phase: 'prep',
       });
     }
 
@@ -132,6 +142,7 @@ export function SetupChecklist({
         title: t.checklist.taskDays5to7SaplingsTitle,
         description: `${t.checklist.taskDays5to7SaplingsDescPrefix} ${formatNames(saplingPlants)}.`,
         plantTags: saplingPlants.map(toTitle),
+        phase: 'grow',
       });
     }
 
@@ -141,12 +152,14 @@ export function SetupChecklist({
         dayBadge: t.checklist.day14Badge,
         title: t.checklist.taskDay14FeedTitle,
         description: t.checklist.taskDay14FeedDesc,
+        phase: 'grow',
       },
       {
         id: 'day30_prune_pests',
         dayBadge: t.checklist.day30Badge,
         title: t.checklist.taskDay30PruneTitle,
         description: t.checklist.taskDay30PruneDesc,
+        phase: 'grow',
       },
       {
         id: 'day75_post_harvest_recharge',
@@ -155,11 +168,12 @@ export function SetupChecklist({
         description:
           plan.post_harvest_recharge?.steps.join(' ') ??
           'Cut spent annuals at the base, sun-dry used 40-30-30 mix for 2–3 days, and blend 20% fresh vermicompost + 1 tbsp neem cake before rotating to your next crop.',
+        phase: 'recharge',
       }
     );
 
     return list;
-  }, [plan.containers, selectedPlantIds, startMode, t.checklist]);
+  }, [plan.containers, plan.post_harvest_recharge, selectedPlantIds, startMode, t.checklist]);
 
   const toggleTask = (taskId: string) => {
     const next = checkedSet.has(taskId)
@@ -184,7 +198,7 @@ export function SetupChecklist({
 
   const completedCount = tasks.filter((task) => checkedSet.has(task.id)).length;
   const completionPct = tasks.length > 0 ? Math.round((completedCount / tasks.length) * 100) : 0;
-  const nextTaskId = tasks.find((task) => !checkedSet.has(task.id))?.id ?? null;
+  const nextTask = tasks.find((task) => !checkedSet.has(task.id)) ?? null;
 
   const visibleTasks = useMemo(() => {
     if (taskFilter === 'todo') return tasks.filter((task) => !checkedSet.has(task.id));
@@ -192,100 +206,67 @@ export function SetupChecklist({
     return tasks;
   }, [tasks, taskFilter, checkedSet]);
 
-  const milestoneText =
-    completedCount === 0
-      ? 'Start with Day 1 below'
-      : completedCount === tasks.length
-        ? 'Cycle complete — harvest ready!'
-        : completionPct >= 60
-          ? 'Milestone: Day 30 harvest window!'
-          : completionPct >= 25
-            ? 'Milestone: Day 7 sprouting!'
-            : 'Great start on your terrace!';
-
-  const growthStage =
-    completionPct >= 90 ? 3 : completionPct >= 55 ? 2 : completionPct >= 25 ? 1 : 0;
-
-  const weekGroups = useMemo(() => {
-    const week1: ChecklistTask[] = [];
-    const week2to4: ChecklistTask[] = [];
-    const cycleEnd: ChecklistTask[] = [];
-    for (const task of visibleTasks) {
-      if (task.id.startsWith('day1') || task.id.startsWith('day2') || task.id.startsWith('day3')) {
-        week1.push(task);
-      } else if (task.id.startsWith('day75')) {
-        cycleEnd.push(task);
-      } else {
-        week2to4.push(task);
-      }
-    }
-    return [
-      { label: 'Week 1 · Prep & Sow', items: week1 },
-      { label: 'Weeks 2–4 · Sprout & Feed', items: week2to4 },
-      { label: 'Cycle Wrap-Up · Harvest & Soil Recharge', items: cycleEnd },
-    ].filter((g) => g.items.length > 0);
-  }, [visibleTasks]);
+  const phaseGroups = useMemo(() => {
+    const phases: { id: ChecklistTask['phase']; label: string; window: string }[] = [
+      { id: 'prep', label: 'Phase 1 · Prep & Sow', window: 'Days 1–3' },
+      { id: 'grow', label: 'Phase 2 · Acclimatize & Feed', window: 'Days 5–30' },
+      { id: 'recharge', label: 'Phase 3 · Harvest & Recharge', window: 'Day 75+' },
+    ];
+    return phases
+      .map((p) => {
+        const items = visibleTasks.filter((task) => task.phase === p.id);
+        const allInPhase = tasks.filter((task) => task.phase === p.id);
+        const doneInPhase = allInPhase.filter((task) => checkedSet.has(task.id)).length;
+        return {
+          ...p,
+          items,
+          doneCount: doneInPhase,
+          totalCount: allInPhase.length,
+        };
+      })
+      .filter((g) => g.items.length > 0);
+  }, [visibleTasks, tasks, checkedSet]);
 
   return (
-    <section className="flex flex-col gap-5" aria-label={t.checklist.heading}>
-      <Card tone="surface" className="p-4 sm:p-5 flex flex-col gap-4">
+    <section className="flex flex-col gap-4" aria-label={t.checklist.heading}>
+      {/* Protocol Execution Header */}
+      <div className="warm-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3.5">
-            <ProgressRing percent={completionPct} size={68}>
-              <svg viewBox="0 0 36 36" className="w-8 h-8" aria-hidden="true">
-                <line x1="8" y1="30" x2="28" y2="30" stroke="var(--color-border)" strokeWidth="2" strokeLinecap="round" />
-                {growthStage === 0 && (
-                  <circle cx="18" cy="27" r="2.5" fill="var(--color-primary)" />
-                )}
-                {growthStage >= 1 && (
-                  <path
-                    d="M18 30 V19 M18 22 C14 20 12 16 14 14 C17 15 18 18 18 22 Z"
-                    fill="none"
-                    stroke="var(--color-secondary)"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                )}
-                {growthStage >= 2 && (
-                  <path
-                    d="M18 19 V12 M18 16 C22 14 25 11 23 9 C20 10 18 13 18 16 Z"
-                    fill="none"
-                    stroke="var(--color-secondary)"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                )}
-                {growthStage === 3 && (
-                  <>
-                    <circle cx="13" cy="14" r="2.2" fill="var(--color-primary)" />
-                    <circle cx="23" cy="13" r="2.2" fill="var(--color-tertiary)" />
-                  </>
-                )}
-              </svg>
+            <ProgressRing percent={completionPct} size={52}>
+              <span className="font-mono text-[12px] font-bold text-text-primary tabular-nums">
+                {completionPct}%
+              </span>
             </ProgressRing>
-
-            <div className="flex flex-col gap-0.5">
-              <h2 className="font-headline text-title-lg text-text-primary">
+            <div>
+              <span className="font-label text-[11px] uppercase tracking-wider text-text-muted">
+                Execution Playbook
+              </span>
+              <h2 className="font-headline text-title-md text-text-primary">
                 {t.checklist.heading}
               </h2>
-              <p className="font-body text-[14px] text-accent-text font-medium">
-                {milestoneText}
-              </p>
+              <span className="font-body text-[12.5px] text-text-muted tabular-nums">
+                {completedCount} of {tasks.length} steps completed
+              </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-badge-shade-bg text-badge-shade-text font-label text-[13px] tabular-nums">
-              <MaterialIcon name="check_circle" size={16} filled />
-              <span>
-                {completedCount} of {tasks.length} done ({completionPct}%)
-              </span>
-            </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <SegmentedControl
+              ariaLabel="Filter checklist tasks"
+              value={taskFilter}
+              onChange={setTaskFilter}
+              options={[
+                { id: 'all', label: `All (${tasks.length})` },
+                { id: 'todo', label: `Remaining (${tasks.length - completedCount})` },
+                { id: 'done', label: `Done (${completedCount})` },
+              ]}
+            />
             {completedCount > 0 && (
               <button
                 type="button"
                 onClick={resetChecklist}
-                className="font-label text-[13px] text-primary hover:underline"
+                className="min-h-[36px] px-3 py-1 rounded-full border border-border hover:border-primary font-label text-[12px] text-text-muted hover:text-text-primary transition-colors"
               >
                 {t.checklist.resetButton}
               </button>
@@ -293,45 +274,218 @@ export function SetupChecklist({
           </div>
         </div>
 
-        <SegmentedControl
-          ariaLabel="Filter checklist tasks"
-          value={taskFilter}
-          onChange={setTaskFilter}
-          options={[
-            { id: 'all', label: `All (${tasks.length})` },
-            { id: 'todo', label: `To do (${tasks.length - completedCount})` },
-            { id: 'done', label: `Done (${completedCount})` },
-          ]}
-        />
-      </Card>
-
-      {visibleTasks.length === 0 ? (
-        <Card className="p-6 text-center font-body text-body-md text-text-muted">
-          {taskFilter === 'todo' ? 'All tasks are checked off!' : 'No completed tasks yet.'}
-        </Card>
-      ) : (
-        <div className="flex flex-col gap-5">
-          {weekGroups.map((group) => (
-            <div key={group.label} className="flex flex-col gap-3">
-              <h3 className="font-label text-[12px] uppercase tracking-wide text-text-muted px-1">
-                {group.label}
-              </h3>
-              <div>
-                {group.items.map((task) => (
-                  <TimelineItem
-                    key={task.id}
-                    dayBadge={task.dayBadge}
-                    title={task.title}
-                    description={task.description}
-                    checked={checkedSet.has(task.id)}
-                    isCurrent={task.id === nextTaskId}
-                    plantChips={task.plantTags}
-                    onToggle={() => toggleTask(task.id)}
-                  />
-                ))}
-              </div>
+        {/* Up-Next Focus Strip */}
+        {nextTask ? (
+          <div className="rounded-xl bg-raised/70 border border-border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="px-2 py-0.5 rounded-md bg-primary text-white font-mono text-[10.5px] font-bold uppercase shrink-0">
+                Up next
+              </span>
+              <span className="font-label text-[13px] text-text-primary truncate">
+                {nextTask.dayBadge} · {nextTask.title}
+              </span>
             </div>
-          ))}
+            <button
+              type="button"
+              onClick={() => toggleTask(nextTask.id)}
+              className="min-h-[32px] px-3 py-1 rounded-full bg-surface border border-border hover:border-secondary text-secondary font-label text-[12px] inline-flex items-center gap-1 transition-colors shrink-0"
+            >
+              <MaterialIcon name="check" size={14} />
+              <span>Mark done</span>
+            </button>
+          </div>
+        ) : (
+          <div className="rounded-xl bg-secondary/10 border border-secondary/30 px-3.5 py-2.5 flex items-center gap-2 text-secondary font-label text-[13px]">
+            <MaterialIcon name="verified" size={17} />
+            <span>Cycle complete — your terrace setup is ready for harvest.</span>
+          </div>
+        )}
+      </div>
+
+      {/* Collapsible Field Phases */}
+      {visibleTasks.length === 0 ? (
+        <div className="warm-card rounded-2xl p-6 text-center font-body text-body-md text-text-muted">
+          {taskFilter === 'todo' ? 'All protocol steps are completed.' : 'No completed steps yet.'}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3.5">
+          {phaseGroups.map((group) => {
+            const isPhaseCollapsed = Boolean(collapsedPhases[group.id]);
+            return (
+              <div
+                key={group.id}
+                className="rounded-2xl bg-surface border border-border overflow-hidden shadow-sm"
+              >
+                <button
+                  type="button"
+                  aria-expanded={!isPhaseCollapsed}
+                  onClick={() =>
+                    setCollapsedPhases((prev) => ({
+                      ...prev,
+                      [group.id]: !prev[group.id],
+                    }))
+                  }
+                  className="w-full px-4 py-3 bg-raised/50 border-b border-border flex items-center justify-between gap-2 text-left hover:bg-raised/80 transition-colors"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="font-label text-[13px] text-text-primary">
+                      {group.label}
+                    </span>
+                    <span className="font-mono text-[11px] text-text-muted">
+                      {group.window}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="px-2 py-0.5 rounded-full bg-surface border border-border font-mono text-[11px] text-text-primary tabular-nums">
+                      {group.doneCount}/{group.totalCount}
+                    </span>
+                    <MaterialIcon
+                      name={isPhaseCollapsed ? 'expand_more' : 'expand_less'}
+                      size={18}
+                      className="text-text-muted"
+                    />
+                  </div>
+                </button>
+
+                <SmoothDisclosure open={!isPhaseCollapsed}>
+                  <ul className="divide-y divide-border">
+                    {group.items.map((task) => {
+                      const checked = checkedSet.has(task.id);
+                      const isCurrent = task.id === nextTask?.id;
+                      const isExpanded =
+                        expandedTaskIds[task.id] ?? isCurrent;
+
+                      return (
+                        <li
+                          key={task.id}
+                          className={`px-4 py-3 transition-colors ${
+                            checked ? 'bg-raised/25' : isCurrent ? 'bg-primary/[0.03]' : 'bg-surface'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <button
+                              type="button"
+                              role="checkbox"
+                              aria-checked={checked}
+                              onClick={() => toggleTask(task.id)}
+                              className="flex items-start gap-3 min-w-0 flex-1 text-left group focus-visible:outline-none"
+                            >
+                              {/* Tactile Spring Checkbox */}
+                              <m.span
+                                aria-hidden="true"
+                                animate={
+                                  shouldReduceMotion
+                                    ? undefined
+                                    : checked
+                                      ? { scale: [1, 1.16, 1] }
+                                      : { scale: 1 }
+                                }
+                                transition={{ type: 'spring', stiffness: 480, damping: 24 }}
+                                className={`mt-0.5 w-[18px] h-[18px] rounded-[5px] shrink-0 flex items-center justify-center border transition-colors ${
+                                  checked
+                                    ? 'bg-secondary border-secondary text-white'
+                                    : isCurrent
+                                      ? 'bg-surface border-primary'
+                                      : 'bg-surface border-border group-hover:border-primary'
+                                }`}
+                              >
+                                <svg
+                                  viewBox="0 0 14 14"
+                                  className="w-3 h-3"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth={2.2}
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
+                                  <m.path
+                                    d="M2.8 7.3L5.6 10.1L11.2 4.1"
+                                    initial={false}
+                                    animate={{ pathLength: checked ? 1 : 0, opacity: checked ? 1 : 0 }}
+                                    transition={
+                                      shouldReduceMotion
+                                        ? { duration: 0 }
+                                        : { duration: 0.2, ease: 'easeOut' }
+                                    }
+                                  />
+                                </svg>
+                              </m.span>
+
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-raised border border-border text-text-muted">
+                                    {task.dayBadge}
+                                  </span>
+                                  <div className="relative inline-block max-w-full">
+                                    <span
+                                      className={`font-label text-[13.5px] ${
+                                        checked ? 'text-text-muted' : 'text-text-primary'
+                                      }`}
+                                    >
+                                      {task.title}
+                                    </span>
+                                    <m.span
+                                      aria-hidden="true"
+                                      initial={false}
+                                      animate={{ scaleX: checked ? 1 : 0, opacity: checked ? 0.75 : 0 }}
+                                      transition={
+                                        shouldReduceMotion
+                                          ? { duration: 0 }
+                                          : { duration: 0.18, ease: 'easeOut' }
+                                      }
+                                      style={{ originX: 0 }}
+                                      className="pointer-events-none absolute left-0 right-0 top-1/2 h-[1.5px] bg-text-muted rounded-full"
+                                    />
+                                  </div>
+                                </div>
+
+                                {task.plantTags && task.plantTags.length > 0 && (
+                                  <div className="flex flex-wrap gap-1.5 mt-1.5">
+                                    {task.plantTags.map((tag) => (
+                                      <span
+                                        key={tag}
+                                        className="px-2 py-0.5 rounded-full bg-raised border border-border font-label text-[11px] text-text-muted"
+                                      >
+                                        {tag}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </button>
+
+                            <button
+                              type="button"
+                              aria-expanded={isExpanded}
+                              onClick={() =>
+                                setExpandedTaskIds((prev) => ({
+                                  ...prev,
+                                  [task.id]: !isExpanded,
+                                }))
+                              }
+                              className="shrink-0 min-h-[28px] px-2 py-0.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-raised font-label text-[11.5px] inline-flex items-center gap-1 transition-colors"
+                            >
+                              <span>{isExpanded ? 'Hide note' : 'Field note'}</span>
+                              <MaterialIcon
+                                name={isExpanded ? 'expand_less' : 'expand_more'}
+                                size={15}
+                              />
+                            </button>
+                          </div>
+
+                          <SmoothDisclosure open={isExpanded}>
+                            <p className="pl-[30px] pt-2 font-body text-[12.5px] text-text-muted leading-relaxed">
+                              {task.description}
+                            </p>
+                          </SmoothDisclosure>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </SmoothDisclosure>
+              </div>
+            );
+          })}
         </div>
       )}
     </section>

@@ -1,6 +1,7 @@
 import { AnimatePresence, m, useInView, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { BrandLogoMark } from '../components/BrandMark';
+import { HeroCardSpotlight, HeroLightRays } from '../components/HeroEffects';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { useLang } from '../context/LangContext';
 
@@ -120,6 +121,9 @@ export function LandingPage({
   const [activeStageIdx, setActiveStageIdx] = useState(0);
   const [stageDirection, setStageDirection] = useState(1);
   const [stageAutoPaused, setStageAutoPaused] = useState(false);
+  const [stageUserPaused, setStageUserPaused] = useState(false);
+  const [hoveredToolIdx, setHoveredToolIdx] = useState<number | null>(null);
+  const [hoveredNurseryIdx, setHoveredNurseryIdx] = useState<number | null>(null);
 
   const heroSectionRef = useRef<HTMLElement>(null);
   const soilPhotoRef = useRef<HTMLDivElement>(null);
@@ -129,19 +133,25 @@ export function LandingPage({
   const isPage4InView = useInView(page4SectionRef, { amount: 0.35 });
 
   useEffect(() => {
-    if (!isPage4InView || shouldReduceMotion || stageAutoPaused) return undefined;
+    if (!isPage4InView || shouldReduceMotion || stageAutoPaused || stageUserPaused) return undefined;
     const delay = isDesktop ? 3200 : 3500;
     const timer = window.setInterval(() => {
       setStageDirection(1);
       setActiveStageIdx((prev) => (prev + 1) % HARVEST_STAGE_FRAMES.length);
     }, delay);
     return () => window.clearInterval(timer);
-  }, [isDesktop, isPage4InView, shouldReduceMotion, stageAutoPaused]);
+  }, [isDesktop, isPage4InView, shouldReduceMotion, stageAutoPaused, stageUserPaused]);
 
   const advanceStage = () => {
     setStageAutoPaused(true);
     setStageDirection(1);
     setActiveStageIdx((prev) => (prev + 1) % HARVEST_STAGE_FRAMES.length);
+  };
+
+  const selectStage = (idx: number) => {
+    setStageAutoPaused(true);
+    setStageDirection(idx >= activeStageIdx ? 1 : -1);
+    setActiveStageIdx(idx);
   };
 
   // Page 1 (Desktop · Lassie): Scroll-linked shrinking hero stage
@@ -152,6 +162,7 @@ export function LandingPage({
   const heroScaleRaw = useTransform(heroScroll, [0, 1], [1, 0.92]);
   const heroRadiusRaw = useTransform(heroScroll, [0, 0.85], [0, 28]);
   const heroYRaw = useTransform(heroScroll, [0, 1], [0, 24]);
+  const heroImgYRaw = useTransform(heroScroll, [0, 1], ['0%', '10%']);
   const heroScale = useSpring(heroScaleRaw, { stiffness: 180, damping: 28, restDelta: 0.001 });
 
   // Page 2 (Desktop · CoMinVi | Mobile · ICOMAT wipe): Scroll-linked frame reveal
@@ -238,15 +249,17 @@ export function LandingPage({
             src={COVER_HERO_IMAGE}
             alt="Potted plants on a sunlit rooftop terrace"
             loading="eager"
-            initial={shouldReduceMotion ? false : { scale: 1.04 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 0.9, ease: EASE_OUT }}
+            initial={shouldReduceMotion ? false : { scale: 1 }}
+            animate={shouldReduceMotion ? undefined : { scale: 1.07 }}
+            style={enableDesktopScroll ? { y: heroImgYRaw } : undefined}
+            transition={{ duration: 14, ease: 'linear' }}
             className="absolute inset-0 w-full h-full object-cover"
           />
           <div
-            className="absolute inset-0 bg-gradient-to-b from-black/65 via-black/50 to-black/85"
+            className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/48 to-black/85"
             aria-hidden="true"
           />
+          <HeroLightRays />
 
           {/* Hero Split Stage: Left Story + Right Two Path Cards (Desktop 12-col / Mobile Stacked) */}
           <div className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 py-10 sm:py-14 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
@@ -339,18 +352,16 @@ export function LandingPage({
                 </m.div>
               </div>
 
-              {/* Hero Text over Cover (Masked Typography Rise) */}
+              {/* Hero Text over Cover (Blur-Fade Editorial Rise) */}
               <div className="overflow-hidden pb-2 -mb-2">
                 <m.h1
                   initial={
                     shouldReduceMotion
                       ? false
-                      : isDesktop
-                        ? { opacity: 0, y: 24 }
-                        : { opacity: 0, clipPath: 'inset(100% 0 0 0)', y: 18 }
+                      : { opacity: 0, y: 16, filter: 'blur(4px)' }
                   }
-                  animate={{ opacity: 1, clipPath: 'inset(0% 0 0 0)', y: 0 }}
-                  transition={{ duration: 0.48, delay: 0.28, ease: EASE_OUT }}
+                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  transition={{ duration: 0.55, delay: 0.24, ease: EASE_OUT }}
                   className="font-display text-[30px] sm:text-[42px] lg:text-[52px] leading-[1.1] tracking-[-0.025em] font-extrabold text-white text-balance max-w-2xl pb-2 -mb-2"
                 >
                   {t.landing.headline}
@@ -358,9 +369,13 @@ export function LandingPage({
               </div>
 
               <m.p
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.38, delay: 0.34, ease: EASE_OUT }}
+                initial={
+                  shouldReduceMotion
+                    ? false
+                    : { opacity: 0, y: 12, filter: 'blur(3px)' }
+                }
+                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                transition={{ duration: 0.45, delay: 0.34, ease: EASE_OUT }}
                 className="font-body text-[15px] sm:text-[18px] leading-[1.55] text-white/85 max-w-xl text-pretty"
               >
                 {t.landing.subheadline}
@@ -369,8 +384,8 @@ export function LandingPage({
               <m.div
                 initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.36, delay: 0.38, ease: EASE_OUT }}
-                className="flex items-center justify-center lg:justify-start"
+                transition={{ duration: 0.36, delay: 0.4, ease: EASE_OUT }}
+                className="flex flex-wrap items-center justify-center lg:justify-start gap-3"
               >
                 <button
                   type="button"
@@ -382,18 +397,19 @@ export function LandingPage({
               </m.div>
             </div>
 
-            {/* Right Column: Two Plain-English "Start Here" Path Cards */}
+            {/* Right Column: Two Warm-Sheen "Start Here" Path Cards */}
             <div className="lg:col-span-5 flex flex-col gap-3.5 w-full max-w-lg mx-auto lg:max-w-none">
               <m.button
                 type="button"
                 onClick={onOpenPlanner}
-                initial={shouldReduceMotion ? false : { y: 12 }}
-                animate={{ y: 0 }}
-                transition={{ duration: 0.35, ease: EASE_OUT }}
-                style={{ WebkitBackdropFilter: 'blur(12px)' }}
-                className="group w-full text-left rounded-2xl bg-black/45 backdrop-blur-md border border-white/25 hover:border-[#EDAE1C]/80 hover:bg-black/55 p-5 sm:p-6 flex flex-col gap-2.5 shadow-2xl transition-colors active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.12, ease: EASE_OUT }}
+                style={{ WebkitBackdropFilter: 'blur(14px)' }}
+                className="group relative overflow-hidden w-full text-left rounded-2xl bg-gradient-to-br from-[#EDAE1C]/15 via-black/50 to-black/65 backdrop-blur-md border border-[#EDAE1C]/40 hover:border-[#EDAE1C]/85 p-5 sm:p-6 flex flex-col gap-2.5 shadow-2xl transition-colors active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                <div className="flex items-center justify-between gap-3">
+                <HeroCardSpotlight size={280} colorClassName="from-[#EDAE1C]/32 via-[#EDAE1C]/14 to-transparent" />
+                <div className="relative z-10 flex items-center justify-between gap-3">
                   <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-btn-primary-bg text-btn-primary-text font-label text-[11px] uppercase tracking-wide">
                     <MaterialIcon name="potted_plant" size={14} />
                     <span>New Garden</span>
@@ -405,10 +421,10 @@ export function LandingPage({
                     className="text-white/80 transition-transform duration-150 group-hover:translate-x-1 group-hover:text-white"
                   />
                 </div>
-                <h2 className="font-title text-[19px] sm:text-[21px] font-bold text-white leading-snug">
+                <h2 className="relative z-10 font-title text-[19px] sm:text-[21px] font-bold text-white leading-snug">
                   {t.landing.openPlannerCta.replace(/\s*→$/, '')}
                 </h2>
-                <p className="font-body text-[14px] text-white/80 leading-relaxed">
+                <p className="relative z-10 font-body text-[14px] text-white/85 leading-relaxed">
                   Pick your plants &amp; sunlight to get exact pot sizes, light soil weights, and a nursery shopping list.
                 </p>
               </m.button>
@@ -417,22 +433,29 @@ export function LandingPage({
                 <m.button
                   type="button"
                   onClick={onOpenCare}
-                  initial={shouldReduceMotion ? false : { y: 16 }}
-                  animate={{ y: 0 }}
-                  transition={{ duration: 0.4, delay: 0.05, ease: EASE_OUT }}
-                  style={{ WebkitBackdropFilter: 'blur(12px)' }}
-                  className="group w-full text-left rounded-2xl bg-white/12 backdrop-blur-md border border-white/25 hover:border-[#76B5B0]/80 hover:bg-white/20 p-5 sm:p-6 flex flex-col gap-2.5 shadow-xl transition-colors active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.18, ease: EASE_OUT }}
+                  style={{ WebkitBackdropFilter: 'blur(14px)' }}
+                  className="group relative overflow-hidden w-full text-left rounded-2xl bg-gradient-to-br from-[#76B5B0]/18 via-white/10 to-black/35 backdrop-blur-md border border-[#76B5B0]/35 hover:border-[#76B5B0]/85 p-5 sm:p-6 flex flex-col gap-2.5 shadow-xl transition-colors active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#76B5B0]/25 border border-[#76B5B0]/40 text-[#A7D2CE] font-label text-[11px] uppercase tracking-wide">
+                  <HeroCardSpotlight size={280} colorClassName="from-[#76B5B0]/32 via-[#76B5B0]/14 to-transparent" />
+                  <div className="relative z-10 flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#76B5B0]/25 border border-[#76B5B0]/45 text-[#A7D2CE] font-label text-[11px] uppercase tracking-wide">
                       <MaterialIcon name="healing" size={14} />
                       <span>Existing Plants</span>
                     </span>
+                    <MaterialIcon
+                      name="arrow_forward"
+                      size={18}
+                      weight={600}
+                      className="text-white/75 transition-transform duration-150 group-hover:translate-x-1 group-hover:text-white"
+                    />
                   </div>
-                  <h2 className="font-title text-[19px] sm:text-[21px] font-bold text-white leading-snug">
+                  <h2 className="relative z-10 font-title text-[19px] sm:text-[21px] font-bold text-white leading-snug">
                     {t.landing.openCareCta}
                   </h2>
-                  <p className="font-body text-[14px] text-white/80 leading-relaxed">
+                  <p className="relative z-10 font-body text-[14px] text-white/85 leading-relaxed">
                     Yellow leaves, curling tips, or slow growth? Run a 5-second check and get a 48-hour recovery plan.
                   </p>
                 </m.button>
@@ -464,8 +487,8 @@ export function LandingPage({
       >
         <div className="w-full max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-16 lg:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            {/* Editorial Nursery Visual Column */}
-            <div ref={soilPhotoRef} className="lg:col-span-6 order-2 lg:order-1">
+            {/* Editorial Nursery Visual Column + Floating 40-30-30 Spec Card */}
+            <div ref={soilPhotoRef} className="relative lg:col-span-6 order-2 lg:order-1">
               <m.div
                 style={
                   shouldReduceMotion
@@ -482,23 +505,29 @@ export function LandingPage({
                   className="w-full h-full object-cover"
                 />
                 <div
-                  className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"
+                  className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent"
                   aria-hidden="true"
                 />
-                <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 flex items-end justify-between gap-4">
+                <m.div
+                  initial={shouldReduceMotion ? false : { opacity: 0, clipPath: 'inset(100% 0 0 0)', y: 12 }}
+                  whileInView={{ opacity: 1, clipPath: 'inset(0% 0 0 0)', y: 0 }}
+                  viewport={{ once: true, amount: 0.45 }}
+                  transition={{ duration: 0.45, ease: EASE_OUT }}
+                  className="absolute inset-x-0 bottom-0 p-5 sm:p-6 flex items-end justify-between gap-4"
+                >
                   <div>
-                    <span className="font-mono text-[11px] tracking-[0.16em] uppercase text-white/75">
+                    <span className="font-mono text-[11px] tracking-[0.16em] uppercase text-[#FFDC80]">
                       Before You Shop
                     </span>
                     <p className="font-title text-[18px] sm:text-[20px] font-bold text-white leading-snug mt-0.5">
                       Walk into any nursery with exact quantities
                     </p>
                   </div>
-                </div>
+                </m.div>
               </m.div>
             </div>
 
-            {/* Editorial Copy, 3 Scannable Facts & Redirect Button */}
+            {/* Editorial Copy, Drawing Hairlines + Interactive Spec Strip */}
             <m.div {...revealProps} className="lg:col-span-6 order-1 lg:order-2 flex flex-col gap-7">
               <header className="flex flex-col gap-3">
                 <h2 className="font-display text-[30px] sm:text-[38px] lg:text-[44px] leading-[1.1] tracking-[-0.025em] font-extrabold text-main text-balance">
@@ -510,17 +539,60 @@ export function LandingPage({
                 </p>
               </header>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-y border-line py-5">
-                {NURSERY_HIGHLIGHTS.map((item) => (
-                  <div key={item.metric} className="flex flex-col gap-0.5">
-                    <span className="font-mono text-[15px] font-bold text-main">
-                      {item.metric}
-                    </span>
-                    <span className="font-body text-[13px] text-text-muted leading-snug">
-                      {item.label}
-                    </span>
-                  </div>
-                ))}
+              <div className="relative py-5">
+                <m.div
+                  initial={shouldReduceMotion ? false : { scaleX: 0 }}
+                  whileInView={{ scaleX: 1 }}
+                  viewport={{ once: true, amount: 0.4 }}
+                  transition={{ duration: 0.55, ease: EASE_OUT }}
+                  style={{ transformOrigin: 'left' }}
+                  aria-hidden="true"
+                  className="absolute top-0 inset-x-0 h-[1px] bg-line"
+                />
+
+                <div
+                  onMouseLeave={() => setHoveredNurseryIdx(null)}
+                  className="grid grid-cols-1 sm:grid-cols-3 gap-2"
+                >
+                  {NURSERY_HIGHLIGHTS.map((item, idx) => (
+                    <m.div
+                      key={item.metric}
+                      initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 'some' }}
+                      transition={{ duration: 0.38, delay: 0.1 + idx * 0.08, ease: EASE_OUT }}
+                      onMouseEnter={() => setHoveredNurseryIdx(idx)}
+                      className="relative rounded-xl p-2.5 -m-1 transition-colors cursor-default"
+                    >
+                      {hoveredNurseryIdx === idx && !shouldReduceMotion && (
+                        <m.span
+                          layoutId="page2-spec-highlight"
+                          transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-xl bg-raised/85 border border-line/80 pointer-events-none"
+                        />
+                      )}
+                      <div className="relative z-10 flex flex-col gap-0.5">
+                        <span className="font-mono text-[15px] font-bold text-main">
+                          {item.metric}
+                        </span>
+                        <span className="font-body text-[13px] text-text-muted leading-snug">
+                          {item.label}
+                        </span>
+                      </div>
+                    </m.div>
+                  ))}
+                </div>
+
+                <m.div
+                  initial={shouldReduceMotion ? false : { scaleX: 0 }}
+                  whileInView={{ scaleX: 1 }}
+                  viewport={{ once: true, amount: 0.4 }}
+                  transition={{ duration: 0.55, delay: 0.12, ease: EASE_OUT }}
+                  style={{ transformOrigin: 'left' }}
+                  aria-hidden="true"
+                  className="absolute bottom-0 inset-x-0 h-[1px] bg-line"
+                />
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
@@ -529,7 +601,7 @@ export function LandingPage({
                   onClick={onOpenExamples ?? onOpenPlanner}
                   className="group w-full sm:w-auto min-h-[50px] px-6 py-3 rounded-xl bg-btn-primary-bg text-btn-primary-text font-label text-label-md shadow-md inline-flex items-center justify-center gap-2 transition-colors hover:bg-btn-primary-hover active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  <span>See Real Setups &amp; Live Prices</span>
+                  <span>Pick Plants &amp; See Live Prices</span>
                   <MaterialIcon
                     name="arrow_forward"
                     size={17}
@@ -818,108 +890,120 @@ export function LandingPage({
                     </AnimatePresence>
                   </div>
                 </div>
+
+                {/* Accessible Stage Controls: Pause/Play + Jump Pills */}
+                <div className="mt-4 flex items-center justify-between gap-4 pr-7">
+                  <div className="flex items-center gap-1.5" role="tablist" aria-label="Harvest stages">
+                    {HARVEST_STAGE_FRAMES.map((frame, idx) => (
+                      <button
+                        key={frame.day}
+                        type="button"
+                        role="tab"
+                        aria-selected={idx === activeStageIdx}
+                        aria-label={`${frame.day}: ${frame.title}`}
+                        onClick={() => selectStage(idx)}
+                        className={`h-2 rounded-full transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                          idx === activeStageIdx
+                            ? 'w-7 bg-primary'
+                            : 'w-2 bg-line hover:bg-text-muted'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setStageUserPaused((prev) => !prev)}
+                    className="min-h-[32px] px-3 py-1 rounded-full bg-raised border border-line text-main font-mono text-[11px] inline-flex items-center gap-1.5 hover:border-primary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    <MaterialIcon name={stageUserPaused ? 'play_arrow' : 'pause'} size={14} />
+                    <span>{stageUserPaused ? 'Play' : 'Pause'}</span>
+                  </button>
+                </div>
               </div>
 
-              {/* Right 5 cols: Real App Functionalities (Direct Tool Navigation) */}
+              {/* Right 5 cols: Real App Functionalities (Direct Tool Navigation with shared hover highlight) */}
               <nav
                 aria-label="Terrace gardening tools"
+                onMouseLeave={() => setHoveredToolIdx(null)}
                 className="col-span-5 flex flex-col divide-y divide-line border-y border-line"
               >
-                <button
-                  type="button"
-                  onClick={onOpenPlanner}
-                  className="group text-left py-4 px-3 flex items-center justify-between gap-4 hover:bg-raised/60 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                >
-                  <div className="flex items-start gap-3.5 min-w-0">
-                    <MaterialIcon name="calculate" size={20} className="text-primary mt-0.5 shrink-0" />
-                    <div className="flex flex-col gap-0.5 min-w-0">
-                      <span className="font-title text-[16px] font-bold text-main">
-                        {t.landing.openPlannerCta.replace(/\s*→$/, '')}
-                      </span>
-                      <span className="font-body text-[13px] text-text-muted leading-snug">
-                        Exact bag sizes, light soil weights &amp; seasonal care
-                      </span>
-                    </div>
-                  </div>
-                  <MaterialIcon
-                    name="arrow_forward"
-                    size={18}
-                    className="text-text-muted group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0"
-                  />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onBrowseBasics}
-                  className="group text-left py-4 px-3 flex items-center justify-between gap-4 hover:bg-raised/60 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                >
-                  <div className="flex items-start gap-3.5 min-w-0">
-                    <MaterialIcon name="menu_book" size={20} className="text-accent-text mt-0.5 shrink-0" />
-                    <div className="flex flex-col gap-0.5 min-w-0">
-                      <span className="font-title text-[16px] font-bold text-main">
-                        {t.landing.browseBasicsCta}
-                      </span>
-                      <span className="font-body text-[13px] text-text-muted leading-snug">
-                        Visual 5-minute cards on soil, sun, drainage &amp; neem care
-                      </span>
-                    </div>
-                  </div>
-                  <MaterialIcon
-                    name="arrow_forward"
-                    size={18}
-                    className="text-text-muted group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0"
-                  />
-                </button>
-
-                {onOpenCare && (
+                {[
+                  {
+                    key: 'planner',
+                    icon: 'calculate',
+                    iconClass: 'text-primary',
+                    title: t.landing.openPlannerCta.replace(/\s*→$/, ''),
+                    desc: 'Exact bag sizes, light soil weights & seasonal care',
+                    onClick: onOpenPlanner,
+                  },
+                  {
+                    key: 'basics',
+                    icon: 'menu_book',
+                    iconClass: 'text-accent-text',
+                    title: t.landing.browseBasicsCta,
+                    desc: 'Visual 5-minute cards on soil, sun, drainage & neem care',
+                    onClick: onBrowseBasics,
+                  },
+                  ...(onOpenCare
+                    ? [
+                        {
+                          key: 'care',
+                          icon: 'healing',
+                          iconClass: 'text-primary',
+                          title: t.nav.care,
+                          desc: '5-second physical checks for yellow leaves, curl & pests',
+                          onClick: onOpenCare,
+                        },
+                      ]
+                    : []),
+                  ...(onOpenExamples
+                    ? [
+                        {
+                          key: 'examples',
+                          icon: 'fact_check',
+                          iconClass: 'text-accent-text',
+                          title: 'Examples & Prices',
+                          desc: 'Real terrace bills, DIY savings & Day 1–60 harvests',
+                          onClick: onOpenExamples,
+                        },
+                      ]
+                    : []),
+                ].map((tool, idx) => (
                   <button
+                    key={tool.key}
                     type="button"
-                    onClick={onOpenCare}
-                    className="group text-left py-4 px-3 flex items-center justify-between gap-4 hover:bg-raised/60 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                    onClick={tool.onClick}
+                    onMouseEnter={() => setHoveredToolIdx(idx)}
+                    onFocus={() => setHoveredToolIdx(idx)}
+                    onBlur={() => setHoveredToolIdx(null)}
+                    className="group relative text-left py-4 px-3 flex items-center justify-between gap-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                   >
-                    <div className="flex items-start gap-3.5 min-w-0">
-                      <MaterialIcon name="healing" size={20} className="text-primary mt-0.5 shrink-0" />
+                    {hoveredToolIdx === idx && (
+                      <m.span
+                        layoutId="landing-tool-highlight"
+                        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-raised/70 rounded-lg pointer-events-none"
+                      />
+                    )}
+                    <div className="relative z-10 flex items-start gap-3.5 min-w-0">
+                      <MaterialIcon name={tool.icon} size={20} className={`${tool.iconClass} mt-0.5 shrink-0`} />
                       <div className="flex flex-col gap-0.5 min-w-0">
                         <span className="font-title text-[16px] font-bold text-main">
-                          {t.nav.care}
+                          {tool.title}
                         </span>
                         <span className="font-body text-[13px] text-text-muted leading-snug">
-                          5-second physical checks for yellow leaves, curl &amp; pests
+                          {tool.desc}
                         </span>
                       </div>
                     </div>
                     <MaterialIcon
                       name="arrow_forward"
                       size={18}
-                      className="text-text-muted group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0"
+                      className="relative z-10 text-text-muted group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0"
                     />
                   </button>
-                )}
-
-                {onOpenExamples && (
-                  <button
-                    type="button"
-                    onClick={onOpenExamples}
-                    className="group text-left py-4 px-3 flex items-center justify-between gap-4 hover:bg-raised/60 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                  >
-                    <div className="flex items-start gap-3.5 min-w-0">
-                      <MaterialIcon name="fact_check" size={20} className="text-accent-text mt-0.5 shrink-0" />
-                      <div className="flex flex-col gap-0.5 min-w-0">
-                        <span className="font-title text-[16px] font-bold text-main">
-                          Examples &amp; Prices
-                        </span>
-                        <span className="font-body text-[13px] text-text-muted leading-snug">
-                          Real terrace bills, DIY savings &amp; Day 1–60 harvests
-                        </span>
-                      </div>
-                    </div>
-                    <MaterialIcon
-                      name="arrow_forward"
-                      size={18}
-                      className="text-text-muted group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0"
-                    />
-                  </button>
-                )}
+                ))}
               </nav>
             </div>
           ) : (
@@ -1010,6 +1094,34 @@ export function LandingPage({
                     </m.article>
                   </AnimatePresence>
                 </div>
+              </div>
+
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5" role="tablist" aria-label="Harvest stages">
+                  {HARVEST_STAGE_FRAMES.map((frame, idx) => (
+                    <button
+                      key={frame.day}
+                      type="button"
+                      role="tab"
+                      aria-selected={idx === activeStageIdx}
+                      aria-label={`${frame.day}: ${frame.title}`}
+                      onClick={() => selectStage(idx)}
+                      className={`h-2 rounded-full transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                        idx === activeStageIdx
+                          ? 'w-6 bg-primary'
+                          : 'w-2 bg-line hover:bg-text-muted'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStageUserPaused((prev) => !prev)}
+                  className="min-h-[32px] px-3 py-1 rounded-full bg-raised border border-line text-main font-mono text-[11px] inline-flex items-center gap-1.5 hover:border-primary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                  <MaterialIcon name={stageUserPaused ? 'play_arrow' : 'pause'} size={14} />
+                  <span>{stageUserPaused ? 'Play' : 'Pause'}</span>
+                </button>
               </div>
             </div>
           )}

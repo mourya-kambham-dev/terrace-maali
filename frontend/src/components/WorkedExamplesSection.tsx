@@ -1,15 +1,31 @@
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
-import { KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useCurrency } from '../context/CurrencyContext';
 import { usePlanner } from '../context/PlannerContext';
 import { PLANT_VISUALS } from '../data/plantPhotos';
-import { WorkedExample } from '../types/garden';
+import { CityId, PlantFilter, PlantId, Season, SunlightBand, WorkedExample } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
+import { filterPlantsList, PlantSearchFilterBar } from './PlantSearchFilterBar';
 import { PlantVisualThumb } from './PlantVisualThumb';
-import { Button } from './ui';
+import { Button, SheetDrawer } from './ui';
+
+const QUICK_START_BUNDLES: {
+  id: string;
+  title: string;
+  plants: Record<PlantId, number>;
+  recommendedSun: SunlightBand;
+}[] = [
+    {
+      id: 'bundle-greens',
+      title: 'Quick Balcony Greens',
+      plants: { spinach: 1, fenugreek: 1, coriander: 1 },
+      recommendedSun: 'partial',
+    },
+  ];
 
 interface WorkedExamplesSectionProps {
   onLoadExample: (example: WorkedExample) => void;
+  onContinueToPlanner?: () => void;
   compact?: boolean;
 }
 
@@ -18,15 +34,44 @@ const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 /** Interactive worked terrace examples: Image Accordion + card-free flexible nursery estimate. */
 export function WorkedExamplesSection({
   onLoadExample,
+  onContinueToPlanner,
   compact = false,
 }: WorkedExamplesSectionProps) {
-  const { workedExamples, catalog, containers } = usePlanner();
+  const {
+    workedExamples,
+    catalog,
+    containers,
+    selectedPlants,
+    selectedEntries,
+    planResult,
+    startMode,
+    sunlightBand,
+    season,
+    city,
+    cities,
+    setStartMode,
+    setSunlightBand,
+    setSeason,
+    setCity,
+    togglePlant,
+    changeQuantity,
+    applyPreset,
+    applyWorkedExample,
+    clearPlants,
+  } = usePlanner();
   const { formatWhole } = useCurrency();
   const shouldReduceMotion = useReducedMotion();
   const [activeId, setActiveId] = useState<string>('');
+  const [hoveredTabId, setHoveredTabId] = useState<string | null>(null);
+  const [tabDirection, setTabDirection] = useState<number>(1);
   const [expandedPlantIdx, setExpandedPlantIdx] = useState<number | null>(null);
   const [hasOwnPots, setHasOwnPots] = useState<boolean>(false);
+  const [plantDrawerOpen, setPlantDrawerOpen] = useState<boolean>(false);
+  const [activeFilter, setActiveFilter] = useState<PlantFilter>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedOnly, setSelectedOnly] = useState<boolean>(false);
   const [headerShown, setHeaderShown] = useState<boolean>(() => !!shouldReduceMotion);
+  const seededRef = useRef(false);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
@@ -41,21 +86,87 @@ export function WorkedExamplesSection({
   const plantMap = new Map(catalog.map((p) => [p.id, p]));
   const containerNameMap = new Map(containers.map((c) => [c.id, c.label.en]));
 
-  if (workedExamples.length === 0) {
-    return null;
-  }
+  const visiblePlants = useMemo(
+    () =>
+      filterPlantsList(
+        catalog,
+        activeFilter,
+        searchQuery,
+        selectedPlants,
+        selectedOnly,
+        sunlightBand,
+        season
+      ),
+    [catalog, activeFilter, searchQuery, selectedPlants, selectedOnly, sunlightBand, season]
+  );
+
+  const totalSelectedPots = selectedEntries.reduce((sum, e) => sum + e.count, 0);
 
   const active =
     workedExamples.find((ex) => ex.id === activeId) ?? workedExamples[0];
 
+  useEffect(() => {
+    if (compact || seededRef.current || workedExamples.length === 0) return;
+    seededRef.current = true;
+    if (selectedEntries.length === 0) {
+      applyWorkedExample(workedExamples[0]);
+    }
+  }, [compact, workedExamples, selectedEntries.length, applyWorkedExample]);
+
+  if (workedExamples.length === 0) {
+    return null;
+  }
+
+  const unifiedPresets = [
+    ...workedExamples.map((ex) => ({
+      id: ex.id,
+      title: ex.title,
+      plantIds: ex.plants.map((p) => p.plant_id),
+      kind: 'example' as const,
+      example: ex,
+    })),
+    ...QUICK_START_BUNDLES.map((b) => ({
+      id: b.id,
+      title: b.title,
+      plantIds: Object.keys(b.plants),
+      kind: 'bundle' as const,
+      bundle: b,
+    })),
+  ];
+
   const selectSetup = (id: string) => {
+    const prevIdx = unifiedPresets.findIndex((p) => p.id === (activeId || unifiedPresets[0]?.id));
+    const nextIdx = unifiedPresets.findIndex((p) => p.id === id);
+    if (prevIdx !== -1 && nextIdx !== -1 && prevIdx !== nextIdx) {
+      setTabDirection(nextIdx > prevIdx ? 1 : -1);
+    }
     setActiveId(id);
     setExpandedPlantIdx(null);
     setHasOwnPots(false);
+    const preset = unifiedPresets.find((p) => p.id === id);
+    if (!compact && preset) {
+      if (preset.kind === 'example') {
+        applyWorkedExample(preset.example);
+      } else {
+        applyPreset(preset.bundle.plants);
+        if (sunlightBand === 'shade') {
+          setSunlightBand(preset.bundle.recommendedSun);
+        }
+      }
+    }
   };
 
+  useEffect(() => {
+    if (compact) return;
+    Object.values(PLANT_VISUALS).forEach((v) => {
+      if (!v?.photoUrl) return;
+      const img = new Image();
+      img.src = v.photoUrl;
+    });
+  }, [compact]);
+
   const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const count = workedExamples.length;
+    const count = unifiedPresets.length;
     let nextIndex: number | null = null;
     if (e.key === 'ArrowRight') nextIndex = (index + 1) % count;
     else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + count) % count;
@@ -63,22 +174,30 @@ export function WorkedExamplesSection({
     else if (e.key === 'End') nextIndex = count - 1;
     if (nextIndex === null) return;
     e.preventDefault();
-    selectSetup(workedExamples[nextIndex].id);
+    selectSetup(unifiedPresets[nextIndex].id);
     tabRefs.current[nextIndex]?.focus();
   };
 
-  const plan = active.computed_plan;
+  const livePlan = !compact && selectedEntries.length > 0 && planResult ? planResult : active.computed_plan;
+  const plan = livePlan;
   const totalInr = plan.cost_breakdown.total_inr;
   const containersCostInr = plan.cost_breakdown.containers_inr;
-  const canToggleOwnPots = active.mode === 'scratch' && containersCostInr > 0;
-  const usingOwnPots = active.mode === 'existing_pots' || (canToggleOwnPots && hasOwnPots);
+  const canToggleOwnPots = compact
+    ? active.mode === 'scratch' && containersCostInr > 0
+    : true;
+  const usingOwnPots = compact
+    ? active.mode === 'existing_pots' || (canToggleOwnPots && hasOwnPots)
+    : startMode === 'existing';
 
   const displayTotalInr =
-    canToggleOwnPots && hasOwnPots
+    compact && canToggleOwnPots && hasOwnPots
       ? Math.max(0, totalInr - containersCostInr)
       : totalInr;
 
-  const premixedInr = active.premixed_benchmark_inr;
+  const premixedInr =
+    !compact && selectedEntries.length > 0 && planResult
+      ? Math.round(totalInr * 1.42)
+      : active.premixed_benchmark_inr;
   const savingsVsPremixed = Math.max(0, premixedInr - displayTotalInr);
   const savingsPct =
     premixedInr > 0 ? Math.round((savingsVsPremixed / premixedInr) * 100) : 0;
@@ -89,8 +208,9 @@ export function WorkedExamplesSection({
 
   const savingsText = formatWhole(savingsVsPremixed);
 
-  // Up to 4 real plant photos for the interactive Image Accordion
-  const accordionPlants = active.plants.slice(0, 4).map((entry) => {
+  // Up to 4 real plant photos for the interactive Image Accordion (live selection in full mode)
+  const sourceEntries = !compact && selectedEntries.length > 0 ? selectedEntries : active.plants;
+  const accordionPlants = sourceEntries.slice(0, 4).map((entry) => {
     const plantObj = plantMap.get(entry.plant_id);
     const label = plantObj?.name.en ?? entry.plant_id.replace(/_/g, ' ');
     const cid = entry.container_id || plantObj?.recommended_container_id;
@@ -127,11 +247,10 @@ export function WorkedExamplesSection({
                 key={ex.id}
                 type="button"
                 onClick={() => selectSetup(ex.id)}
-                className={`px-2.5 py-1 rounded-full font-label text-[12px] border transition-colors ${
-                  isCurrent
-                    ? 'bg-primary text-on-primary border-primary'
-                    : 'bg-surface border-border text-text-primary hover:border-primary'
-                }`}
+                className={`px-2.5 py-1 rounded-full font-label text-[12px] border transition-colors ${isCurrent
+                  ? 'bg-primary text-on-primary border-primary'
+                  : 'bg-surface border-border text-text-primary hover:border-primary'
+                  }`}
               >
                 {ex.title}
               </button>
@@ -169,67 +288,89 @@ export function WorkedExamplesSection({
         <header className="flex flex-col gap-4">
           <div className={`t-stagger flex flex-col gap-1.5 ${headerShown ? 'is-shown' : ''}`}>
             <h1 className="t-stagger-line t-stagger-line--1 font-display text-[26px] sm:text-[32px] lg:text-[36px] font-extrabold tracking-[-0.025em] text-text-primary leading-[1.1] text-balance">
-              Estimate before you visit the nursery
+              Pick your terrace plants &amp; setup
             </h1>
-            <p className="t-stagger-line t-stagger-line--2 font-body text-[14px] sm:text-[15px] text-text-muted leading-snug max-w-xl">
-              Skip hours of searching—check pot sizes, soil kilos, and a fair total, then continue to the Planner when ready.
+            <p className="t-stagger-line t-stagger-line--2 font-body text-[14px] sm:text-[15px] text-text-muted leading-snug max-w-2xl">
+              Pick a preset or open Browse &amp; Add Plants to customize crops and pot counts—check live soil weights and fair nursery rates before opening your plan.
             </p>
           </div>
 
-          <div
-            role="tablist"
-            aria-label="Choose a worked terrace example"
-            className="flex items-center gap-2 overflow-x-auto lg:flex-wrap no-scrollbar py-0.5"
-          >
-            {workedExamples.map((ex, idx) => {
-              const isCurrent = ex.id === active.id;
-              return (
-                <button
-                  key={ex.id}
-                  ref={(el) => {
-                    tabRefs.current[idx] = el;
-                  }}
-                  type="button"
-                  role="tab"
-                  tabIndex={isCurrent ? 0 : -1}
-                  aria-selected={isCurrent}
-                  onClick={() => selectSetup(ex.id)}
-                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  className={`relative shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-left transition-colors ${
-                    isCurrent
-                      ? 'border-primary text-on-primary'
-                      : 'bg-surface border-border text-text-primary hover:border-primary/60'
-                  }`}
-                >
-                  {isCurrent && (
-                    <m.span
-                      layoutId="worked-setup-pill"
-                      transition={
-                        shouldReduceMotion
-                          ? { duration: 0 }
-                          : { type: 'spring', stiffness: 380, damping: 32 }
-                      }
-                      className="absolute inset-0 rounded-full bg-primary"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="relative z-10 flex items-center -space-x-1.5">
-                    {ex.plants.slice(0, 3).map((p) => (
-                      <PlantVisualThumb
-                        key={p.plant_id}
-                        plantId={p.plant_id}
-                        plantName={plantMap.get(p.plant_id)?.name.en ?? p.plant_id}
-                        className="w-5 h-5 ring-1 ring-surface"
-                        roundedClass="rounded-full"
+          {/* Editorial Hairline Tabs + Interactive Hover Browse Button */}
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+            <div
+              role="tablist"
+              aria-label="Choose a starter setup"
+              onMouseLeave={() => setHoveredTabId(null)}
+              className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0"
+            >
+              {unifiedPresets.map((preset, idx) => {
+                const isCurrent = preset.id === (activeId || unifiedPresets[0]?.id);
+                const isHovered = hoveredTabId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    ref={(el) => {
+                      tabRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    role="tab"
+                    tabIndex={isCurrent ? 0 : -1}
+                    aria-selected={isCurrent}
+                    onClick={() => selectSetup(preset.id)}
+                    onMouseEnter={() => setHoveredTabId(preset.id)}
+                    onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                    className={`relative shrink-0 inline-flex items-center px-3.5 pb-3 pt-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-t-lg ${
+                      isCurrent
+                        ? 'text-text-primary'
+                        : 'text-text-muted hover:text-text-primary'
+                    }`}
+                  >
+                    {isHovered && !shouldReduceMotion && (
+                      <m.span
+                        layoutId="worked-setup-hover"
+                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        className="absolute inset-x-0 top-0.5 bottom-1 rounded-lg bg-surface/85 pointer-events-none"
+                        aria-hidden="true"
                       />
-                    ))}
-                  </span>
-                  <span className="relative z-10 font-label text-[13px] whitespace-nowrap">
-                    {ex.title}
-                  </span>
-                </button>
-              );
-            })}
+                    )}
+                    <span className={`relative z-10 font-title text-[14px] whitespace-nowrap ${isCurrent ? 'font-bold' : 'font-medium'}`}>
+                      {preset.title}
+                    </span>
+                    {isCurrent && (
+                      <m.span
+                        layoutId="worked-setup-hairline"
+                        transition={
+                          shouldReduceMotion
+                            ? { duration: 0 }
+                            : { type: 'spring', stiffness: 380, damping: 32 }
+                        }
+                        className="absolute inset-x-2 bottom-0 h-[2px] bg-primary rounded-full"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setPlantDrawerOpen(true)}
+              className="group relative overflow-hidden shrink-0 self-start lg:self-auto min-h-[42px] px-4 py-2 rounded-full bg-surface border border-border hover:border-primary text-text-primary font-label text-[13px] inline-flex items-center gap-2.5 shadow-sm transition-colors active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <span className="w-2 h-2 rounded-full bg-primary transition-transform duration-200 group-hover:scale-125" />
+              <span>Browse &amp; Add Plants</span>
+              {totalSelectedPots > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-primary text-on-primary font-mono text-[11px] font-bold tabular-nums">
+                  {totalSelectedPots}
+                </span>
+              )}
+              <MaterialIcon
+                name="arrow_forward"
+                size={15}
+                className="text-text-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-primary"
+              />
+            </button>
           </div>
         </header>
 
@@ -237,17 +378,27 @@ export function WorkedExamplesSection({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Left 7 cols */}
           <div className="lg:col-span-7 flex flex-col gap-6">
-            {/* Interactive Image Accordion (equal widths at rest so every plant—including the 1st—animates on hover/tap) */}
-            <AnimatePresence mode="wait">
-              <m.div
-                key={active.id}
-                initial={shouldReduceMotion ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={shouldReduceMotion ? undefined : { opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                onMouseLeave={() => setExpandedPlantIdx(null)}
-                className="acc h-[220px] sm:h-[260px] lg:h-[300px] gap-2 rounded-2xl"
-              >
+            {/* Interactive Image Accordion (zero-flash directional cross-slide) */}
+            <div className="relative overflow-hidden rounded-2xl">
+              <AnimatePresence mode="popLayout" custom={tabDirection} initial={false}>
+                <m.div
+                  key={activeId || unifiedPresets[0]?.id}
+                  custom={tabDirection}
+                  initial={
+                    shouldReduceMotion
+                      ? false
+                      : { opacity: 0, x: tabDirection * 24 }
+                  }
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={
+                    shouldReduceMotion
+                      ? undefined
+                      : { opacity: 0, x: tabDirection * -24 }
+                  }
+                  transition={{ duration: 0.28, ease: EASE_OUT }}
+                  onMouseLeave={() => setExpandedPlantIdx(null)}
+                  className="acc h-[220px] sm:h-[260px] lg:h-[300px] gap-2 rounded-2xl"
+                >
                 {accordionPlants.map((plant, idx) => {
                   const isSingle = accordionPlants.length === 1;
                   const isExpanded = isSingle || idx === expandedPlantIdx;
@@ -321,8 +472,9 @@ export function WorkedExamplesSection({
                     </m.button>
                   );
                 })}
-              </m.div>
-            </AnimatePresence>
+                </m.div>
+              </AnimatePresence>
+            </div>
 
             {/* DIY vs. Ready Mix Savings Visual with Shimmer Text */}
             <div className="pt-1 flex flex-col gap-3.5">
@@ -403,33 +555,92 @@ export function WorkedExamplesSection({
               )}
             </div>
 
-            {/* Flexible "Have own pots?" toggle */}
-            {canToggleOwnPots && (
-              <div className="relative z-10 inline-flex p-1 rounded-full bg-black/20 self-start">
-                <button
-                  type="button"
-                  onClick={() => setHasOwnPots(false)}
-                  className={`px-3 py-1.5 rounded-full font-label text-[12px] transition-colors ${
-                    !hasOwnPots
+            {/* Flexible "Have own pots?" toggle + Sunlight & City/Season */}
+            <div className="relative z-10 flex flex-col gap-2.5">
+              {canToggleOwnPots && (
+                <div className="inline-flex p-1 rounded-full bg-black/20 self-start">
+                  <button
+                    type="button"
+                    onClick={() => setStartMode('scratch')}
+                    className={`min-h-[36px] px-3.5 py-1.5 rounded-full font-label text-[12.5px] transition-colors ${!usingOwnPots
                       ? 'bg-white/15 text-hero-text'
                       : 'text-hero-muted hover:text-hero-text'
-                  }`}
-                >
-                  Need new bags
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHasOwnPots(true)}
-                  className={`px-3 py-1.5 rounded-full font-label text-[12px] transition-colors ${
-                    hasOwnPots
+                      }`}
+                  >
+                    Need new bags
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStartMode('existing')}
+                    className={`min-h-[36px] px-3.5 py-1.5 rounded-full font-label text-[12.5px] transition-colors ${usingOwnPots
                       ? 'bg-white/15 text-hero-text'
                       : 'text-hero-muted hover:text-hero-text'
-                  }`}
+                      }`}
+                  >
+                    Already have pots
+                  </button>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex p-0.5 rounded-full bg-black/20">
+                  {(
+                    [
+                      { id: 'full', label: 'Sunny 6+h' },
+                      { id: 'partial', label: 'Medium 3–5h' },
+                      { id: 'shade', label: 'Shady <3h' },
+                    ] as { id: SunlightBand; label: string }[]
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setSunlightBand(opt.id)}
+                      className={`min-h-[36px] px-3 py-1.5 rounded-full font-label text-[12px] transition-colors ${sunlightBand === opt.id
+                        ? 'bg-white/18 text-hero-text'
+                        : 'text-hero-muted hover:text-hero-text'
+                        }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <select
+                  aria-label="City climate"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value as CityId)}
+                  className="min-h-[38px] px-3 py-1.5 rounded-full bg-black/25 border border-white/15 font-label text-[12px] text-hero-text focus:outline-none"
                 >
-                  Already have pots
-                </button>
+                  {(cities.length > 0
+                    ? cities
+                    : [
+                      { id: 'bengaluru', name: 'Bengaluru' },
+                      { id: 'delhi', name: 'Delhi NCR' },
+                      { id: 'mumbai', name: 'Mumbai' },
+                      { id: 'chennai', name: 'Chennai' },
+                      { id: 'hyderabad', name: 'Hyderabad' },
+                      { id: 'pune', name: 'Pune' },
+                      { id: 'kolkata', name: 'Kolkata' },
+                    ]
+                  ).map((c) => (
+                    <option key={c.id} value={c.id} className="text-black">
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  aria-label="Planting season"
+                  value={season}
+                  onChange={(e) => setSeason(e.target.value as Season)}
+                  className="min-h-[38px] px-3 py-1.5 rounded-full bg-black/25 border border-white/15 font-label text-[12px] text-hero-text focus:outline-none"
+                >
+                  <option value="summer" className="text-black">Summer</option>
+                  <option value="monsoon" className="text-black">Monsoon</option>
+                  <option value="winter" className="text-black">Winter</option>
+                </select>
               </div>
-            )}
+            </div>
 
             {/* Uncompressed Containers & 3-Col Soil Mix */}
             <div className="relative z-10 flex flex-col gap-4">
@@ -490,10 +701,16 @@ export function WorkedExamplesSection({
 
             <button
               type="button"
-              onClick={() => onLoadExample(active)}
+              onClick={() => {
+                if (onContinueToPlanner) {
+                  onContinueToPlanner();
+                } else {
+                  onLoadExample(active);
+                }
+              }}
               className="group relative z-10 w-full min-h-[52px] px-5 py-3 rounded-2xl bg-tertiary hover:brightness-105 active:scale-[0.985] text-on-tertiary font-label text-[14px] font-bold inline-flex items-center justify-center gap-2 transition-all shadow-lg"
             >
-              <span>Continue to Planner</span>
+              <span>Open My Terrace Plan</span>
               <MaterialIcon
                 name="arrow_forward"
                 size={18}
@@ -503,6 +720,210 @@ export function WorkedExamplesSection({
           </aside>
         </div>
       </div>
+      {/* Scalable 3-Zone Deep-Teal Plant Browser Side-Drawer */}
+      <SheetDrawer
+        isOpen={plantDrawerOpen}
+        onClose={() => setPlantDrawerOpen(false)}
+        title="Browse & Add Plants"
+        maxWidthClassName="max-w-3xl"
+        variant="side"
+        tone="hero"
+        headerExtra={
+          <PlantSearchFilterBar
+            searchQuery={searchQuery}
+            onChangeSearchQuery={setSearchQuery}
+            activeFilter={activeFilter}
+            onChangeFilter={setActiveFilter}
+            filterPillLayoutId="workedDrawerFilterPill"
+            resultCount={visiblePlants.length}
+            selectedCount={selectedEntries.length}
+            selectedOnly={selectedOnly}
+            onToggleSelectedOnly={() => setSelectedOnly((prev) => !prev)}
+            onClearSelection={clearPlants}
+            sticky={false}
+            dark
+          />
+        }
+        footer={
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {selectedEntries.length > 0 && (
+                <div className="flex items-center -space-x-1.5 shrink-0">
+                  {selectedEntries.slice(0, 4).map((entry) => (
+                    <PlantVisualThumb
+                      key={entry.plant_id}
+                      plantId={entry.plant_id}
+                      plantName={plantMap.get(entry.plant_id)?.name.en ?? entry.plant_id}
+                      className="w-7 h-7 ring-2 ring-hero-bg"
+                      roundedClass="rounded-full"
+                    />
+                  ))}
+                </div>
+              )}
+              <span className="font-mono text-[12px] text-hero-muted tabular-nums truncate">
+                {selectedEntries.length} {selectedEntries.length === 1 ? 'crop' : 'crops'} · {totalSelectedPots}{' '}
+                {totalSelectedPots === 1 ? 'pot' : 'pots'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPlantDrawerOpen(false)}
+              className="min-h-[42px] px-5 py-2 rounded-xl bg-tertiary hover:brightness-105 active:scale-[0.985] text-on-tertiary font-label text-[13.5px] font-bold transition-all shadow-md"
+            >
+              Done
+            </button>
+          </div>
+        }
+      >
+        {visiblePlants.length === 0 ? (
+          <div className="rounded-2xl bg-black/20 border border-white/10 p-8 text-center flex flex-col items-center gap-3">
+            <p className="font-body text-body-md text-hero-muted">
+              No plants match that filter.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveFilter('all');
+                setSearchQuery('');
+                setSelectedOnly(false);
+              }}
+              className="px-4 py-2 rounded-xl bg-white/12 border border-white/20 text-hero-text font-label text-[13px] hover:bg-white/20 transition-colors"
+            >
+              Show all plants
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {visiblePlants.map((plant, idx) => {
+              const qty = selectedPlants[plant.id] || 0;
+              const isSelected = qty > 0;
+              const visual = PLANT_VISUALS[plant.id];
+              const containerLabel =
+                containerNameMap.get(plant.recommended_container_id) ?? 'Grow bag';
+              const sunText = plant.sun === 'full' ? 'Full sun' : 'Partial shade';
+
+              return (
+                <m.article
+                  key={plant.id}
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.22, delay: Math.min(idx * 0.015, 0.14), ease: EASE_OUT }}
+                  className={`group rounded-2xl overflow-hidden flex flex-col transition-all ${
+                    isSelected
+                      ? 'bg-[#134540] ring-2 ring-[#EDAE1C] shadow-lg'
+                      : 'bg-black/25 border border-white/12 hover:border-white/30'
+                  }`}
+                >
+                  {/* Photo-Forward Header */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!isSelected) togglePlant(plant.id);
+                    }}
+                    className="relative aspect-[16/10] w-full overflow-hidden bg-black/30 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#EDAE1C]"
+                  >
+                    {visual?.photoUrl ? (
+                      <img
+                        src={visual.photoUrl}
+                        alt={plant.name.en}
+                        loading="lazy"
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <PlantVisualThumb
+                          plantId={plant.id}
+                          plantName={plant.name.en}
+                          className="w-12 h-12"
+                        />
+                      </div>
+                    )}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"
+                    />
+                    <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-sm font-mono text-[10px] text-white/90">
+                      {sunText}
+                    </span>
+                    {isSelected && (
+                      <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-[#EDAE1C] text-[#0A1615] font-mono text-[10.5px] font-bold tabular-nums shadow">
+                        {qty} {qty === 1 ? 'pot' : 'pots'}
+                      </span>
+                    )}
+                  </button>
+
+                  {/* Details + Morphing Add / Stepper */}
+                  <div className="p-3 flex items-center justify-between gap-2.5 flex-1">
+                    <div className="min-w-0">
+                      <h3 className="font-title text-[14.5px] font-bold text-hero-text leading-snug truncate">
+                        {plant.name.en}
+                      </h3>
+                      <p className="font-body text-[11.5px] text-hero-muted leading-snug truncate mt-0.5">
+                        {containerLabel}
+                      </p>
+                    </div>
+
+                    <div className="shrink-0">
+                      <AnimatePresence mode="wait" initial={false}>
+                        {isSelected ? (
+                          <m.div
+                            key="stepper"
+                            initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.9 }}
+                            transition={{ duration: 0.16, ease: EASE_OUT }}
+                            className="inline-flex items-center gap-0.5 rounded-full bg-[#EDAE1C] text-[#0A1615] p-0.5 shadow"
+                          >
+                            <button
+                              type="button"
+                              aria-label={`Decrease ${plant.name.en} count`}
+                              onClick={() => changeQuantity(plant.id, -1)}
+                              className="w-7 h-7 rounded-full hover:bg-black/10 inline-flex items-center justify-center font-mono text-[14px] font-bold transition-colors"
+                            >
+                              -
+                            </button>
+                            <m.span
+                              key={qty}
+                              initial={shouldReduceMotion ? false : { scale: 1.25 }}
+                              animate={{ scale: 1 }}
+                              transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                              className="w-5 text-center font-mono text-[12.5px] font-bold tabular-nums"
+                            >
+                              {qty}
+                            </m.span>
+                            <button
+                              type="button"
+                              aria-label={`Increase ${plant.name.en} count`}
+                              onClick={() => changeQuantity(plant.id, 1)}
+                              className="w-7 h-7 rounded-full hover:bg-black/10 inline-flex items-center justify-center font-mono text-[14px] font-bold transition-colors"
+                            >
+                              +
+                            </button>
+                          </m.div>
+                        ) : (
+                          <m.button
+                            key="add"
+                            type="button"
+                            onClick={() => togglePlant(plant.id)}
+                            initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.9 }}
+                            transition={{ duration: 0.16, ease: EASE_OUT }}
+                            className="h-8 px-3 rounded-full bg-white/12 hover:bg-[#EDAE1C] hover:text-[#0A1615] text-hero-text font-label text-[12px] inline-flex items-center gap-1 transition-colors"
+                          >
+                            <MaterialIcon name="add" size={14} />
+                            <span>Add</span>
+                          </m.button>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  </div>
+                </m.article>
+              );
+            })}
+          </div>
+        )}
+      </SheetDrawer>
     </section>
   );
 }

@@ -8,11 +8,15 @@ interface WorkedExamplesPageProps {
 }
 
 export function WorkedExamplesPage({
+  onOpenPlanner,
   onLoadExample,
 }: WorkedExamplesPageProps) {
   return (
     <div className="step-enter w-full bg-bg min-h-[100dvh] flex flex-col">
-      <WorkedExamplesSection onLoadExample={onLoadExample} />
+      <WorkedExamplesSection
+        onLoadExample={onLoadExample}
+        onContinueToPlanner={onOpenPlanner}
+      />
     </div>
   );
 }

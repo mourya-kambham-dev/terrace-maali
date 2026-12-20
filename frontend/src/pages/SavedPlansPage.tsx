@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { PageHeroHeader } from '../components/PageHeroHeader';
 import { PlantVisualThumb } from '../components/PlantVisualThumb';
+import { SoilMixVisualBar } from '../components/SoilMixVisualBar';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
@@ -203,7 +204,7 @@ export function SavedPlansPage({
             </button>
           </div>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {plans.map((item, idx) => {
               const key = item.id || item.savedAt;
               const isCompared = compareKeys.includes(key);
@@ -270,10 +271,20 @@ export function SavedPlansPage({
                       type="button"
                       onClick={() => handleDelete(item.id, idx, key)}
                       aria-label={t.saved.deleteAriaLabel}
-                      className="w-11 h-11 rounded-xl border border-border bg-surface-elevated text-text-muted hover:text-status-error hover:border-status-error inline-flex items-center justify-center shrink-0 transition-colors"
+                      className="w-10 h-10 rounded-xl border border-border bg-surface-elevated text-text-muted hover:text-status-error hover:border-status-error inline-flex items-center justify-center shrink-0 transition-colors"
                     >
-                      <MaterialIcon name="delete" size={18} />
+                      <MaterialIcon name="delete" size={17} />
                     </button>
+                  </div>
+
+                  <div className="rounded-xl bg-surface border border-border p-2.5">
+                    <SoilMixVisualBar
+                      compact
+                      soilKg={item.plan.soil_mix.garden_soil_kg}
+                      cocopeatKg={item.plan.soil_mix.cocopeat_kg}
+                      vermicompostKg={item.plan.soil_mix.vermicompost_kg}
+                      totalLiters={Math.round(item.plan.soil_mix.total_volume_liters)}
+                    />
                   </div>
 
                   <div className="flex items-center gap-2">

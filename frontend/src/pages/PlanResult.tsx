@@ -2,14 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { CalmPlanSheet } from '../components/CalmPlanSheet';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { MemberGateCard } from '../components/MemberGateCard';
-import { PageHeroHeader } from '../components/PageHeroHeader';
 import { PlanResultSkeleton } from '../components/PlanResultCards';
 import { SetupChecklist } from '../components/SetupChecklist';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
 import { usePlanner } from '../context/PlannerContext';
-import { PAGE_HERO_IMAGES } from '../data/plantPhotos';
 import { BasicsDeck } from './BasicsDeck';
 import {
   BudgetTier,
@@ -38,7 +36,7 @@ export function PlanResult({
   startMode,
   potOverrides,
   onChangePotSize,
-  onBack,
+  onEdit,
   onRequireAuth,
   onOpenSavedPlans,
   autoSaveOnMount = false,
@@ -138,18 +136,42 @@ export function PlanResult({
         </h1>
       </div>
 
-      <PageHeroHeader
-        compact
-        title={t.result.heading}
-        subtitle={`${plantCountText} · ${potCountText} · ${
-          startMode === 'scratch' ? t.result.summaryModeScratch : t.result.summaryModeExisting
-        }`}
-        imageUrl={PAGE_HERO_IMAGES.planner}
-        imageAlt="Terrace garden plan"
-        backButton={{ label: 'Plants', onClick: onBack }}
-      />
+      <main className="flex-1 flex flex-col gap-4 px-4 sm:px-6 pt-4 pb-6 w-full max-w-3xl lg:max-w-4xl mx-auto">
+        {/* Compact Mobile Header Row */}
+        <div className="no-print flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-display text-[22px] font-extrabold tracking-tight text-text-primary leading-tight">
+              {t.result.heading}
+            </h1>
+            <p className="font-body text-[12.5px] text-text-muted truncate">
+              {plantCountText} · {potCountText}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onEdit}
+            className="shrink-0 min-h-[38px] px-3.5 py-1.5 rounded-full bg-surface border border-border hover:border-primary font-label text-[12px] text-text-primary inline-flex items-center gap-1.5 transition-colors"
+          >
+            <MaterialIcon name="edit" size={14} className="text-primary" />
+            <span>Edit plants</span>
+          </button>
+        </div>
 
-      <main className="flex-1 flex flex-col gap-4 px-4 sm:px-6 py-4 w-full max-w-3xl lg:max-w-4xl mx-auto">
+        {selectedEntries.length === 0 && !isLoading && (
+          <div className="warm-card rounded-2xl p-6 text-center flex flex-col items-center gap-3">
+            <p className="font-body text-body-md text-text-muted">
+              No plants selected yet. Pick a worked setup or choose your plants first.
+            </p>
+            <button
+              type="button"
+              onClick={onEdit}
+              className="px-4 py-2 rounded-xl bg-primary text-on-primary font-label text-label-md inline-flex items-center gap-1.5"
+            >
+              <span>Pick plants &amp; setup</span>
+              <MaterialIcon name="arrow_forward" size={16} />
+            </button>
+          </div>
+        )}
 
         {error && (
           <div

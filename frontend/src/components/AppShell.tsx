@@ -157,7 +157,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         isOpen={menuOpen}
         savedCount={savedCount}
         onClose={() => setMenuOpen(false)}
-        onOpenPlanner={() => navigate('/planner')}
+        onOpenPlanner={() => navigate('/examples')}
         onOpenSaved={() => navigate('/saved')}
         onOpenLogin={() => navigate('/login')}
         onOpenBasics={() => navigate('/basics')}

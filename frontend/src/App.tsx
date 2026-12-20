@@ -17,10 +17,7 @@ import { ChecklistPage } from './pages/ChecklistPage';
 import { DesktopWorkbench } from './pages/DesktopWorkbench';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
-import { PlanResult } from './pages/PlanResult';
-import { PlantPicker } from './pages/PlantPicker';
 import { SavedPlansPage } from './pages/SavedPlansPage';
-import { SetupPage } from './pages/SetupPage';
 import { WorkedExamplesPage } from './pages/WorkedExamplesPage';
 
 const GOOGLE_CLIENT_ID =
@@ -47,23 +44,11 @@ function AppRoutes() {
   const isDesktop = useIsDesktop();
   const { isAuthenticated: _isAuthenticated } = useAuth();
   const {
-    startMode,
-    budgetTier,
-    sunlightBand,
-    selectedPlants,
-    potOverrides,
-    setStartMode,
-    setBudgetTier,
-    setSunlightBand,
-    togglePlant,
-    changeQuantity,
-    changePotSize,
     openSavedPlan,
     applyWorkedExample,
     refreshSavedCount,
     returnToSave,
     setReturnToSave,
-    autoSaveOnMount,
     setAutoSaveOnMount,
   } = usePlanner();
 
@@ -74,6 +59,7 @@ function AppRoutes() {
         navigate('/login');
       }}
       onOpenSavedPlans={() => navigate('/saved')}
+      onEditTerrace={() => navigate('/examples')}
     />
   );
 
@@ -84,7 +70,7 @@ function AppRoutes() {
           path="/"
           element={
             <LandingPage
-              onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/setup')}
+              onOpenPlanner={() => navigate('/examples')}
               onBrowseBasics={() => navigate('/basics')}
               onOpenCare={() => navigate('/care')}
               onOpenExamples={() => navigate('/examples')}
@@ -94,93 +80,29 @@ function AppRoutes() {
 
         <Route
           path="/planner"
-          element={
-            isDesktop ? (
-              renderDesktopWorkbench()
-            ) : (
-              <SetupPage
-                startMode={startMode}
-                budgetTier={budgetTier}
-                sunlightBand={sunlightBand}
-                onChangeStartMode={setStartMode}
-                onChangeBudgetTier={setBudgetTier}
-                onChangeSunlightBand={setSunlightBand}
-                onNext={() => navigate('/plants')}
-                onOpenCare={() => navigate('/care')}
-              />
-            )
-          }
+          element={renderDesktopWorkbench()}
         />
 
         <Route
           path="/setup"
-          element={
-            isDesktop ? (
-              renderDesktopWorkbench()
-            ) : (
-              <SetupPage
-                startMode={startMode}
-                budgetTier={budgetTier}
-                sunlightBand={sunlightBand}
-                onChangeStartMode={setStartMode}
-                onChangeBudgetTier={setBudgetTier}
-                onChangeSunlightBand={setSunlightBand}
-                onNext={() => navigate('/plants')}
-                onOpenCare={() => navigate('/care')}
-              />
-            )
-          }
+          element={<Navigate to="/examples" replace />}
         />
 
         <Route
           path="/plants"
-          element={
-            isDesktop ? (
-              renderDesktopWorkbench()
-            ) : (
-              <PlantPicker
-                selectedPlants={selectedPlants}
-                onTogglePlant={togglePlant}
-                onChangeQuantity={changeQuantity}
-                onBack={() => navigate('/setup')}
-                onCalculate={() => navigate('/plan')}
-              />
-            )
-          }
+          element={<Navigate to="/examples" replace />}
         />
 
         <Route
           path="/plan"
-          element={
-            isDesktop ? (
-              renderDesktopWorkbench()
-            ) : (
-              <PlanResult
-                startMode={startMode}
-                budgetTier={budgetTier}
-                sunlightBand={sunlightBand}
-                selectedPlants={selectedPlants}
-                potOverrides={potOverrides}
-                onChangePotSize={changePotSize}
-                onBack={() => navigate('/plants')}
-                onEdit={() => navigate('/setup')}
-                onRequireAuth={() => {
-                  setReturnToSave(true);
-                  navigate('/login');
-                }}
-                onOpenSavedPlans={() => navigate('/saved')}
-                autoSaveOnMount={autoSaveOnMount}
-                onAutoSaveHandled={() => setAutoSaveOnMount(false)}
-              />
-            )
-          }
+          element={renderDesktopWorkbench()}
         />
 
         <Route
           path="/care"
           element={
             <CarePage
-              onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/setup')}
+              onOpenPlanner={() => navigate('/examples')}
               onOpenBasics={() => navigate('/basics')}
             />
           }
@@ -191,7 +113,7 @@ function AppRoutes() {
           element={
             <WorkedExamplesPage
               onBack={() => navigate('/')}
-              onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/setup')}
+              onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/plan')}
               onLoadExample={(example) => {
                 applyWorkedExample(example);
                 navigate(isDesktop ? '/planner' : '/plan');
@@ -206,7 +128,7 @@ function AppRoutes() {
         />
         <Route
           path="/checklist"
-          element={<ChecklistPage onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/setup')} />}
+          element={<ChecklistPage onOpenPlanner={() => navigate('/examples')} />}
         />
 
         <Route
@@ -220,12 +142,12 @@ function AppRoutes() {
                   setAutoSaveOnMount(true);
                   navigate(isDesktop ? '/planner' : '/plan');
                 } else {
-                  navigate(isDesktop ? '/planner' : '/setup');
+                  navigate('/examples');
                 }
               }}
               onSkipGuest={() => {
                 setReturnToSave(false);
-                navigate(isDesktop ? '/planner' : '/setup');
+                navigate('/examples');
               }}
             />
           }
@@ -236,7 +158,7 @@ function AppRoutes() {
           element={
             <SavedPlansPage
               onBack={() => navigate(isDesktop ? '/planner' : '/')}
-              onStartNew={() => navigate(isDesktop ? '/planner' : '/setup')}
+              onStartNew={() => navigate('/examples')}
               onOpenPlan={(record) => {
                 openSavedPlan(record);
                 navigate(isDesktop ? '/planner' : '/plan');

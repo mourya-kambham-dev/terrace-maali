@@ -1,6 +1,7 @@
 import { AnimatePresence, m, PanInfo } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchBasicsCards } from '../api/client';
+import { BasicsInteractiveLab } from '../components/BasicsInteractiveLab';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { PageHeroHeader } from '../components/PageHeroHeader';
 import { SoilMixVisualBar } from '../components/SoilMixVisualBar';
@@ -253,6 +254,7 @@ export function BasicsDeck({ embedded = false, initialTopic = 'all' }: BasicsDec
             : 'w-full max-w-2xl lg:max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6'
         }
       >
+      {!embedded && <BasicsInteractiveLab />}
 
       {/* Topic filter pills */}
       <nav aria-label={t.basics.heading} className="flex items-center gap-2 overflow-x-auto pb-1">

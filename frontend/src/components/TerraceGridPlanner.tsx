@@ -1,12 +1,16 @@
+import { m, useReducedMotion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePlanner } from '../context/PlannerContext';
 import { ApiContainer, ApiPlant } from '../types/garden';
+import { AnimatedNumber } from './AnimatedNumber';
 import { MaterialIcon } from './MaterialIcon';
 import { PlantVisualThumb } from './PlantVisualThumb';
-import { Badge, Card, HeroCard, SegmentedControl, StatTile } from './ui';
+import { BorderTrailAccent } from './ShoppingListPrimitives';
+import { ProgressRing, SegmentedControl } from './ui';
 
 type ShadeEdge = 'open' | 'top' | 'left';
 type TerraceSize = 'balcony' | 'medium' | 'terrace';
+type SunTime = 'morning' | 'noon' | 'evening';
 
 interface PlacedPot {
   uid: string;
@@ -18,22 +22,41 @@ interface PlacedPot {
 
 const SIZE_CONFIG: Record<
   TerraceSize,
-  { label: string; dims: string; areaSqft: number; cols: number; rows: number }
+  { label: string; dims: string; widthFt: number; depthFt: number; areaSqft: number; cols: number; rows: number }
 > = {
-  balcony: { label: 'Balcony', dims: '9 × 6 ft', areaSqft: 54, cols: 4, rows: 3 },
-  medium: { label: 'Medium Terrace', dims: '12 × 8 ft', areaSqft: 96, cols: 5, rows: 3 },
-  terrace: { label: 'Full Terrace', dims: '15 × 10 ft', areaSqft: 150, cols: 6, rows: 4 },
+  balcony: { label: 'Balcony', dims: '9 × 6 ft', widthFt: 9, depthFt: 6, areaSqft: 54, cols: 4, rows: 3 },
+  medium: { label: 'Medium', dims: '12 × 8 ft', widthFt: 12, depthFt: 8, areaSqft: 96, cols: 5, rows: 3 },
+  terrace: { label: 'Full Terrace', dims: '15 × 10 ft', widthFt: 15, depthFt: 10, areaSqft: 150, cols: 6, rows: 4 },
 };
 
 const SHADE_OPTIONS: { id: ShadeEdge; label: string; icon: string }[] = [
   { id: 'open', label: 'Open Sun', icon: 'wb_sunny' },
-  { id: 'top', label: 'Top Wall Shade', icon: 'vertical_align_top' },
-  { id: 'left', label: 'Left Wall Shade', icon: 'align_horizontal_left' },
+  { id: 'top', label: 'North Wall', icon: 'vertical_align_top' },
+  { id: 'left', label: 'West Wall', icon: 'align_horizontal_left' },
 ];
 
-function isSpotInShade(xPct: number, yPct: number, shadeEdge: ShadeEdge): boolean {
-  if (shadeEdge === 'top') return yPct < 36;
-  if (shadeEdge === 'left') return xPct < 32;
+const SUN_TIMES: { id: SunTime; label: string; depthMult: number }[] = [
+  { id: 'morning', label: '8 AM', depthMult: 1.15 },
+  { id: 'noon', label: '12 PM', depthMult: 0.55 },
+  { id: 'evening', label: '4 PM', depthMult: 1.05 },
+];
+
+function getShadeDepthPct(shadeEdge: ShadeEdge, sunTime: SunTime): number {
+  if (shadeEdge === 'open') return 0;
+  const mult = SUN_TIMES.find((t) => t.id === sunTime)?.depthMult ?? 1;
+  const base = shadeEdge === 'top' ? 36 : 32;
+  return Math.round(base * mult);
+}
+
+function isSpotInShade(
+  xPct: number,
+  yPct: number,
+  shadeEdge: ShadeEdge,
+  sunTime: SunTime = 'morning'
+): boolean {
+  const depth = getShadeDepthPct(shadeEdge, sunTime);
+  if (shadeEdge === 'top') return yPct < depth;
+  if (shadeEdge === 'left') return xPct < depth;
   return false;
 }
 
@@ -70,7 +93,6 @@ function buildAutoLayout(
     }
   }
 
-  // Fallback sample pots only when nothing is selected
   if (pots.length === 0) {
     pots.push(
       { uid: 'demo-tomato', plantId: 'tomato', containerId: '12x12', needsFull: true, sizeInches: 12 },
@@ -80,32 +102,27 @@ function buildAutoLayout(
     );
   }
 
-  // Generate balanced 2D slots across all rows & columns (avoiding bottom-right drain corner)
-  const slots: { r: number; c: number; xPct: number; yPct: number; shady: boolean; nearParapet: boolean }[] = [];
+  const slots: { r: number; c: number; xPct: number; yPct: number; shady: boolean }[] = [];
   for (let r = 0; r < cfg.rows; r++) {
     for (let c = 0; c < cfg.cols; c++) {
-      if (r === cfg.rows - 1 && c === cfg.cols - 1) continue;
-      const xPct = Math.round(((c + 0.5) / cfg.cols) * 84 + 8);
-      const yPct = Math.round(((r + 0.5) / cfg.rows) * 76 + 12);
+      if (r === cfg.rows - 1 && c === cfg.cols - 1) continue; // reserve drain corner
+      const xPct = Math.round(((c + 0.5) / cfg.cols) * 82 + 9);
+      const yPct = Math.round(((r + 0.5) / cfg.rows) * 74 + 13);
       slots.push({
         r,
         c,
         xPct,
         yPct,
-        shady: isSpotInShade(xPct, yPct, shadeEdge),
-        nearParapet: r === 0 || c === 0,
+        shady: isSpotInShade(xPct, yPct, shadeEdge, 'morning'),
       });
     }
   }
 
-  // Spread across rows cleanly: sunny slots first, then distribute across rows so pots don't pile in 1 row
   const sunnySlots = slots.filter((s) => !s.shady);
   const shadySlots = slots.filter((s) => s.shady);
 
-  // Interleave rows in sunnySlots so 3-4 pots still spread across the terrace rather than 1 row
   const spreadSunny: typeof slots = [];
-  const maxCols = cfg.cols;
-  for (let c = 0; c < maxCols; c++) {
+  for (let c = 0; c < cfg.cols; c++) {
     for (let r = 0; r < cfg.rows; r++) {
       const match = sunnySlots.find((s) => s.r === r && s.c === c);
       if (match) spreadSunny.push(match);
@@ -113,7 +130,6 @@ function buildAutoLayout(
   }
 
   const orderedSlots = [...spreadSunny, ...shadySlots];
-  // Sort full-sun and heavier bags first so they claim sunny / parapet-adjacent slots
   pots.sort((a, b) => {
     if (a.needsFull !== b.needsFull) return Number(b.needsFull) - Number(a.needsFull);
     return b.sizeInches - a.sizeInches;
@@ -130,9 +146,11 @@ function buildAutoLayout(
 
 export function TerraceGridPlanner() {
   const { catalog, containers, selectedEntries, potOverrides } = usePlanner();
+  const shouldReduceMotion = useReducedMotion();
 
   const [terraceSize, setTerraceSize] = useState<TerraceSize>('medium');
   const [shadeEdge, setShadeEdge] = useState<ShadeEdge>('top');
+  const [sunTime, setSunTime] = useState<SunTime>('morning');
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const [draggingUid, setDraggingUid] = useState<string | null>(null);
   const [pots, setPots] = useState<PlacedPot[]>([]);
@@ -160,6 +178,7 @@ export function TerraceGridPlanner() {
   const metrics = useMemo(() => {
     let wetKg = 0;
     let potFootprintSqft = 0;
+    let fullSunCount = 0;
     const shadedFullSun: PlacedPot[] = [];
 
     for (const pot of pots) {
@@ -170,34 +189,43 @@ export function TerraceGridPlanner() {
       potFootprintSqft += (sizeIn / 12) ** 2;
 
       const plant = plantsById[pot.plantId];
-      if (plant?.sun === 'full' && isSpotInShade(pot.xPct, pot.yPct, shadeEdge)) {
-        shadedFullSun.push(pot);
+      if (plant?.sun === 'full') {
+        fullSunCount += 1;
+        if (isSpotInShade(pot.xPct, pot.yPct, shadeEdge, sunTime)) {
+          shadedFullSun.push(pot);
+        }
       }
     }
 
     const areaSqft = SIZE_CONFIG[terraceSize].areaSqft;
     const loadUnderPots = potFootprintSqft > 0 ? Number((wetKg / potFootprintSqft).toFixed(1)) : 0;
     const avgOverTerrace = Number((wetKg / areaSqft).toFixed(1));
+    const sunScorePct =
+      fullSunCount > 0
+        ? Math.round(((fullSunCount - shadedFullSun.length) / fullSunCount) * 100)
+        : 100;
     const avgSunHours =
       pots.length > 0
         ? Number(
             (
               pots.reduce(
-                (sum, p) => sum + (isSpotInShade(p.xPct, p.yPct, shadeEdge) ? 3.5 : 6.5),
+                (sum, p) => sum + (isSpotInShade(p.xPct, p.yPct, shadeEdge, sunTime) ? 3.5 : 6.5),
                 0
               ) / pots.length
             ).toFixed(1)
           )
         : 6.5;
+
     return {
       wetKg: Math.round(wetKg),
       loadUnderPots,
       avgOverTerrace,
       avgSunHours,
+      sunScorePct,
       areaSqft,
       shadedFullSun,
     };
-  }, [pots, containersById, plantsById, shadeEdge, terraceSize]);
+  }, [pots, containersById, plantsById, shadeEdge, sunTime, terraceSize]);
 
   const handlePotClick = (uid: string) => {
     if (!selectedUid) {
@@ -208,7 +236,6 @@ export function TerraceGridPlanner() {
       setSelectedUid(null);
       return;
     }
-    // Swap positions between selectedUid and uid
     setPots((prev) => {
       const a = prev.find((p) => p.uid === selectedUid);
       const b = prev.find((p) => p.uid === uid);
@@ -232,63 +259,74 @@ export function TerraceGridPlanner() {
     );
   };
 
-  const handleFixShade = () => {
+  const handleResetLayout = () => {
     setPots(
       buildAutoLayout(selectedEntries, plantsById, containersById, potOverrides, shadeEdge, terraceSize)
     );
     setSelectedUid(null);
   };
 
+  const selectedPot = pots.find((p) => p.uid === selectedUid) ?? null;
+  const selectedPlant = selectedPot ? plantsById[selectedPot.plantId] : null;
+  const selectedContainer = selectedPot ? containersById[selectedPot.containerId] : null;
+  const shadeDepthPct = getShadeDepthPct(shadeEdge, sunTime);
+  const cfg = SIZE_CONFIG[terraceSize];
+
+  const loadStatus =
+    metrics.avgOverTerrace < 15
+      ? { label: 'Light slab load', tone: 'text-secondary bg-secondary/12' }
+      : metrics.avgOverTerrace < 25
+        ? { label: 'Moderate load', tone: 'text-accent bg-badge-sun-bg' }
+        : { label: 'Place near parapet', tone: 'text-status-error bg-status-error/12' };
+
   return (
     <div className="flex flex-col gap-4">
-      {/* Compact Helper Header */}
-      <div className="warm-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      {/* Studio Header Bar */}
+      <div className="warm-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="font-headline text-title-lg text-text-primary">
-              Arrange Your Terrace
-            </h2>
+            <span className="font-label text-[11px] uppercase tracking-wider text-text-muted">
+              Sun-Path Floorplan Studio
+            </span>
             {selectedEntries.length === 0 && (
               <span className="px-2 py-0.5 rounded-full bg-badge-sun-bg text-badge-sun-text font-label text-[11px]">
                 Sample
               </span>
             )}
           </div>
-          <p className="font-body text-[13px] text-text-muted">
-            {selectedEntries.length > 0
-              ? 'Your selected pots are arranged across sun & parapet zones. Tap any two pots to swap.'
-              : 'Sample layout shown — pick plants in Plan & Mix to arrange your own pots.'}
-          </p>
+          <h2 className="font-headline text-title-lg text-text-primary mt-0.5">
+            Arrange Your Terrace ({cfg.dims})
+          </h2>
         </div>
 
-        <SegmentedControl
-          ariaLabel="Terrace size"
-          value={terraceSize}
-          onChange={setTerraceSize}
-          options={(Object.keys(SIZE_CONFIG) as TerraceSize[]).map((sz) => ({
-            id: sz,
-            label: `${SIZE_CONFIG[sz].label} (${SIZE_CONFIG[sz].dims})`,
-          }))}
-        />
+        <div className="max-w-full overflow-x-auto pb-0.5">
+          <SegmentedControl
+            ariaLabel="Terrace size"
+            value={terraceSize}
+            onChange={setTerraceSize}
+            options={(Object.keys(SIZE_CONFIG) as TerraceSize[]).map((sz) => ({
+              id: sz,
+              label: `${SIZE_CONFIG[sz].label} · ${SIZE_CONFIG[sz].dims}`,
+            }))}
+          />
+        </div>
       </div>
 
-      {/* Main Architectural Canvas + Helper Summary */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
-        <div className="warm-card-tinted rounded-3xl p-4 sm:p-5 flex flex-col gap-3">
-          {/* Top Bar: Shade Edge Selector */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Main 12-Col Blueprint Canvas + Slim Telemetry Rail */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Blueprint Canvas (8 cols) */}
+        <div className="lg:col-span-8 warm-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5">
+          {/* Controls Strip: Wall Orientation + Sun Time Scrubber */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-label text-[11.5px] uppercase tracking-wide text-text-muted mr-1">
-                Where is wall shade?
-              </span>
               {SHADE_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setShadeEdge(opt.id)}
-                  className={`px-3 py-1 rounded-full border font-label text-[12px] inline-flex items-center gap-1.5 transition-colors ${
+                  className={`min-h-[34px] px-3 py-1 rounded-full border font-label text-[12px] inline-flex items-center gap-1.5 transition-colors ${
                     shadeEdge === opt.id
-                      ? 'bg-secondary text-on-secondary border-secondary'
+                      ? 'bg-secondary text-white border-secondary'
                       : 'bg-surface border-border text-text-primary hover:border-selected-border'
                   }`}
                 >
@@ -298,90 +336,125 @@ export function TerraceGridPlanner() {
               ))}
             </div>
 
-            {metrics.shadedFullSun.length > 0 && (
-              <button
-                type="button"
-                onClick={handleFixShade}
-                className="px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-[12px] inline-flex items-center gap-1.5 hover:bg-primary-hover shadow-sm"
-              >
-                <MaterialIcon name="auto_fix_high" size={14} />
-                <span>Move {metrics.shadedFullSun.length} to Sun</span>
-              </button>
+            {shadeEdge !== 'open' && (
+              <div className="inline-flex items-center gap-1 p-0.5 rounded-full bg-raised border border-border">
+                <span className="pl-2.5 pr-1 font-label text-[11px] text-text-muted">Sun</span>
+                {SUN_TIMES.map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setSunTime(st.id)}
+                    className={`min-h-[28px] px-2.5 py-0.5 rounded-full font-mono text-[11px] transition-colors ${
+                      sunTime === st.id
+                        ? 'bg-surface text-text-primary shadow-sm font-bold'
+                        : 'text-text-muted hover:text-text-primary'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
 
-          {/* Interactive Terracotta Floorplan */}
+          {/* Architectural Blueprint Surface */}
           <div
             ref={canvasRef}
             onPointerMove={handlePointerMove}
             onPointerUp={() => setDraggingUid(null)}
             onPointerLeave={() => setDraggingUid(null)}
-            className="relative w-full h-[360px] sm:h-[410px] rounded-2xl border border-border overflow-hidden select-none shadow-inner touch-none"
+            className="relative w-full h-[370px] sm:h-[430px] rounded-2xl border border-border overflow-hidden select-none touch-none bg-bg"
             style={{
-              backgroundColor: 'var(--color-bg)',
               backgroundImage:
-                'linear-gradient(to right, rgba(174, 55, 33, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(174, 55, 33, 0.06) 1px, transparent 1px)',
-              backgroundSize: '48px 48px',
+                'radial-gradient(circle, rgba(19, 69, 64, 0.16) 1px, transparent 1px)',
+              backgroundSize: '24px 24px',
             }}
           >
-            {/* Dynamic Shade Overlay */}
-            {shadeEdge === 'top' && (
-              <div
-                className="absolute inset-x-0 top-0 h-[36%] pointer-events-none border-b border-dashed border-secondary/50 flex items-start justify-center pt-2.5"
-                style={{ background: 'linear-gradient(180deg, rgba(19,69,64,0.20) 0%, rgba(19,69,64,0.03) 100%)' }}
-              >
-                <span className="px-3 py-0.5 rounded-full bg-badge-shade-bg text-badge-shade-text font-label text-[11px] shadow-sm">
-                  Parapet Shade Zone (3–4 hrs sun)
-                </span>
-              </div>
-            )}
-            {shadeEdge === 'left' && (
-              <div
-                className="absolute inset-y-0 left-0 w-[32%] pointer-events-none border-r border-dashed border-secondary/50 flex items-center justify-center"
-                style={{ background: 'linear-gradient(90deg, rgba(19,69,64,0.20) 0%, rgba(19,69,64,0.03) 100%)' }}
-              >
-                <span className="px-3 py-0.5 rounded-full bg-badge-shade-bg text-badge-shade-text font-label text-[11px] shadow-sm -rotate-90 whitespace-nowrap">
-                  Wall Shade Zone
-                </span>
-              </div>
-            )}
-
-            {/* Drain Corner Marker */}
-            <div className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-surface/95 border border-border font-label text-[11px] text-text-muted inline-flex items-center gap-1.5 pointer-events-none shadow-sm">
-              <MaterialIcon name="water_drop" size={13} className="text-accent-text" />
-              <span>Terrace Drain</span>
+            {/* Dimension Ruler Badges */}
+            <div className="pointer-events-none absolute top-2.5 left-3 px-2 py-0.5 rounded bg-surface/90 border border-border font-mono text-[10.5px] text-text-muted">
+              {cfg.widthFt} ft × {cfg.depthFt} ft ({cfg.areaSqft} sq ft)
             </div>
 
-            {/* Placed Pots */}
+            {/* Animated Dynamic Shadow Sweep */}
+            {shadeEdge === 'top' && (
+              <m.div
+                initial={false}
+                animate={{ height: `${shadeDepthPct}%` }}
+                transition={shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 28 }}
+                className="absolute inset-x-0 top-0 pointer-events-none border-b border-dashed border-secondary/50 flex items-end justify-center pb-2"
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(19,69,64,0.22) 0%, rgba(19,69,64,0.04) 100%)',
+                }}
+              >
+                <span className="px-2.5 py-0.5 rounded-full bg-surface/90 border border-border font-mono text-[10.5px] text-secondary shadow-sm">
+                  Wall Shade ({sunTime === 'noon' ? 'narrow at noon' : '3–4h sun'})
+                </span>
+              </m.div>
+            )}
+            {shadeEdge === 'left' && (
+              <m.div
+                initial={false}
+                animate={{ width: `${shadeDepthPct}%` }}
+                transition={shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 28 }}
+                className="absolute inset-y-0 left-0 pointer-events-none border-r border-dashed border-secondary/50 flex items-center justify-end pr-2"
+                style={{
+                  background:
+                    'linear-gradient(90deg, rgba(19,69,64,0.22) 0%, rgba(19,69,64,0.04) 100%)',
+                }}
+              >
+                <span className="px-2.5 py-0.5 rounded-full bg-surface/90 border border-border font-mono text-[10.5px] text-secondary shadow-sm -rotate-90 whitespace-nowrap">
+                  West Shade
+                </span>
+              </m.div>
+            )}
+
+            {/* Drain Corner Zone */}
+            <div className="pointer-events-none absolute bottom-3 right-3 px-2.5 py-1 rounded-xl bg-surface/95 border border-border font-mono text-[10.5px] text-text-muted inline-flex items-center gap-1.5 shadow-sm">
+              <MaterialIcon name="water_drop" size={13} className="text-accent-text" />
+              <span>Drain corner · keep clear</span>
+            </div>
+
+            {/* Placed Pots (Proportional Footprints + Spring Positioning) */}
             {pots.map((pot) => {
               const plant = plantsById[pot.plantId];
               const isSelected = selectedUid === pot.uid;
-              const inShadeWarning =
-                plant?.sun === 'full' && isSpotInShade(pot.xPct, pot.yPct, shadeEdge);
+              const inShade = isSpotInShade(pot.xPct, pot.yPct, shadeEdge, sunTime);
+              const inShadeWarning = plant?.sun === 'full' && inShade;
               const sizeInches = containersById[pot.containerId]?.size_inches ?? 12;
-              const diameter = sizeInches >= 15 ? 70 : sizeInches >= 12 ? 60 : 50;
+              const diameter = sizeInches >= 15 ? 68 : sizeInches >= 12 ? 56 : 46;
 
               return (
-                <button
+                <m.button
                   key={pot.uid}
                   type="button"
                   onPointerDown={() => setDraggingUid(pot.uid)}
                   onClick={() => handlePotClick(pot.uid)}
-                  style={{
+                  initial={false}
+                  animate={{
                     left: `${pot.xPct}%`,
                     top: `${pot.yPct}%`,
+                    scale: isSelected ? 1.1 : 1,
+                  }}
+                  transition={
+                    shouldReduceMotion || draggingUid === pot.uid
+                      ? { duration: 0 }
+                      : { type: 'spring', stiffness: 360, damping: 28 }
+                  }
+                  style={{
                     width: `${diameter}px`,
                     height: `${diameter}px`,
-                    transform: 'translate(-50%, -50%)',
+                    x: '-50%',
+                    y: '-50%',
                   }}
-                  title={`${plant?.name.en || pot.plantId} (${pot.containerId}) — drag or tap to swap`}
-                  className={`absolute rounded-full border-2 transition-shadow flex flex-col items-center justify-center shadow-md cursor-grab active:cursor-grabbing ${
+                  title={`${plant?.name.en || pot.plantId} (${sizeInches}") — drag or tap two pots to swap`}
+                  className={`absolute rounded-full border-2 flex items-center justify-center shadow-md cursor-grab active:cursor-grabbing bg-surface ${
                     isSelected
-                      ? 'border-primary ring-4 ring-primary/30 scale-110 z-20'
+                      ? 'border-primary ring-4 ring-primary/25 z-20'
                       : inShadeWarning
-                        ? 'border-status-warning ring-2 ring-status-warning/40 z-10'
-                        : 'border-surface hover:scale-105 z-10'
-                  } bg-surface`}
+                        ? 'border-status-warning ring-2 ring-status-warning/35 z-10'
+                        : 'border-surface hover:border-primary/60 z-10'
+                  }`}
                 >
                   <PlantVisualThumb
                     plantId={pot.plantId}
@@ -389,116 +462,132 @@ export function TerraceGridPlanner() {
                     className="w-full h-full"
                     roundedClass="rounded-full"
                   />
+                  {/* Size + Status Pill */}
+                  <span
+                    className={`absolute -top-1.5 -right-1.5 px-1.5 py-0.2 rounded-full font-mono text-[9.5px] font-bold shadow-sm border ${
+                      inShadeWarning
+                        ? 'bg-status-warning text-white border-status-warning'
+                        : 'bg-surface text-text-primary border-border'
+                    }`}
+                  >
+                    {sizeInches}&quot;
+                  </span>
                   <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded bg-surface/95 border border-border font-label text-[10px] text-text-primary whitespace-nowrap shadow-sm">
                     {plant?.name.en.split('/')[0].trim() || pot.plantId}
                   </span>
-                </button>
+                </m.button>
               );
             })}
           </div>
 
-          {/* Floorplan Legend */}
-          <div className="flex flex-wrap items-center gap-3 pt-1 text-[11.5px] font-label text-text-muted">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-sm bg-bg border border-border" />
-              <span>Sunny Zone</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-sm bg-badge-shade-bg border border-secondary/40" />
-              <span>Teal Shade Zone</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MaterialIcon name="water_drop" size={13} className="text-accent-text" />
-              <span>Drain Corner (kept clear)</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MaterialIcon name="swap_horiz" size={14} className="text-primary" />
-              <span>Tap any 2 pots to swap</span>
-            </span>
+          {/* Selected Pot Inspector OR Quick Hint */}
+          <div className="rounded-xl bg-surface border border-border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
+            {selectedPot && selectedPlant ? (
+              <>
+                <div className="flex items-center gap-2 min-w-0">
+                  <MaterialIcon name="swap_horiz" size={16} className="text-primary shrink-0" />
+                  <span className="font-label text-text-primary truncate">
+                    {selectedPlant.name.en} ({selectedContainer?.size_inches ?? 12}&quot;)
+                  </span>
+                  <span className="font-body text-text-muted hidden sm:inline">
+                    · Tap another pot to swap positions
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedUid(null)}
+                  className="font-label text-[12px] text-primary hover:underline"
+                >
+                  Clear selection
+                </button>
+              </>
+            ) : (
+              <span className="font-body text-text-muted">
+                Drag any pot freely, or tap two pots to swap positions.
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Live Terrace Meters Sidebar using HeroCard + StatTiles */}
-        <aside className="flex flex-col gap-3">
-          <HeroCard className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-label text-[12px] uppercase tracking-wide text-hero-muted">
-                Live Terrace Meters
-              </span>
-              {selectedEntries.length === 0 && <Badge tone="sun">Sample</Badge>}
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <StatTile onHero label="Total Wet Load" value={`${metrics.wetKg} kg`} />
-              <StatTile onHero label="Avg Sun" value={`~${metrics.avgSunHours} hrs`} />
-            </div>
-
-            <div className="space-y-1.5 pt-1">
-              <div className="flex items-center justify-between text-[12px]">
-                <span className="font-label text-hero-muted">Roof-load meter</span>
-                <span className="font-mono font-semibold text-hero-numeral tabular-nums">
-                  {metrics.avgOverTerrace} / 15 kg/ft²
+        {/* Slim Architectural Telemetry Rail (4 cols) */}
+        <aside className="lg:col-span-4 lg:sticky lg:top-20 flex flex-col gap-3">
+          <div className="rounded-2xl bg-surface border border-border p-4 flex flex-col gap-4 shadow-sm">
+            {/* Sun Exposure Score */}
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-dashed border-border">
+              <div>
+                <span className="font-label text-[11px] uppercase tracking-wider text-text-muted">
+                  Sun Exposure Match
+                </span>
+                <div className="font-display text-[24px] leading-tight text-text-primary tabular-nums mt-0.5">
+                  {metrics.sunScorePct}% optimal
+                </div>
+                <span className="font-body text-[12px] text-text-muted">
+                  ~{metrics.avgSunHours} hrs avg sun/day
                 </span>
               </div>
-              <div className="w-full h-2 rounded-full bg-white/15 overflow-hidden">
-                <div
-                  className="progress-fill h-full w-full rounded-full"
-                  style={{
-                    backgroundColor:
-                      metrics.avgOverTerrace >= 12 ? 'var(--color-status-warning)' : 'var(--color-hero-numeral)',
-                    transform: `scaleX(${Math.min(1, metrics.avgOverTerrace / 15)})`,
-                  }}
-                />
-              </div>
+              <ProgressRing percent={metrics.sunScorePct} size={50}>
+                <span className="font-mono text-[11px] font-bold text-text-primary tabular-nums">
+                  {metrics.sunScorePct}%
+                </span>
+              </ProgressRing>
             </div>
-          </HeroCard>
 
-          <Card tone="surface" className="p-4 flex flex-col gap-2.5">
-            <div className="rounded-xl bg-raised border border-border p-3">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="font-label text-[12px] text-text-muted">Load under pots</span>
-                <span className="font-display text-[18px] text-text-primary tabular-nums">
-                  {metrics.loadUnderPots} kg/ft²
+            {/* Slab Load Telemetry */}
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-label text-[11px] uppercase tracking-wider text-text-muted">
+                  Slab Load
+                </span>
+                <span className={`px-2 py-0.5 rounded-full font-label text-[11px] ${loadStatus.tone}`}>
+                  {loadStatus.label}
                 </span>
               </div>
-              <p className="font-body text-[12px] text-text-muted mt-0.5">
-                Weight concentrated directly beneath the bags.
+
+              <dl className="grid grid-cols-2 gap-2">
+                <div className="rounded-xl bg-raised/60 border border-border p-2.5">
+                  <dt className="font-body text-[11px] text-text-muted">Total wet weight</dt>
+                  <dd className="font-mono text-[16px] font-bold text-text-primary tabular-nums mt-0.5">
+                    <AnimatedNumber value={metrics.wetKg} format={(n) => `${n} kg`} />
+                  </dd>
+                </div>
+                <div className="rounded-xl bg-raised/60 border border-border p-2.5">
+                  <dt className="font-body text-[11px] text-text-muted">Terrace avg</dt>
+                  <dd className="font-mono text-[16px] font-bold text-text-primary tabular-nums mt-0.5">
+                    {metrics.avgOverTerrace} <span className="text-[11px] font-normal">kg/ft²</span>
+                  </dd>
+                </div>
+              </dl>
+
+              <p className="font-body text-[11.5px] text-text-muted leading-snug">
+                Under-pot pressure: <strong className="font-mono text-text-primary">{metrics.loadUnderPots} kg/ft²</strong>. Keep 15&quot;+ bags along parapet beams on 2-inch brick risers.
               </p>
             </div>
 
-            <div className="rounded-xl bg-raised border border-border p-3">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="font-label text-[12px] text-text-muted">Average over terrace</span>
-                <span className="font-display text-[18px] text-text-primary tabular-nums">
-                  {metrics.avgOverTerrace} kg/ft²
-                </span>
-              </div>
-              <p className="font-body text-[12px] text-text-muted mt-0.5">
-                Spread across your {metrics.areaSqft} sq.ft. terrace area.
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-raised/50 border border-border p-3 text-[13px] font-body text-text-primary">
-              {metrics.shadedFullSun.length === 0 ? (
-                <span className="inline-flex items-start gap-2">
-                  <MaterialIcon name="verified" size={16} className="text-secondary shrink-0 mt-0.5" />
-                  <span>All sun-loving plants are in bright spots, and the drain corner is clear.</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-start gap-2">
-                  <MaterialIcon name="wb_twilight" size={16} className="text-status-warning shrink-0 mt-0.5" />
-                  <span>
-                    {metrics.shadedFullSun.length} sun-loving plant(s) are in the shade zone. Tap{' '}
-                    <strong>Move to Sun</strong> to fix automatically.
-                  </span>
-                </span>
+            {/* Actions */}
+            <div className="flex flex-col gap-2 pt-1">
+              {metrics.shadedFullSun.length > 0 && (
+                <BorderTrailAccent>
+                  <button
+                    type="button"
+                    onClick={handleResetLayout}
+                    className="w-full min-h-[40px] px-4 py-2 rounded-full bg-primary text-white font-label text-[13px] inline-flex items-center justify-center gap-1.5 hover:opacity-95 transition-opacity"
+                  >
+                    <MaterialIcon name="auto_fix_high" size={16} />
+                    <span>Move {metrics.shadedFullSun.length} sun-loving pots to sun</span>
+                  </button>
+                </BorderTrailAccent>
               )}
-            </div>
 
-            <p className="font-body text-[12px] text-text-muted">
-              Guide only, not a structural check. Keep heaviest 15&quot; bags near parapet walls or beams.
-            </p>
-          </Card>
+              <button
+                type="button"
+                onClick={handleResetLayout}
+                className="w-full min-h-[38px] px-3 py-1.5 rounded-full bg-raised border border-border hover:border-primary font-label text-[12.5px] text-text-primary inline-flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <MaterialIcon name="restart_alt" size={15} />
+                <span>Auto-arrange for {cfg.label}</span>
+              </button>
+            </div>
+          </div>
         </aside>
       </div>
     </div>
