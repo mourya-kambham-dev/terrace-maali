@@ -1,5 +1,7 @@
 import { m, useReducedMotion } from 'framer-motion';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { fetchUserProgress, saveUserProgress } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
 import { PlanResponseData, StartMode } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
@@ -42,21 +44,13 @@ interface SetupChecklistProps {
   selectedPlantIds: string[];
 }
 
-function readChecklistIds(storageKey: string): string[] {
-  try {
-    const raw = localStorage.getItem(storageKey);
-    return raw ? (JSON.parse(raw) as string[]) : [];
-  } catch {
-    return [];
-  }
-}
-
 export function SetupChecklist({
   plan,
   startMode,
   selectedPlantIds,
 }: SetupChecklistProps) {
   const { t } = useLang();
+  const { token } = useAuth();
   const shouldReduceMotion = useReducedMotion();
 
   const planSignature = useMemo(() => {
@@ -65,16 +59,31 @@ export function SetupChecklist({
     return `${startMode}_${sortedPlants}_${sortedBags}`;
   }, [plan.containers, selectedPlantIds, startMode]);
 
-  const storageKey = `terraceMaali_checklist_v1_${planSignature}`;
+  const progressKey = `checklist:${planSignature}`;
 
   const [checkedByKey, setCheckedByKey] = useState<Record<string, string[]>>({});
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [taskFilter, setTaskFilter] = useState<TaskFilter>('all');
   const [expandedTaskIds, setExpandedTaskIds] = useState<Record<string, boolean>>({});
   const [collapsedPhases, setCollapsedPhases] = useState<Record<string, boolean>>({});
 
+  useEffect(() => {
+    if (!token) return;
+    fetchUserProgress<{ ids?: string[] }>(token, progressKey)
+      .then((data) => {
+        setSyncError(null);
+        if (Array.isArray(data?.ids)) {
+          setCheckedByKey((prev) => ({ ...prev, [progressKey]: data.ids! }));
+        }
+      })
+      .catch((err) => {
+        setSyncError(err instanceof Error ? err.message : 'Could not load checklist progress.');
+      });
+  }, [token, progressKey]);
+
   const checkedIds = useMemo(
-    () => checkedByKey[storageKey] ?? readChecklistIds(storageKey),
-    [checkedByKey, storageKey]
+    () => checkedByKey[progressKey] ?? [],
+    [checkedByKey, progressKey]
   );
 
   const checkedSet = useMemo(() => new Set(checkedIds), [checkedIds]);
@@ -179,20 +188,22 @@ export function SetupChecklist({
     const next = checkedSet.has(taskId)
       ? checkedIds.filter((id) => id !== taskId)
       : [...checkedIds, taskId];
-    setCheckedByKey((prev) => ({ ...prev, [storageKey]: next }));
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // ignore storage errors
+    setCheckedByKey((prev) => ({ ...prev, [progressKey]: next }));
+    if (token) {
+      setSyncError(null);
+      saveUserProgress(token, progressKey, { ids: next }).catch((err) => {
+        setSyncError(err instanceof Error ? err.message : 'Could not save checklist progress.');
+      });
     }
   };
 
   const resetChecklist = () => {
-    setCheckedByKey((prev) => ({ ...prev, [storageKey]: [] }));
-    try {
-      localStorage.removeItem(storageKey);
-    } catch {
-      // ignore storage errors
+    setCheckedByKey((prev) => ({ ...prev, [progressKey]: [] }));
+    if (token) {
+      setSyncError(null);
+      saveUserProgress(token, progressKey, { ids: [] }).catch((err) => {
+        setSyncError(err instanceof Error ? err.message : 'Could not reset checklist progress.');
+      });
     }
   };
 
@@ -229,6 +240,11 @@ export function SetupChecklist({
 
   return (
     <section className="flex flex-col gap-4" aria-label={t.checklist.heading}>
+      {syncError && (
+        <div className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-2.5 font-body text-[13px] text-danger">
+          {syncError}
+        </div>
+      )}
       {/* Protocol Execution Header */}
       <div className="warm-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

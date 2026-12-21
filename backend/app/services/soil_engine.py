@@ -1,6 +1,7 @@
 import json
 import math
 import re
+import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
@@ -72,11 +73,52 @@ BUDGET_TIERS: dict[BudgetTier, tuple[int, str]] = {
 # ---------------------------------------------------------------------------
 
 
+CATALOG_CACHE_TTL_SECONDS = 60.0
+_catalog_cached_at: float = 0.0
+
+
+def clear_catalog_cache() -> None:
+    """Clear all cached catalog datasets so fresh rows are fetched from Supabase."""
+    global _catalog_cached_at
+    _load_json_file.cache_clear()
+    _cached_plants.cache_clear()
+    _cached_containers.cache_clear()
+    _cached_warnings.cache_clear()
+    _cached_basics_cards.cache_clear()
+    _cached_price_benchmarks.cache_clear()
+    _cached_worked_examples.cache_clear()
+    _catalog_cached_at = 0.0
+
+
+def _ensure_fresh_catalog_cache() -> None:
+    global _catalog_cached_at
+    now = time.monotonic()
+    if _catalog_cached_at == 0.0:
+        _catalog_cached_at = now
+    elif now - _catalog_cached_at >= CATALOG_CACHE_TTL_SECONDS:
+        clear_catalog_cache()
+        _catalog_cached_at = now
+
+
 @lru_cache(maxsize=8)
 def _load_json_file(filename: str) -> list[dict[str, Any]]:
-    """Read and parse a JSON array file from the local data directory."""
-    path = _DATA_DIR / filename
-    return json.loads(path.read_text(encoding="utf-8"))
+    """Read a catalog dataset directly from Supabase."""
+    from sqlmodel import Session, select
+    from app.db import get_engine
+    from app.models.db_models import CatalogDatasetRecord
+
+    dataset_name = filename.removesuffix(".json")
+    with Session(get_engine()) as session:
+        row = session.exec(
+            select(CatalogDatasetRecord).where(
+                CatalogDatasetRecord.dataset_name == dataset_name
+            )
+        ).first()
+        if row is None or not isinstance(row.items, list):
+            raise RuntimeError(
+                f"Catalog dataset '{dataset_name}' is missing in Supabase."
+            )
+        return row.items
 
 
 @lru_cache(maxsize=1)
@@ -106,21 +148,25 @@ def _cached_price_benchmarks() -> tuple[PriceBenchmark, ...]:
 
 def get_all_plants() -> list[Plant]:
     """Return all plants from the catalog."""
+    _ensure_fresh_catalog_cache()
     return list(_cached_plants())
 
 
 def get_all_containers() -> list[Container]:
     """Return all standard Indian HDPE grow-bag sizes."""
+    _ensure_fresh_catalog_cache()
     return list(_cached_containers())
 
 
 def get_all_warnings() -> list[WarningTip]:
     """Return all beginner buying traps and soil tips."""
+    _ensure_fresh_catalog_cache()
     return list(_cached_warnings())
 
 
 def get_basics_cards(topic: str | None = None) -> list[BasicsCard]:
     """Return 5-Minute Basics cards, optionally filtered by topic (case-insensitive)."""
+    _ensure_fresh_catalog_cache()
     cards = list(_cached_basics_cards())
     if topic is not None:
         normalized = topic.strip().lower()
@@ -131,6 +177,7 @@ def get_basics_cards(topic: str | None = None) -> list[BasicsCard]:
 
 def get_price_benchmarks() -> list[PriceBenchmark]:
     """Return market price benchmarks and live website verification links."""
+    _ensure_fresh_catalog_cache()
     return list(_cached_price_benchmarks())
 
 

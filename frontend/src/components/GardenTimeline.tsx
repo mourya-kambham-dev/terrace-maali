@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { fetchUserProgress, saveUserProgress } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { usePlanner } from '../context/PlannerContext';
 import { ApiPlant } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
@@ -21,15 +23,26 @@ function parseHarvestRange(daysStr?: string): [number, number] {
 }
 
 export function GardenTimeline() {
+  const { token } = useAuth();
   const { catalog, selectedEntries, planResult, season } = usePlanner();
-  const [completed, setCompleted] = useState<Record<string, boolean>>(() => {
-    try {
-      const raw = localStorage.getItem('terraceMaali_timeline_done_v1');
-      return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
-    } catch {
-      return {};
+  const [completed, setCompleted] = useState<Record<string, boolean>>({});
+  const [syncError, setSyncError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!token) {
+      setCompleted({});
+      return;
     }
-  });
+    fetchUserProgress<Record<string, boolean>>(token, 'timeline_done')
+      .then((data) => {
+        setCompleted(data || {});
+        setSyncError(null);
+      })
+      .catch((err) => {
+        setCompleted({});
+        setSyncError(err instanceof Error ? err.message : 'Could not load timeline progress.');
+      });
+  }, [token]);
 
   const plantsById = useMemo(() => {
     const map: Record<string, ApiPlant> = {};
@@ -48,10 +61,11 @@ export function GardenTimeline() {
   const toggleDone = (id: string) => {
     setCompleted((prev) => {
       const next = { ...prev, [id]: !prev[id] };
-      try {
-        localStorage.setItem('terraceMaali_timeline_done_v1', JSON.stringify(next));
-      } catch {
-        // ignore storage errors
+      if (token) {
+        setSyncError(null);
+        saveUserProgress(token, 'timeline_done', next).catch((err) => {
+          setSyncError(err instanceof Error ? err.message : 'Could not save timeline progress.');
+        });
       }
       return next;
     });
@@ -121,6 +135,11 @@ export function GardenTimeline() {
 
   return (
     <div className="flex flex-col gap-4">
+      {syncError && (
+        <div className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-2.5 font-body text-[13px] text-danger">
+          {syncError}
+        </div>
+      )}
       {/* 90-Day Visual Crop Bars */}
       <section className="rounded-2xl bg-surface border border-border p-4 flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

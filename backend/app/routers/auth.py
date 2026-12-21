@@ -7,8 +7,11 @@ import jwt
 from fastapi import APIRouter, HTTPException, status
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
+from sqlmodel import Session, select
 
 from app.config import settings
+from app.db import get_engine
+from app.models.db_models import OtpCodeRecord
 from app.models.schemas import (
     AuthResponse,
     AuthUser,
@@ -27,11 +30,47 @@ RATE_LIMIT_MAX_IP_REQUESTS = 15
 RATE_LIMIT_WINDOW_SECONDS = 15 * 60
 MAX_OTP_VERIFY_ATTEMPTS = 5
 
-# In-memory stores (swap for SQLite / Upstash Redis if scaling past 1 worker)
-# _otp_store maps email -> (otp_code, expires_at, failed_attempts)
-_otp_store: dict[str, tuple[str, float, int]] = {}
+# In-memory rate-limit sliding windows (ephemeral per-instance throttling)
 _otp_rate_limit_store: dict[str, list[float]] = {}
 _ip_rate_limit_store: dict[str, list[float]] = {}
+
+
+def _get_otp_engine():
+    return get_engine()
+
+
+def _save_otp_record(email: str, otp_code: str, expires_at: float, failed_attempts: int = 0) -> None:
+    with Session(_get_otp_engine()) as session:
+        row = session.exec(select(OtpCodeRecord).where(OtpCodeRecord.email == email)).first()
+        if row is None:
+            row = OtpCodeRecord(
+                email=email,
+                otp_code=otp_code,
+                expires_at=expires_at,
+                failed_attempts=failed_attempts,
+            )
+        else:
+            row.otp_code = otp_code
+            row.expires_at = expires_at
+            row.failed_attempts = failed_attempts
+        session.add(row)
+        session.commit()
+
+
+def _get_otp_record(email: str) -> tuple[str, float, int] | None:
+    with Session(_get_otp_engine()) as session:
+        row = session.exec(select(OtpCodeRecord).where(OtpCodeRecord.email == email)).first()
+        if row is None:
+            return None
+        return (row.otp_code, row.expires_at, row.failed_attempts)
+
+
+def _delete_otp_record(email: str) -> None:
+    with Session(_get_otp_engine()) as session:
+        row = session.exec(select(OtpCodeRecord).where(OtpCodeRecord.email == email)).first()
+        if row is not None:
+            session.delete(row)
+            session.commit()
 
 
 def _normalize_email(raw_email: str) -> str:
@@ -64,17 +103,21 @@ def _create_session_token(
 
 
 def reset_auth_stores() -> None:
-    """Clear in-memory OTP and rate-limit stores (used by tests)."""
-    _otp_store.clear()
+    """Clear rate-limit stores (used by tests)."""
     _otp_rate_limit_store.clear()
     _ip_rate_limit_store.clear()
 
 
 def _purge_expired_stores(now: float) -> None:
-    """Evict expired OTP and sliding-window rate-limit records."""
-    expired_emails = [key for key, (_, exp, _) in _otp_store.items() if now > exp]
-    for key in expired_emails:
-        _otp_store.pop(key, None)
+    """Evict expired OTPs and sliding-window rate-limit records."""
+    with Session(_get_otp_engine()) as session:
+        expired_rows = session.exec(
+            select(OtpCodeRecord).where(OtpCodeRecord.expires_at < now)
+        ).all()
+        for row in expired_rows:
+            session.delete(row)
+        if expired_rows:
+            session.commit()
 
     for store in (_otp_rate_limit_store, _ip_rate_limit_store):
         stale_keys: list[str] = []
@@ -134,7 +177,7 @@ def send_otp(payload: SendOtpRequest) -> SendOtpResponse:
             detail=str(exc),
         ) from exc
 
-    _otp_store[email] = (otp_code, expires_at, 0)
+    _save_otp_record(email, otp_code, expires_at, 0)
     recent_attempts.append(now)
     _otp_rate_limit_store[email] = recent_attempts
 
@@ -148,7 +191,7 @@ def send_otp(payload: SendOtpRequest) -> SendOtpResponse:
 def verify_otp(payload: VerifyOtpRequest) -> AuthResponse:
     """Verify a 6-digit email OTP and issue a signed HS256 JWT session token."""
     email = _normalize_email(payload.email)
-    record = _otp_store.get(email)
+    record = _get_otp_record(email)
 
     if record is None:
         raise HTTPException(
@@ -158,7 +201,7 @@ def verify_otp(payload: VerifyOtpRequest) -> AuthResponse:
 
     expected_otp, expires_at, failed_attempts = record
     if time.time() > expires_at:
-        _otp_store.pop(email, None)
+        _delete_otp_record(email)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Your verification code has expired. Please request a new OTP.",
@@ -167,18 +210,18 @@ def verify_otp(payload: VerifyOtpRequest) -> AuthResponse:
     if not secrets.compare_digest(payload.otp, expected_otp):
         next_attempts = failed_attempts + 1
         if next_attempts >= MAX_OTP_VERIFY_ATTEMPTS:
-            _otp_store.pop(email, None)
+            _delete_otp_record(email)
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="Too many incorrect OTP attempts. Please request a new verification code.",
             )
-        _otp_store[email] = (expected_otp, expires_at, next_attempts)
+        _save_otp_record(email, expected_otp, expires_at, next_attempts)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid verification code. Please check and try again.",
         )
 
-    _otp_store.pop(email, None)
+    _delete_otp_record(email)
     display_name = email.split("@", 1)[0]
     token = _create_session_token(
         email=email,

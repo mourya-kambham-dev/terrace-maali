@@ -1,3 +1,4 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, {
   createContext,
   useCallback,
@@ -9,11 +10,13 @@ import React, {
 } from 'react';
 import {
   calculatePlan,
+  createSavedPlan,
   fetchCities,
   fetchClimateAdvice,
   fetchContainers,
   fetchPlants,
   fetchPriceBenchmarks,
+  fetchSavedPlans,
   fetchWorkedExamples,
 } from '../api/client';
 import { useAuth } from './AuthContext';
@@ -35,7 +38,6 @@ import {
   UnitCostOverrides,
   WorkedExample,
 } from '../types/garden';
-import { addSavedPlanForUser, readSavedPlansForUser } from '../utils/savedPlans';
 
 const DRAFT_STORAGE_KEY = 'terraceMaali_draft_v1';
 
@@ -134,11 +136,9 @@ interface PlannerContextValue {
 const PlannerContext = createContext<PlannerContextValue | undefined>(undefined);
 
 export function PlannerProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { token } = useAuth();
+  const queryClient = useQueryClient();
   const [draft, setDraft] = useState<DraftState>(() => loadDraft());
-  const [savedCount, setSavedCount] = useState<number>(() =>
-    readSavedPlansForUser(user?.email).length
-  );
   const [returnToSave, setReturnToSave] = useState(false);
   const [autoSaveOnMount, setAutoSaveOnMount] = useState(false);
 
@@ -155,13 +155,20 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
 
   const requestSeqRef = useRef(0);
 
-  const refreshSavedCount = useCallback(() => {
-    setSavedCount(readSavedPlansForUser(user?.email).length);
-  }, [user?.email]);
+  const plansQueryKey = useMemo(() => ['garden', 'plans', token] as const, [token]);
 
-  useEffect(() => {
-    refreshSavedCount();
-  }, [refreshSavedCount]);
+  const { data: savedPlansData = [] } = useQuery({
+    queryKey: plansQueryKey,
+    queryFn: () => fetchSavedPlans(token!),
+    enabled: Boolean(token),
+  });
+
+  const savedCount = token ? savedPlansData.length : 0;
+
+  const refreshSavedCount = useCallback(() => {
+    if (!token) return;
+    queryClient.invalidateQueries({ queryKey: plansQueryKey });
+  }, [queryClient, plansQueryKey, token]);
 
   useEffect(() => {
     try {
@@ -430,25 +437,35 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
 
   const savePlanToStorage = useCallback(
     (currentPlan: PlanResponseData) => {
-      try {
-        const record: SavedPlanRecord = {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          savedAt: new Date().toISOString(),
-          userEmail: user?.email ?? 'guest',
-          startMode: draft.startMode,
-          budgetTier: draft.budgetTier,
-          sunlightBand: draft.sunlightBand,
-          selectedPlants: draft.selectedPlants,
-          potOverrides: draft.potOverrides,
-          plan: currentPlan,
-        };
-        const count = addSavedPlanForUser(record);
-        setSavedCount(count);
-      } catch {
-        // ignore storage errors
-      }
+      if (!token) return;
+      createSavedPlan(token, {
+        startMode: draft.startMode,
+        budgetTier: draft.budgetTier,
+        sunlightBand: draft.sunlightBand,
+        selectedPlants: draft.selectedPlants,
+        potOverrides: draft.potOverrides,
+        plan: currentPlan,
+      })
+        .then((created) => {
+          queryClient.setQueryData<SavedPlanRecord[]>(plansQueryKey, (prev = []) => [
+            created,
+            ...prev,
+          ]);
+        })
+        .catch((err) => {
+          setPlanError(err instanceof Error ? err.message : 'Failed to save plan to Supabase.');
+        });
     },
-    [draft.budgetTier, draft.potOverrides, draft.selectedPlants, draft.startMode, draft.sunlightBand, user?.email]
+    [
+      draft.budgetTier,
+      draft.potOverrides,
+      draft.selectedPlants,
+      draft.startMode,
+      draft.sunlightBand,
+      plansQueryKey,
+      queryClient,
+      token,
+    ]
   );
 
   const recalculate = useCallback(() => {

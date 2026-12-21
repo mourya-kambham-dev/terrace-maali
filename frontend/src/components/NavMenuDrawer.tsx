@@ -12,6 +12,7 @@ interface NavMenuDrawerProps {
   savedCount: number;
   onClose: () => void;
   onOpenPlanner?: () => void;
+  onOpenGarden?: () => void;
   onOpenSaved: () => void;
   onOpenLogin: () => void;
   onOpenBasics?: () => void;
@@ -25,6 +26,7 @@ export function NavMenuDrawer({
   savedCount,
   onClose,
   onOpenPlanner,
+  onOpenGarden,
   onOpenSaved,
   onOpenLogin,
   onOpenBasics,
@@ -100,6 +102,25 @@ export function NavMenuDrawer({
 
               {/* 3 Main Navigation Items: Planner, Learn, Saved */}
               <section className="flex flex-col gap-2">
+                {onOpenGarden && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenGarden();
+                    }}
+                    className="w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-raised border border-border text-text-primary font-label text-[14px] flex items-center justify-between gap-2 hover:border-selected-border transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <MaterialIcon name="potted_plant" size={18} className="text-primary" />
+                      <span>My Garden</span>
+                    </span>
+                    {!isAuthenticated && (
+                      <MaterialIcon name="lock" size={15} className="text-text-muted" />
+                    )}
+                  </button>
+                )}
+
                 {onOpenPlanner && (
                   <button
                     type="button"
@@ -113,6 +134,9 @@ export function NavMenuDrawer({
                       <MaterialIcon name="calculate" size={18} className="text-primary" />
                       <span>Planner</span>
                     </span>
+                    {!isAuthenticated && (
+                      <MaterialIcon name="lock" size={15} className="text-text-muted" />
+                    )}
                   </button>
                 )}
 
@@ -149,6 +173,9 @@ export function NavMenuDrawer({
                           <MaterialIcon name="checklist" size={18} className="text-secondary" />
                           <span>Setup Checklist</span>
                         </span>
+                        {!isAuthenticated && (
+                          <MaterialIcon name="lock" size={15} className="text-text-muted" />
+                        )}
                       </button>
                     )}
                     {onOpenCare && (

@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+import { deleteSavedPlanApi, fetchSavedPlans } from '../api/client';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { PageHeroHeader } from '../components/PageHeroHeader';
 import { PlantVisualThumb } from '../components/PlantVisualThumb';
@@ -8,7 +10,6 @@ import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
 import { PAGE_HERO_IMAGES } from '../data/plantPhotos';
 import { SavedPlanRecord } from '../types/garden';
-import { deleteSavedPlanForUser, readSavedPlansForUser } from '../utils/savedPlans';
 
 interface SavedPlansPageProps {
   onBack: () => void;
@@ -37,26 +38,32 @@ export function SavedPlansPage({
   onPlansChanged,
 }: SavedPlansPageProps) {
   const { t } = useLang();
-  const { user } = useAuth();
+  const { token } = useAuth();
   const { formatWhole } = useCurrency();
-  const [plans, setPlans] = useState<SavedPlanRecord[]>(() =>
-    readSavedPlansForUser(user?.email)
-  );
+  const queryClient = useQueryClient();
   const [compareKeys, setCompareKeys] = useState<string[]>([]);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setPlans(readSavedPlansForUser(user?.email));
-    setCompareKeys([]);
-  }, [user?.email]);
+  const plansQueryKey = useMemo(() => ['garden', 'plans', token] as const, [token]);
 
-  const handleDelete = (id: string, index: number, key: string) => {
+  const { data: plans = [] } = useQuery({
+    queryKey: plansQueryKey,
+    queryFn: () => fetchSavedPlans(token!),
+    enabled: Boolean(token),
+  });
+
+  const handleDelete = async (id: string, _index: number, key: string) => {
+    if (!token || !id) return;
+    setActionError(null);
     try {
-      const next = deleteSavedPlanForUser(id, index, user?.email);
-      setPlans(next);
+      await deleteSavedPlanApi(token, id);
+      queryClient.setQueryData<SavedPlanRecord[]>(plansQueryKey, (prev = []) =>
+        prev.filter((p) => p.id !== id)
+      );
       setCompareKeys((prev) => prev.filter((k) => k !== key));
       onPlansChanged?.();
-    } catch {
-      // ignore storage errors
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to delete saved plan.');
     }
   };
 
@@ -98,6 +105,11 @@ export function SavedPlansPage({
       />
 
       <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-4">
+        {actionError && (
+          <div className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 font-body text-[13px] text-danger">
+            {actionError}
+          </div>
+        )}
         {plans.length >= 2 && (
           <div className="flex items-center justify-between gap-2 px-1">
             <p className="font-body text-[13px] text-text-muted inline-flex items-center gap-1.5">

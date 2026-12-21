@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { AuthResponse, AuthUser } from '../types/garden';
 
 const AUTH_STORAGE_KEY = 'terraceMaali_auth_v1';
@@ -49,6 +49,19 @@ function loadStoredAuth(): StoredAuth | null {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authState, setAuthState] = useState<StoredAuth | null>(() => loadStoredAuth());
+
+  useEffect(() => {
+    const onUnauthorized = () => {
+      setAuthState(null);
+      try {
+        localStorage.removeItem(AUTH_STORAGE_KEY);
+      } catch {
+        // ignore storage errors
+      }
+    };
+    window.addEventListener('terracemaali:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('terraceMaali:unauthorized', onUnauthorized);
+  }, []);
 
   const value = useMemo<AuthContextValue>(() => {
     const login = (auth: AuthResponse) => {

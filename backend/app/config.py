@@ -34,6 +34,7 @@ class Settings:
     smtp_username: str = os.getenv("SMTP_USERNAME", "")
     smtp_password: str = os.getenv("SMTP_PASSWORD", "")
     smtp_use_tls: bool = os.getenv("SMTP_USE_TLS", "true").lower() in {"1", "true", "yes"}
+    database_url: str = os.getenv("DATABASE_URL", "")
 
     def validate_production_secrets(self) -> None:
         """Fail fast in production if JWT_SECRET is missing or uses a dev placeholder."""

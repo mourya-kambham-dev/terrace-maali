@@ -436,3 +436,51 @@ export interface OptimizePlanResponse {
   first_harvest_days: number;
   summary: string;
 }
+
+export type PotStage = 'seedling' | 'vegetative' | 'flowering' | 'fruiting' | 'harvested';
+export type CareAction = 'watered' | 'fertilized' | 'neem_spray' | 'pruned' | 'harvested';
+
+export interface CareLogItem {
+  id: string;
+  action: CareAction | string;
+  notes?: string | null;
+  logged_at: string;
+}
+
+export interface GardenPot {
+  id: string;
+  plant_id: string;
+  plant_name: string;
+  container_id: string;
+  nickname?: string | null;
+  planted_at: string;
+  days_since_planted: number;
+  stage: PotStage | string;
+  notes?: string | null;
+  harvest_window: string;
+  last_watered_at?: string | null;
+  days_since_watered?: number | null;
+  next_action: string;
+  needs_attention: boolean;
+  recent_logs: CareLogItem[];
+}
+
+export interface CreatePotPayload {
+  plant_id: string;
+  container_id: string;
+  nickname?: string;
+  planted_at?: string;
+  stage?: PotStage;
+  notes?: string;
+}
+
+export interface UpdatePotPayload {
+  nickname?: string;
+  stage?: PotStage;
+  notes?: string;
+}
+
+export interface CreateCareLogPayload {
+  action: CareAction;
+  notes?: string;
+}

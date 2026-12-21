@@ -1,6 +1,7 @@
 import { AnimatePresence, m, PanInfo } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchBasicsCards } from '../api/client';
+import { fetchBasicsCards, fetchUserProgress, saveUserProgress } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { BasicsInteractiveLab } from '../components/BasicsInteractiveLab';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { PageHeroHeader } from '../components/PageHeroHeader';
@@ -84,19 +85,6 @@ function TopicVisualCue({ topic }: { topic: BasicsTopic }) {
 
 type TopicFilter = 'all' | BasicsTopic;
 
-const READ_STORAGE_KEY = 'terraceMaali_basics_read_v1';
-
-function loadReadIds(): Set<string> {
-  try {
-    const raw = localStorage.getItem(READ_STORAGE_KEY);
-    if (!raw) return new Set();
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? new Set(parsed.filter((x) => typeof x === 'string')) : new Set();
-  } catch {
-    return new Set();
-  }
-}
-
 interface BasicsDeckProps {
   embedded?: boolean;
   initialTopic?: TopicFilter;
@@ -104,12 +92,27 @@ interface BasicsDeckProps {
 
 export function BasicsDeck({ embedded = false, initialTopic = 'all' }: BasicsDeckProps) {
   const { t } = useLang();
+  const { token, isAuthenticated } = useAuth();
   const [activeTopic, setActiveTopic] = useState<TopicFilter>(initialTopic);
   const [allCards, setAllCards] = useState<BasicsCard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(1);
-  const [readIds, setReadIds] = useState<Set<string>>(() => loadReadIds());
+  const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
   const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    if (!token) {
+      setReadIds(new Set());
+      return;
+    }
+    fetchUserProgress<{ ids?: string[] }>(token, 'basics_read')
+      .then((data) => {
+        if (Array.isArray(data?.ids)) {
+          setReadIds(new Set(data.ids.filter((x) => typeof x === 'string')));
+        }
+      })
+      .catch(() => {});
+  }, [token]);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -154,19 +157,22 @@ export function BasicsDeck({ embedded = false, initialTopic = 'all' }: BasicsDec
 
   const activeCard = cards[currentIndex];
 
-  const markCardRead = useCallback((id: string) => {
-    setReadIds((prev) => {
-      if (prev.has(id)) return prev;
-      const next = new Set(prev);
-      next.add(id);
-      try {
-        localStorage.setItem(READ_STORAGE_KEY, JSON.stringify([...next]));
-      } catch {
-        // Ignore storage errors
-      }
-      return next;
-    });
-  }, []);
+  const markCardRead = useCallback(
+    (id: string) => {
+      setReadIds((prev) => {
+        if (prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.add(id);
+        if (token) {
+          saveUserProgress(token, 'basics_read', { ids: [...next] }).catch((err) => {
+            setError(err instanceof Error ? err.message : 'Could not save reading progress.');
+          });
+        }
+        return next;
+      });
+    },
+    [token]
+  );
 
   useEffect(() => {
     if (activeCard) {
@@ -303,6 +309,7 @@ export function BasicsDeck({ embedded = false, initialTopic = 'all' }: BasicsDec
           <div className="flex items-center justify-between text-[13px] font-label text-text-muted tabular-nums">
             <span>
               {readInDeckCount} of {cards.length} read
+              {!isAuthenticated && ' · Sign in to save progress'}
             </span>
             <span className="inline-flex items-center gap-1">
               <MaterialIcon name="schedule" size={15} />

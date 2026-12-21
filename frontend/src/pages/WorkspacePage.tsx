@@ -1,6 +1,6 @@
 import { m } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { calculatePlan, fetchContainers, fetchPlants, PlantQueryFilters } from '../api/client';
+import { calculatePlan, createSavedPlan, fetchContainers, fetchPlants, PlantQueryFilters } from '../api/client';
 import { MaterialIcon } from '../components/MaterialIcon';
 import { PlantCard } from '../components/PlantCard';
 import { ShoppingListDrawer } from '../components/ShoppingListDrawer';
@@ -14,11 +14,9 @@ import {
   PlanResponseData,
   PlantFilter,
   PlantId,
-  SavedPlanRecord,
   StartMode,
   SunlightBand,
 } from '../types/garden';
-import { addSavedPlanForUser } from '../utils/savedPlans';
 
 const SKELETON_SLOTS = ['ws1', 'ws2', 'ws3', 'ws4', 'ws5', 'ws6'] as const;
 
@@ -77,7 +75,7 @@ export function WorkspacePage({
 }: WorkspacePageProps) {
   const { t } = useLang();
   const { formatWhole } = useCurrency();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, token } = useAuth();
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [activeFilter, setActiveFilter] = useState<PlantFilter>('all');
@@ -195,24 +193,24 @@ export function WorkspacePage({
 
   const persistPlanToLocalStorage = useCallback(
     (currentPlan: PlanResponseData) => {
-      try {
-        const record: SavedPlanRecord = {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          savedAt: new Date().toISOString(),
-          userEmail: user?.email ?? 'guest',
-          startMode,
-          budgetTier,
-          sunlightBand,
-          selectedPlants,
-          potOverrides,
-          plan: currentPlan,
-        };
-        addSavedPlanForUser(record);
-        onSavedCountChange();
-      } catch {
-        // ignore storage errors
-      }
-      setStatusMessage(t.result.statusPlanSaved);
+      if (!token) return;
+      createSavedPlan(token, {
+        startMode,
+        budgetTier,
+        sunlightBand,
+        selectedPlants,
+        potOverrides,
+        plan: currentPlan,
+      })
+        .then(() => {
+          onSavedCountChange();
+          setStatusMessage(t.result.statusPlanSaved);
+        })
+        .catch((err) => {
+          setStatusMessage(
+            err instanceof Error ? err.message : 'Could not save plan to Supabase.'
+          );
+        });
     },
     [
       budgetTier,
@@ -222,7 +220,7 @@ export function WorkspacePage({
       startMode,
       sunlightBand,
       t.result.statusPlanSaved,
-      user?.email,
+      token,
     ]
   );
 

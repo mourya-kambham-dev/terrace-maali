@@ -70,7 +70,9 @@ def test_http_otp_verify_lockout_after_five_failed_attempts() -> None:
     send_res = client.post("/auth/send-otp", json={"email": email})
     assert send_res.status_code == 200
 
-    otp_code, _, _ = auth_router._otp_store[email]
+    record = auth_router._get_otp_record(email)
+    assert record is not None
+    otp_code, _, _ = record
     wrong_otp = "000000" if otp_code != "000000" else "999999"
 
     for _ in range(4):
@@ -79,7 +81,7 @@ def test_http_otp_verify_lockout_after_five_failed_attempts() -> None:
 
     fifth_res = client.post("/auth/verify-otp", json={"email": email, "otp": wrong_otp})
     assert fifth_res.status_code == 429
-    assert email not in auth_router._otp_store
+    assert auth_router._get_otp_record(email) is None
 
 
 def test_http_care_symptoms_and_diagnose_endpoints() -> None:

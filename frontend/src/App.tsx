@@ -1,8 +1,10 @@
 import { GoogleOAuthProvider } from '@react-oauth/google';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { domAnimation, LazyMotion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
+import { MemberGateCard } from './components/MemberGateCard';
 import { PageHeroHeader } from './components/PageHeroHeader';
 import { TerraceGridPlanner } from './components/TerraceGridPlanner';
 import { PAGE_HERO_IMAGES } from './data/plantPhotos';
@@ -17,11 +19,22 @@ import { ChecklistPage } from './pages/ChecklistPage';
 import { DesktopWorkbench } from './pages/DesktopWorkbench';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
+import { MyGardenPage } from './pages/MyGardenPage';
 import { SavedPlansPage } from './pages/SavedPlansPage';
 import { WorkedExamplesPage } from './pages/WorkedExamplesPage';
 
 const GOOGLE_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_CLIENT_ID || 'placeholder-client-id.apps.googleusercontent.com';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 function useIsDesktop(): boolean {
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
@@ -42,7 +55,8 @@ function useIsDesktop(): boolean {
 function AppRoutes() {
   const navigate = useNavigate();
   const isDesktop = useIsDesktop();
-  const { isAuthenticated: _isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
+  const [postLoginPath, setPostLoginPath] = useState<string | null>(null);
   const {
     openSavedPlan,
     applyWorkedExample,
@@ -51,6 +65,22 @@ function AppRoutes() {
     setReturnToSave,
     setAutoSaveOnMount,
   } = usePlanner();
+
+  const requireMember = (featureName: string, targetPath: string, element: ReactNode) => {
+    if (isAuthenticated) return element;
+    return (
+      <div className="min-h-[80dvh] flex items-center justify-center bg-bg">
+        <MemberGateCard
+          featureName={featureName}
+          onSignIn={() => {
+            setPostLoginPath(targetPath);
+            navigate('/login');
+          }}
+          onBackToPlanner={() => navigate('/examples')}
+        />
+      </div>
+    );
+  };
 
   const renderDesktopWorkbench = () => (
     <DesktopWorkbench
@@ -80,7 +110,7 @@ function AppRoutes() {
 
         <Route
           path="/planner"
-          element={renderDesktopWorkbench()}
+          element={requireMember('Terrace Planner', '/planner', renderDesktopWorkbench())}
         />
 
         <Route
@@ -95,7 +125,7 @@ function AppRoutes() {
 
         <Route
           path="/plan"
-          element={renderDesktopWorkbench()}
+          element={requireMember('Terrace Planner', '/plan', renderDesktopWorkbench())}
         />
 
         <Route
@@ -128,7 +158,11 @@ function AppRoutes() {
         />
         <Route
           path="/checklist"
-          element={<ChecklistPage onOpenPlanner={() => navigate('/examples')} />}
+          element={requireMember(
+            'Day 1–30 Setup Checklist',
+            '/checklist',
+            <ChecklistPage onOpenPlanner={() => navigate('/examples')} />
+          )}
         />
 
         <Route
@@ -141,12 +175,17 @@ function AppRoutes() {
                   setReturnToSave(false);
                   setAutoSaveOnMount(true);
                   navigate(isDesktop ? '/planner' : '/plan');
+                } else if (postLoginPath) {
+                  const dest = postLoginPath;
+                  setPostLoginPath(null);
+                  navigate(dest);
                 } else {
-                  navigate('/examples');
+                  navigate('/garden');
                 }
               }}
               onSkipGuest={() => {
                 setReturnToSave(false);
+                setPostLoginPath(null);
                 navigate('/examples');
               }}
             />
@@ -155,7 +194,9 @@ function AppRoutes() {
 
         <Route
           path="/saved"
-          element={
+          element={requireMember(
+            'Saved Plans',
+            '/saved',
             <SavedPlansPage
               onBack={() => navigate(isDesktop ? '/planner' : '/')}
               onStartNew={() => navigate('/examples')}
@@ -165,12 +206,26 @@ function AppRoutes() {
               }}
               onPlansChanged={refreshSavedCount}
             />
-          }
+          )}
+        />
+
+        <Route
+          path="/garden"
+          element={requireMember(
+            'My Garden Tracker',
+            '/garden',
+            <MyGardenPage
+              onRequireAuth={() => navigate('/login')}
+              onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/examples')}
+            />
+          )}
         />
 
         <Route
           path="/grid"
-          element={
+          element={requireMember(
+            'Sun-Path Terrace Floorplan',
+            '/grid',
             <div className="step-enter w-full bg-bg min-h-[100dvh] flex flex-col">
               <PageHeroHeader
                 compact
@@ -183,7 +238,7 @@ function AppRoutes() {
                 <TerraceGridPlanner />
               </div>
             </div>
-          }
+          )}
         />
 
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -194,22 +249,24 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-      <LazyMotion features={domAnimation}>
-        <ThemeProvider>
-          <CurrencyProvider>
-            <AuthProvider>
-              <LangProvider>
-                <PlannerProvider>
-                  <BrowserRouter>
-                    <AppRoutes />
-                  </BrowserRouter>
-                </PlannerProvider>
-              </LangProvider>
-            </AuthProvider>
-          </CurrencyProvider>
-        </ThemeProvider>
-      </LazyMotion>
-    </GoogleOAuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+        <LazyMotion features={domAnimation}>
+          <ThemeProvider>
+            <CurrencyProvider>
+              <AuthProvider>
+                <LangProvider>
+                  <PlannerProvider>
+                    <BrowserRouter>
+                      <AppRoutes />
+                    </BrowserRouter>
+                  </PlannerProvider>
+                </LangProvider>
+              </AuthProvider>
+            </CurrencyProvider>
+          </ThemeProvider>
+        </LazyMotion>
+      </GoogleOAuthProvider>
+    </QueryClientProvider>
   );
 }

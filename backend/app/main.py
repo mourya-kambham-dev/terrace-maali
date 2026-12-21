@@ -3,8 +3,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import settings
+from app.db import check_db_connection
 from app.models.schemas import HealthResponse
-from app.routers import auth, calculator, care, intelligence, plants
+from app.routers import auth, calculator, care, garden, intelligence, plants
+from app.services.soil_engine import clear_catalog_cache
 
 app = FastAPI(title=settings.app_name)
 
@@ -39,9 +41,24 @@ app.include_router(plants.router)
 app.include_router(calculator.router)
 app.include_router(care.router)
 app.include_router(intelligence.router)
+app.include_router(garden.router)
 
 
 @app.get("/api/health", response_model=HealthResponse)
 def health_check() -> HealthResponse:
     """Return service health status."""
+    return HealthResponse(status="ok")
+
+
+@app.get("/api/health/db", response_model=HealthResponse)
+def db_health_check() -> HealthResponse:
+    """Verify live database connectivity."""
+    check_db_connection()
+    return HealthResponse(status="ok")
+
+
+@app.post("/api/health/refresh-catalogs", response_model=HealthResponse)
+def refresh_catalogs() -> HealthResponse:
+    """Clear in-memory catalog cache so Supabase edits take effect immediately."""
+    clear_catalog_cache()
     return HealthResponse(status="ok")

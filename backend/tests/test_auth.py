@@ -4,6 +4,8 @@ import time
 import jwt
 import pytest
 from fastapi import HTTPException
+from sqlalchemy.pool import StaticPool
+from sqlmodel import SQLModel, create_engine
 
 from app.config import settings
 from app.main import app
@@ -12,8 +14,15 @@ from app.routers import auth as auth_router
 
 
 @pytest.fixture(autouse=True)
-def _clean_auth_stores() -> None:
+def _clean_auth_stores(monkeypatch: pytest.MonkeyPatch) -> None:
     auth_router.reset_auth_stores()
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    SQLModel.metadata.create_all(engine)
+    monkeypatch.setattr(auth_router, "_get_otp_engine", lambda: engine)
 
 
 def test_valid_otp_and_jwt_issuance() -> None:
@@ -21,7 +30,9 @@ def test_valid_otp_and_jwt_issuance() -> None:
     send_res = auth_router.send_otp(SendOtpRequest(email=email))
     assert send_res.expires_in_minutes == settings.otp_expiry_minutes
 
-    otp_code, _, _ = auth_router._otp_store[email]
+    record = auth_router._get_otp_record(email)
+    assert record is not None
+    otp_code, _, _ = record
     assert len(otp_code) == 6
 
     auth_res = auth_router.verify_otp(VerifyOtpRequest(email=email, otp=otp_code))
@@ -37,16 +48,18 @@ def test_valid_otp_and_jwt_issuance() -> None:
     )
     assert decoded["sub"] == email
     assert decoded["preferred_lang"] == "en"
-    assert email not in auth_router._otp_store
+    assert auth_router._get_otp_record(email) is None
 
 
 def test_expired_otp_rejected() -> None:
     email = "expired@example.com"
     auth_router.send_otp(SendOtpRequest(email=email))
-    otp_code, _, _ = auth_router._otp_store[email]
+    record = auth_router._get_otp_record(email)
+    assert record is not None
+    otp_code, _, _ = record
 
     # Force expiry into the past
-    auth_router._otp_store[email] = (otp_code, time.time() - 10, 0)
+    auth_router._save_otp_record(email, otp_code, time.time() - 10, 0)
 
     with pytest.raises(HTTPException) as exc_info:
         auth_router.verify_otp(VerifyOtpRequest(email=email, otp=otp_code))
@@ -57,7 +70,9 @@ def test_expired_otp_rejected() -> None:
 def test_invalid_otp_rejected() -> None:
     email = "wrong@example.com"
     auth_router.send_otp(SendOtpRequest(email=email))
-    otp_code, _, _ = auth_router._otp_store[email]
+    record = auth_router._get_otp_record(email)
+    assert record is not None
+    otp_code, _, _ = record
     wrong_otp = "000000" if otp_code != "000000" else "999999"
 
     with pytest.raises(HTTPException) as exc_info:
@@ -118,7 +133,7 @@ def test_production_without_email_provider_fails_503(monkeypatch: pytest.MonkeyP
     with pytest.raises(HTTPException) as exc_info:
         auth_router.send_otp(SendOtpRequest(email="prod@example.com"))
     assert exc_info.value.status_code == 503
-    assert "prod@example.com" not in auth_router._otp_store
+    assert auth_router._get_otp_record("prod@example.com") is None
 
 
 def test_send_otp_uses_resend_when_configured(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -142,9 +157,10 @@ def test_send_otp_uses_resend_when_configured(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_expired_otp_entries_are_purged_on_next_send() -> None:
-    auth_router._otp_store["stale@example.com"] = ("123456", time.time() - 30, 0)
+    auth_router._save_otp_record("stale@example.com", "123456", time.time() - 30, 0)
     auth_router.send_otp(SendOtpRequest(email="fresh@example.com"))
-    assert "stale@example.com" not in auth_router._otp_store
+    assert auth_router._get_otp_record("stale@example.com") is None
+    assert auth_router._get_otp_record("fresh@example.com") is not None
 
 
 def test_smtp_error_returns_503_without_storing_otp(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -159,6 +175,6 @@ def test_smtp_error_returns_503_without_storing_otp(monkeypatch: pytest.MonkeyPa
         auth_router.send_otp(SendOtpRequest(email="smtpfail@example.com"))
     assert exc_info.value.status_code == 503
     assert "smtp" in exc_info.value.detail.lower()
-    assert "smtpfail@example.com" not in auth_router._otp_store
+    assert auth_router._get_otp_record("smtpfail@example.com") is None
 
 

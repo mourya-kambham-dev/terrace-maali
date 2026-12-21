@@ -9,13 +9,18 @@ import {
   CityClimateProfile,
   CityId,
   ClimateAdviceResponse,
+  CreateCareLogPayload,
+  CreatePotPayload,
+  GardenPot,
   OptimizePlanRequest,
   OptimizePlanResponse,
   PlanRequestPayload,
   PlanResponseData,
   PriceBenchmark,
+  SavedPlanRecord,
   Season,
   SendOtpResponse,
+  UpdatePotPayload,
   WorkedExample,
 } from '../types/garden';
 
@@ -54,6 +59,9 @@ async function requestJson<T>(
 ): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, init);
   if (!response.ok) {
+    if (response.status === 401 && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('terracemaali:unauthorized'));
+    }
     throw new Error(
       await extractErrorMessage(response, `${fallbackError} (${response.status})`)
     );
@@ -189,6 +197,170 @@ export function loginWithGoogle(idToken: string): Promise<AuthResponse> {
     { id_token: idToken },
     'Google Sign-In failed'
   );
+}
+
+export function fetchGardenPots(token: string): Promise<GardenPot[]> {
+  return requestJson<GardenPot[]>('/api/garden/pots', 'Failed to load your pots', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export function createGardenPot(token: string, payload: CreatePotPayload): Promise<GardenPot> {
+  return requestJson<GardenPot>('/api/garden/pots', 'Failed to add pot', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateGardenPot(
+  token: string,
+  potId: string,
+  payload: UpdatePotPayload
+): Promise<GardenPot> {
+  return requestJson<GardenPot>(`/api/garden/pots/${potId}`, 'Failed to update pot', {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteGardenPot(token: string, potId: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/garden/pots/${potId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    throw new Error(
+      await extractErrorMessage(response, `Failed to delete pot (${response.status})`)
+    );
+  }
+}
+
+export function logPotCare(
+  token: string,
+  potId: string,
+  payload: CreateCareLogPayload
+): Promise<GardenPot> {
+  return requestJson<GardenPot>(`/api/garden/pots/${potId}/logs`, 'Failed to log care action', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+interface ApiSavedPlanItem {
+  id: string;
+  saved_at: string;
+  user_email: string;
+  start_mode: SavedPlanRecord['startMode'];
+  budget_tier: SavedPlanRecord['budgetTier'];
+  sunlight_band: SavedPlanRecord['sunlightBand'];
+  selected_plants: Record<string, number>;
+  pot_overrides?: Record<string, string>;
+  plan_payload: SavedPlanRecord['plan'];
+}
+
+function mapApiSavedPlan(item: ApiSavedPlanItem): SavedPlanRecord {
+  return {
+    id: item.id,
+    savedAt: item.saved_at,
+    userEmail: item.user_email,
+    startMode: item.start_mode,
+    budgetTier: item.budget_tier,
+    sunlightBand: item.sunlight_band,
+    selectedPlants: item.selected_plants,
+    potOverrides: item.pot_overrides,
+    plan: item.plan_payload,
+  };
+}
+
+export async function fetchSavedPlans(token: string): Promise<SavedPlanRecord[]> {
+  const rows = await requestJson<ApiSavedPlanItem[]>(
+    '/api/garden/plans',
+    'Failed to load saved plans',
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  return rows.map(mapApiSavedPlan);
+}
+
+export async function createSavedPlan(
+  token: string,
+  record: Omit<SavedPlanRecord, 'id' | 'savedAt' | 'userEmail'>
+): Promise<SavedPlanRecord> {
+  const created = await requestJson<ApiSavedPlanItem>(
+    '/api/garden/plans',
+    'Failed to save plan',
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        start_mode: record.startMode,
+        budget_tier: record.budgetTier,
+        sunlight_band: record.sunlightBand,
+        selected_plants: record.selectedPlants,
+        pot_overrides: record.potOverrides ?? {},
+        plan_payload: record.plan,
+      }),
+    }
+  );
+  return mapApiSavedPlan(created);
+}
+
+export async function deleteSavedPlanApi(token: string, planId: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/garden/plans/${planId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    throw new Error(
+      await extractErrorMessage(response, `Failed to delete saved plan (${response.status})`)
+    );
+  }
+}
+
+export async function fetchUserProgress<T extends Record<string, unknown>>(
+  token: string,
+  progressKey: string
+): Promise<T> {
+  const res = await requestJson<{ data: T }>(
+    `/api/garden/progress/${encodeURIComponent(progressKey)}`,
+    'Failed to load progress',
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  return res.data;
+}
+
+export async function saveUserProgress<T extends Record<string, unknown>>(
+  token: string,
+  progressKey: string,
+  data: T
+): Promise<T> {
+  const res = await requestJson<{ data: T }>(
+    `/api/garden/progress/${encodeURIComponent(progressKey)}`,
+    'Failed to save progress',
+    {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ data }),
+    }
+  );
+  return res.data;
 }
 
 export { API_BASE_URL };

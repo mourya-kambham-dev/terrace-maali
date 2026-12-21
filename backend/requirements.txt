@@ -7,3 +7,6 @@ pyjwt>=2.9.0
 google-auth>=2.35.0
 requests>=2.32.0
 python-dotenv>=1.0.1
+sqlmodel>=0.0.22
+psycopg[binary]>=3.2.0
+alembic>=1.14.0
