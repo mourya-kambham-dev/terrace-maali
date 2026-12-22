@@ -1,87 +1,18 @@
-import { AnimatePresence, m, PanInfo } from 'framer-motion';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchBasicsCards, fetchUserProgress, saveUserProgress } from '../api/client';
-import { useAuth } from '../context/AuthContext';
-import { BasicsInteractiveLab } from '../components/BasicsInteractiveLab';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
+import { useEffect, useState } from 'react';
+import {
+  ContainerDrainageVisual,
+  PestCareVisual,
+  SmartBuyingVisual,
+  SoilLabVisual,
+  SunFinderVisual,
+  WateringSeedsVisual,
+} from '../components/BasicsVisualModules';
 import { MaterialIcon } from '../components/MaterialIcon';
-import { PageHeroHeader } from '../components/PageHeroHeader';
-import { SoilMixVisualBar } from '../components/SoilMixVisualBar';
+import { MaskRevealUp, SlidingNumber } from '../components/motion';
+import { TerracePlanProvider, useTerracePlan } from '../context/TerracePlanContext';
 import { useLang } from '../context/LangContext';
-import { PAGE_HERO_IMAGES } from '../data/plantPhotos';
-import { BasicsCard, BasicsTopic } from '../types/garden';
-
-function TopicVisualCue({ topic }: { topic: BasicsTopic }) {
-  if (topic === 'soil') {
-    return (
-      <div className="rounded-xl bg-surface border border-border p-3">
-        <SoilMixVisualBar compact />
-      </div>
-    );
-  }
-  if (topic === 'sun') {
-    return (
-      <div className="rounded-xl bg-surface border border-border p-3 flex items-center justify-between gap-3 text-[12px]">
-        <div className="flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-full bg-badge-sun-bg text-badge-sun-text font-label">
-            6+ hrs · Fruiting
-          </span>
-          <span className="font-body text-text-muted">Tomato, Chilli, Brinjal</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="px-2.5 py-1 rounded-full bg-badge-shade-bg text-badge-shade-text font-label">
-            3–5 hrs · Greens
-          </span>
-        </div>
-      </div>
-    );
-  }
-  if (topic === 'containers') {
-    return (
-      <div className="rounded-xl bg-surface border border-border p-3 grid grid-cols-3 gap-2 text-center font-mono text-[11px]">
-        <div className="rounded-lg bg-raised border border-border py-1.5 px-2">
-          <div className="font-bold text-text-primary">9×9&quot;</div>
-          <div className="text-text-muted">Greens · 9.5 L</div>
-        </div>
-        <div className="rounded-lg bg-raised border border-border py-1.5 px-2">
-          <div className="font-bold text-text-primary">12×12&quot;</div>
-          <div className="text-text-muted">Tomato · 22 L</div>
-        </div>
-        <div className="rounded-lg bg-raised border border-border py-1.5 px-2">
-          <div className="font-bold text-text-primary">15×15&quot;+</div>
-          <div className="text-text-muted">25% twig base</div>
-        </div>
-      </div>
-    );
-  }
-  if (topic === 'watering') {
-    return (
-      <div className="rounded-xl bg-surface border border-border p-3 flex items-center justify-between gap-3 text-[12px]">
-        <span className="font-label text-text-primary inline-flex items-center gap-1.5">
-          <MaterialIcon name="water_drop" size={16} className="text-accent-text" />
-          <span>2-inch knuckle test at 6–9 AM</span>
-        </span>
-        <span className="font-mono text-[11px] text-text-muted">Damp ≠ soggy</span>
-      </div>
-    );
-  }
-  if (topic === 'pests') {
-    return (
-      <div className="rounded-xl bg-surface border border-border p-3 flex items-center justify-between gap-3 text-[12px]">
-        <span className="font-label text-text-primary">Neem cake → soil</span>
-        <span className="text-text-muted">·</span>
-        <span className="font-label text-text-primary">5 ml/L neem oil → dusk leaf spray</span>
-      </div>
-    );
-  }
-  return (
-    <div className="rounded-xl bg-surface border border-border p-3 flex items-center justify-between gap-3 text-[12px]">
-      <span className="font-label text-text-primary">Buy raw inputs separately</span>
-      <span className="px-2 py-0.5 rounded-full bg-savings-bg text-savings-text font-mono text-[11px]">
-        Save ~30–40%
-      </span>
-    </div>
-  );
-}
+import { BasicsTopic } from '../types/garden';
 
 type TopicFilter = 'all' | BasicsTopic;
 
@@ -90,522 +21,329 @@ interface BasicsDeckProps {
   initialTopic?: TopicFilter;
 }
 
-export function BasicsDeck({ embedded = false, initialTopic = 'all' }: BasicsDeckProps) {
+const GUIDE_SECTIONS: { id: BasicsTopic; title: string; icon: string }[] = [
+  { id: 'sun', title: 'Sunlight & Placement', icon: 'wb_sunny' },
+  { id: 'containers', title: 'Containers & Drainage', icon: 'potted_plant' },
+  { id: 'soil', title: 'Light Terrace Soil Mix', icon: 'compost' },
+  { id: 'watering', title: 'Watering & Seed Starting', icon: 'water_drop' },
+  { id: 'pests', title: 'Natural Pest Care', icon: 'shield' },
+  { id: 'buying', title: 'Smart Nursery Buying', icon: 'shopping_bag' },
+];
+
+const CONTAINER_LABELS = {
+  grow_bags: 'Grow Bags',
+  terracotta: 'Terracotta',
+  buckets: 'Buckets',
+  self_watering: 'Self-Watering',
+} as const;
+
+const DEPTH_LABELS = {
+  shallow: '6–8"',
+  medium: '10–12"',
+  deep: '14"+',
+} as const;
+
+const SOIL_LABELS = {
+  standard: 'Standard Mix',
+  herb: 'Herb Mix',
+  lightweight: 'Lightweight Mix',
+} as const;
+
+function BasicsDeckContent({ embedded = false, initialTopic = 'sun' }: BasicsDeckProps) {
   const { t } = useLang();
-  const { token, isAuthenticated } = useAuth();
-  const [activeTopic, setActiveTopic] = useState<TopicFilter>(initialTopic);
-  const [allCards, setAllCards] = useState<BasicsCard[]>([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [direction, setDirection] = useState(1);
-  const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    if (!token) {
-      setReadIds(new Set());
-      return;
-    }
-    fetchUserProgress<{ ids?: string[] }>(token, 'basics_read')
-      .then((data) => {
-        if (Array.isArray(data?.ids)) {
-          setReadIds(new Set(data.ids.filter((x) => typeof x === 'string')));
-        }
-      })
-      .catch(() => {});
-  }, [token]);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    setIsLoading(true);
-    setError(null);
-
-    fetchBasicsCards()
-      .then((res) => {
-        if (!cancelled) {
-          setAllCards(res.cards);
-          setCurrentIndex(0);
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : t.basics.errorHint);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [reloadKey, t.basics.errorHint]);
-
-  const cards = useMemo(() => {
-    if (activeTopic === 'all') return allCards;
-    return allCards.filter((card) => card.topic === activeTopic);
-  }, [allCards, activeTopic]);
-
-  const topicCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: allCards.length };
-    for (const card of allCards) {
-      counts[card.topic] = (counts[card.topic] ?? 0) + 1;
-    }
-    return counts;
-  }, [allCards]);
-
-  const activeCard = cards[currentIndex];
-
-  const markCardRead = useCallback(
-    (id: string) => {
-      setReadIds((prev) => {
-        if (prev.has(id)) return prev;
-        const next = new Set(prev);
-        next.add(id);
-        if (token) {
-          saveUserProgress(token, 'basics_read', { ids: [...next] }).catch((err) => {
-            setError(err instanceof Error ? err.message : 'Could not save reading progress.');
-          });
-        }
-        return next;
-      });
-    },
-    [token]
+  const shouldReduceMotion = useReducedMotion();
+  const [activeTopic, setActiveTopic] = useState<BasicsTopic>(
+    initialTopic === 'all' ? 'sun' : initialTopic
   );
+  const [summaryOpenMobile, setSummaryOpenMobile] = useState(false);
 
-  useEffect(() => {
-    if (activeCard) {
-      markCardRead(activeCard.id);
-    }
-  }, [activeCard, markCardRead]);
+  const {
+    terraceCrops,
+    containerType,
+    depth,
+    soilPreset,
+    buyingChecklist,
+    interactedSteps,
+    markStepInteracted,
+  } = useTerracePlan();
 
-  const handleSelectTopic = (topic: TopicFilter) => {
-    setActiveTopic(topic);
-    setCurrentIndex(0);
-    setDirection(1);
+  const topics: { id: BasicsTopic; label: string; icon: string }[] = [
+    { id: 'sun', label: t.basics.topicSun, icon: 'wb_sunny' },
+    { id: 'containers', label: t.basics.topicContainers, icon: 'potted_plant' },
+    { id: 'soil', label: t.basics.topicSoil, icon: 'compost' },
+    { id: 'watering', label: t.basics.topicWatering, icon: 'water_drop' },
+    { id: 'pests', label: t.basics.topicPests, icon: 'shield' },
+    { id: 'buying', label: t.basics.topicBuying, icon: 'shopping_bag' },
+  ];
+
+  const activeIndex = GUIDE_SECTIONS.findIndex((s) => s.id === activeTopic);
+  const currentSection = GUIDE_SECTIONS[activeIndex] ?? GUIDE_SECTIONS[0];
+  const progressRatio = interactedSteps.length / GUIDE_SECTIONS.length;
+
+  const handleSelectTopic = (id: BasicsTopic) => {
+    markStepInteracted(id);
+    setActiveTopic(id);
   };
 
-  const goPrev = useCallback(() => {
-    setDirection(-1);
-    setCurrentIndex((prev) => Math.max(0, prev - 1));
-  }, []);
+  const goPrev = () => {
+    if (activeIndex > 0) {
+      const prevId = GUIDE_SECTIONS[activeIndex - 1].id;
+      markStepInteracted(prevId);
+      setActiveTopic(prevId);
+    }
+  };
 
-  const goNext = useCallback(() => {
-    setDirection(1);
-    setCurrentIndex((prev) => Math.min(cards.length - 1, prev + 1));
-  }, [cards.length]);
+  const handleSaveAndContinue = () => {
+    markStepInteracted(currentSection.id);
+    if (activeIndex < GUIDE_SECTIONS.length - 1) {
+      const nextId = GUIDE_SECTIONS[activeIndex + 1].id;
+      markStepInteracted(nextId);
+      setActiveTopic(nextId);
+    }
+  };
 
   useEffect(() => {
+    if (embedded) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'ArrowLeft') goPrev();
-      if (event.key === 'ArrowRight') goNext();
+      if (event.key === 'ArrowRight') handleSaveAndContinue();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [goNext, goPrev]);
+  });
 
-  const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    if (info.offset.x < -60 && currentIndex < cards.length - 1) {
-      goNext();
-    } else if (info.offset.x > 60 && currentIndex > 0) {
-      goPrev();
+  const renderVisualModule = (topic: BasicsTopic) => {
+    switch (topic) {
+      case 'sun':
+        return <SunFinderVisual compact={embedded} />;
+      case 'containers':
+        return <ContainerDrainageVisual />;
+      case 'soil':
+        return <SoilLabVisual />;
+      case 'watering':
+        return <WateringSeedsVisual />;
+      case 'pests':
+        return <PestCareVisual />;
+      case 'buying':
+        return <SmartBuyingVisual />;
     }
   };
 
-  const topics: { id: TopicFilter; label: string }[] = [
-    { id: 'all', label: t.basics.topicAll },
-    { id: 'soil', label: t.basics.topicSoil },
-    { id: 'sun', label: t.basics.topicSun },
-    { id: 'containers', label: t.basics.topicContainers },
-    { id: 'watering', label: t.basics.topicWatering },
-    { id: 'pests', label: t.basics.topicPests },
-    { id: 'buying', label: t.basics.topicBuying },
-  ];
+  const isLastStep = activeIndex >= GUIDE_SECTIONS.length - 1;
+  const isCurrentDone = interactedSteps.includes(currentSection.id);
 
-  const readInDeckCount = cards.filter((c) => readIds.has(c.id)).length;
-  const progressRatio = cards.length > 0 ? readInDeckCount / cards.length : 0;
-  const remainingSec = cards
-    .filter((c) => !readIds.has(c.id))
-    .reduce((sum, c) => sum + c.read_time_sec, 0);
-  const remainingLabel =
-    remainingSec === 0
-      ? 'All read'
-      : remainingSec < 60
-        ? `~${remainingSec}s left`
-        : `~${Math.ceil(remainingSec / 60)} min left`;
+  const summaryText = `${terraceCrops.length} ${
+    terraceCrops.length === 1 ? 'Crop' : 'Crops'
+  } · ${DEPTH_LABELS[depth]} ${CONTAINER_LABELS[containerType]} · ${
+    SOIL_LABELS[soilPreset]
+  } · ${buyingChecklist.length} ${buyingChecklist.length === 1 ? 'Item' : 'Items'} Ready`;
 
   return (
     <div
       className={
         embedded
           ? 'w-full flex flex-col gap-4'
-          : 'step-enter w-full bg-bg min-h-[100dvh] flex flex-col'
+          : 'step-enter w-full bg-page min-h-[100dvh] flex flex-col'
       }
     >
-      {!embedded && (
-        <PageHeroHeader
-          compact
-          title={t.basics.heading}
-          subtitle={t.basics.subheading}
-          imageUrl={PAGE_HERO_IMAGES.basics}
-          imageAlt="Watering potted herbs gently"
-        />
-      )}
-
       <div
         className={
           embedded
             ? 'w-full flex flex-col gap-4'
-            : 'w-full max-w-2xl lg:max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6'
+            : 'w-full max-w-2xl lg:max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-4 lg:pb-8 flex flex-col gap-5 flex-1'
         }
       >
-      {!embedded && <BasicsInteractiveLab />}
+        {!embedded && (
+          <header className="flex flex-col gap-1.5 pb-4 border-b border-line">
+            <h1 className="font-display font-extrabold tracking-[-0.02em] text-[26px] sm:text-[34px] text-text-main text-balance leading-[1.18]">
+              <MaskRevealUp delay={40} stagger={70}>
+                {t.basics.heading}
+              </MaskRevealUp>
+            </h1>
+            <p className="font-body text-[14px] sm:text-[15.5px] text-text-muted max-w-2xl text-pretty">
+              {t.basics.subheading}
+            </p>
+          </header>
+        )}
 
-      {/* Topic filter pills */}
-      <nav aria-label={t.basics.heading} className="flex items-center gap-2 overflow-x-auto pb-1">
-        {topics.map((topic) => {
-          const isActive = activeTopic === topic.id;
-          const count = topicCounts[topic.id] ?? 0;
-          if (topic.id !== 'all' && count === 0 && !isLoading) return null;
-          return (
-            <button
-              key={topic.id}
-              type="button"
-              aria-pressed={isActive}
-              onClick={() => handleSelectTopic(topic.id)}
-              className={`relative shrink-0 whitespace-nowrap min-h-[40px] px-4 rounded-full font-label text-[13px] inline-flex items-center gap-1.5 transition-colors ${
-                isActive
-                  ? 'text-on-primary'
-                  : 'bg-surface text-text-primary border border-border hover:border-primary'
-              }`}
-            >
-              {isActive && (
-                <m.span
-                  layoutId="basicsTopicActivePill"
-                  transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-                  className="absolute inset-0 rounded-full bg-primary"
-                  aria-hidden="true"
-                />
-              )}
-              <span className="relative z-10">{topic.label}</span>
-              {!isLoading && (
-                <span
-                  className={`relative z-10 text-[12px] tabular-nums ${
-                    isActive ? 'opacity-90' : 'text-text-muted'
+        {/* Open Hairline "My Terrace Plan" Summary Strip */}
+        {!embedded && (
+          <div className="pb-4 border-b border-line flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <MaterialIcon name="yard" size={18} className="text-secondary shrink-0" />
+                <div>
+                  <div className="font-label text-[12.5px] font-semibold text-text-main">My Terrace Plan</div>
+                  <div className="hidden sm:block font-body text-[12.5px] text-text-muted">
+                    {summaryText}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-[12px] font-bold text-secondary tabular-nums">
+                  <SlidingNumber value={interactedSteps.length} />/{GUIDE_SECTIONS.length} steps
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSummaryOpenMobile((v) => !v)}
+                  className="sm:hidden px-2.5 py-1 rounded-lg guide-subcard font-label text-[11.5px] text-text-main inline-flex items-center gap-1"
+                >
+                  <span>{summaryOpenMobile ? 'Hide' : 'View'}</span>
+                  <MaterialIcon
+                    name={summaryOpenMobile ? 'expand_less' : 'expand_more'}
+                    size={15}
+                  />
+                </button>
+              </div>
+            </div>
+
+            {summaryOpenMobile && (
+              <div className="sm:hidden font-body text-[12.5px] text-text-muted pt-1 border-t border-line">
+                {summaryText}
+              </div>
+            )}
+
+            <div className="w-full h-1.5 rounded-full bg-progress-track overflow-hidden">
+              <div
+                className="progress-fill h-full w-full rounded-full bg-secondary"
+                style={{ transform: `scaleX(${progressRatio})` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Horizontally scrollable Step Tracker with icons & right-edge fade */}
+        <div className="relative">
+          <nav
+            aria-label={t.basics.heading}
+            className="flex items-center gap-2 overflow-x-auto scroll-smooth pb-1 pr-10"
+          >
+            {topics.map((topic) => {
+              const isActive = activeTopic === topic.id;
+              const isDone = interactedSteps.includes(topic.id);
+              return (
+                <button
+                  key={topic.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => handleSelectTopic(topic.id)}
+                  className={`relative shrink-0 whitespace-nowrap min-h-[40px] px-4 rounded-full font-label text-[13px] inline-flex items-center gap-1.5 transition-colors ${
+                    isActive
+                      ? 'text-on-primary'
+                      : 'guide-card text-text-main hover:border-primary'
                   }`}
                 >
-                  {count}
+                  {isActive && (
+                    <m.span
+                      layoutId="basicsTopicActivePill"
+                      transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                      className="absolute inset-0 rounded-full bg-primary"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <MaterialIcon
+                    name={isDone && !isActive ? 'check_circle' : topic.icon}
+                    size={15}
+                    filled={isDone && !isActive}
+                    className={`relative z-10 ${
+                      isActive ? 'text-on-primary' : isDone ? 'text-secondary' : 'text-text-muted'
+                    }`}
+                  />
+                  <span className="relative z-10">{topic.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 top-0 bottom-1 w-10 bg-gradient-to-l from-page to-transparent lg:hidden"
+          />
+        </div>
+
+        {/* Single focused visual guide */}
+        <AnimatePresence mode="wait" initial={false}>
+          <m.section
+            key={currentSection.id}
+            aria-label={currentSection.title}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
+            transition={{ duration: 0.2 }}
+            className="flex flex-col gap-4 flex-1"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-title-lg text-text-main inline-flex items-center gap-2">
+                <MaterialIcon name={currentSection.icon} size={22} className="text-primary" />
+                <span>{currentSection.title}</span>
+              </h2>
+              {isCurrentDone && (
+                <span className="px-2.5 py-0.5 rounded-full bg-secondary text-on-secondary font-label text-[11.5px] inline-flex items-center gap-1">
+                  <MaterialIcon name="check" size={13} />
+                  <span>Saved</span>
                 </span>
               )}
-            </button>
-          );
-        })}
-      </nav>
+            </div>
+            {renderVisualModule(currentSection.id)}
+          </m.section>
+        </AnimatePresence>
 
-      {/* Unified progress bar for both mobile and desktop */}
-      {!isLoading && cards.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between text-[13px] font-label text-text-muted tabular-nums">
+        {/* Actionable Footer (sticky on mobile, static on desktop) */}
+        <footer className="sticky bottom-0 z-20 -mx-4 px-4 py-3 bg-page/95 backdrop-blur-md border-t border-line lg:static lg:mx-0 lg:px-0 lg:py-2 lg:bg-transparent lg:backdrop-blur-none lg:border-t-0 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between text-[12px] font-label text-text-muted tabular-nums">
             <span>
-              {readInDeckCount} of {cards.length} read
-              {!isAuthenticated && ' · Sign in to save progress'}
+              Step <SlidingNumber value={activeIndex + 1} /> of {GUIDE_SECTIONS.length}
             </span>
-            <span className="inline-flex items-center gap-1">
-              <MaterialIcon name="schedule" size={15} />
-              <span>{remainingLabel}</span>
+            <span>
+              <SlidingNumber value={interactedSteps.length} /> of {GUIDE_SECTIONS.length} explored
             </span>
           </div>
+
           <div
-            className="w-full h-2 rounded-full bg-progress-track overflow-hidden"
+            className="w-full h-1.5 rounded-full bg-progress-track overflow-hidden"
             role="progressbar"
-            aria-valuenow={readInDeckCount}
-            aria-valuemin={0}
-            aria-valuemax={cards.length}
+            aria-valuenow={activeIndex + 1}
+            aria-valuemin={1}
+            aria-valuemax={GUIDE_SECTIONS.length}
           >
             <div
               className="progress-fill h-full w-full rounded-full bg-progress-fill-color"
-              style={{ transform: `scaleX(${progressRatio})` }}
+              style={{ transform: `scaleX(${(activeIndex + 1) / GUIDE_SECTIONS.length})` }}
             />
           </div>
-        </div>
-      )}
 
-      {error && (
-        <div
-          role="alert"
-          className="w-full rounded-xl bg-surface-elevated border-l-4 border-l-status-error border border-border p-4 flex items-center justify-between gap-3"
-        >
-          <div className="flex items-center gap-2.5">
-            <MaterialIcon name="error" size={20} filled className="text-status-error" />
-            <span className="font-body text-body-md text-text-primary">
-              {error}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setReloadKey((k) => k + 1)}
-            className="shrink-0 px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label text-label-md"
-          >
-            {t.basics.retryButton}
-          </button>
-        </div>
-      )}
+          <div className="flex items-center justify-between gap-3 pt-0.5">
+            <button
+              type="button"
+              onClick={goPrev}
+              disabled={activeIndex <= 0}
+              className="min-h-[42px] px-4 py-2 rounded-xl guide-card font-label text-[13.5px] text-text-main disabled:opacity-40 hover:border-primary inline-flex items-center gap-1.5"
+            >
+              <MaterialIcon name="arrow_back" size={16} />
+              <span>{t.basics.prevButton}</span>
+            </button>
 
-      {isLoading ? (
-        <div
-          aria-busy="true"
-          aria-label={t.basics.loadingLabel}
-          className="warm-card-tinted rounded-2xl p-6 h-64 flex flex-col justify-between animate-pulse"
-        >
-          <div className="h-4 w-24 rounded-full bg-tertiary-200" />
-          <div className="space-y-2.5">
-            <div className="h-6 w-3/4 rounded bg-border" />
-            <div className="h-4 w-full rounded bg-border" />
-            <div className="h-4 w-5/6 rounded bg-border" />
-          </div>
-          <div className="h-12 w-full rounded-xl bg-tertiary-200" />
-        </div>
-      ) : cards.length === 0 ? (
-        <p className="font-body text-body-md text-text-muted py-8 text-center">
-          {t.basics.emptyTopic}
-        </p>
-      ) : (
-        <>
-          {/* Desktop 3-Column Grid + Spotlight Reader (>= 1024px when not embedded) */}
-          {!embedded && (
-            <div className="hidden lg:grid grid-cols-12 gap-8 items-start">
-              {/* Left 7 cols: 3-column filterable card grid */}
-              <div className="col-span-7 grid grid-cols-3 gap-4">
-                {cards.map((card, idx) => {
-                  const isCurrent = idx === currentIndex;
-                  const isRead = readIds.has(card.id);
-                  return (
-                    <button
-                      key={card.id}
-                      type="button"
-                      onClick={() => {
-                        setDirection(idx >= currentIndex ? 1 : -1);
-                        setCurrentIndex(idx);
-                      }}
-                      className={`text-left rounded-xl p-4 flex flex-col justify-between gap-3 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${
-                        isCurrent
-                          ? 'warm-card-selected'
-                          : 'warm-card hover:border-primary'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="px-2 py-0.5 rounded-full bg-surface-elevated border border-border font-label text-[12px] text-primary uppercase tracking-wide">
-                          {card.topic}
-                        </span>
-                        <span className="inline-flex items-center gap-1 font-label text-[12px] text-text-muted tabular-nums">
-                          {isRead && (
-                            <MaterialIcon
-                              name="check_circle"
-                              size={15}
-                              filled
-                              className="text-status-success"
-                              aria-label="Read"
-                            />
-                          )}
-                          <MaterialIcon name="schedule" size={13} />
-                          <span>{card.read_time_sec}s</span>
-                        </span>
-                      </div>
-
-                      <h2 className="font-title text-[15px] leading-snug text-text-primary">
-                        {card.title.en}
-                      </h2>
-
-                      <p className="font-body text-[13px] text-text-muted line-clamp-2">
-                        {card.summary.en}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Right 5 cols: Sticky Spotlight Reader Card */}
-              {activeCard && (
-                <aside className="col-span-5 sticky top-24 warm-card-tinted rounded-2xl p-6 flex flex-col gap-4 border-t-[3px] border-t-secondary">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-label text-[12px] text-primary uppercase tracking-wide">
-                      <MaterialIcon name="menu_book" size={16} />
-                      <span>{t.basics.spotlightLabel}</span>
-                    </span>
-                    <span className="font-label text-[12px] text-text-muted tabular-nums">
-                      {t.basics.cardCounterPrefix} {currentIndex + 1} {t.basics.cardCounterOf}{' '}
-                      {cards.length}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-surface-elevated border border-border font-label text-[12px] text-primary uppercase tracking-wide">
-                      {activeCard.topic}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-label text-[12px] text-text-muted tabular-nums">
-                      <MaterialIcon name="schedule" size={15} />
-                      <span>
-                        {activeCard.read_time_sec} {t.basics.readTimeSuffix}
-                      </span>
-                    </span>
-                  </div>
-
-                  <h2 className="font-display text-headline-md text-text-primary text-balance">
-                    {activeCard.title.en}
-                  </h2>
-
-                  <p className="font-body text-[16px] leading-[1.65] text-text-primary text-pretty">
-                    {activeCard.summary.en}
-                  </p>
-
-                  <TopicVisualCue topic={activeCard.topic} />
-
-                  <div className="rounded-xl bg-surface border border-status-warning/50 p-4 flex items-start gap-2.5">
-                    <MaterialIcon name="lightbulb" size={20} className="text-status-warning mt-0.5" />
-                    <p className="font-body text-body-md text-text-primary text-pretty">
-                      <strong className="font-label">{t.basics.quickActionLabel}</strong>{' '}
-                      {activeCard.action_tip.en}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 pt-2 border-t border-border">
-                    <button
-                      type="button"
-                      onClick={goPrev}
-                      disabled={currentIndex === 0}
-                      className="min-h-[42px] px-4 py-2 rounded-xl bg-surface-elevated border border-border font-label text-[14px] text-text-primary inline-flex items-center gap-1.5 disabled:opacity-45 hover:border-primary"
-                    >
-                      <MaterialIcon name="arrow_back" size={17} weight={600} />
-                      <span>{t.basics.prevButton}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={goNext}
-                      disabled={currentIndex >= cards.length - 1}
-                      className="min-h-[42px] px-4 py-2 rounded-xl bg-accent text-on-accent font-label text-[14px] inline-flex items-center gap-1.5 disabled:opacity-45 hover:bg-accent-hover"
-                    >
-                      <span>{t.basics.nextButton}</span>
-                      <MaterialIcon name="arrow_forward" size={17} weight={600} />
-                    </button>
-                  </div>
-                </aside>
-              )}
-            </div>
-          )}
-
-          {/* Mobile / Embedded Swipeable Deck */}
-          <div className={embedded ? 'flex flex-col gap-4' : 'lg:hidden flex flex-col gap-4'}>
-            {/* Card counter & read time */}
-            <div className="flex items-center justify-between text-[13px] font-label text-text-muted tabular-nums">
+            <button
+              type="button"
+              onClick={handleSaveAndContinue}
+              className="min-h-[42px] px-5 py-2 rounded-xl bg-primary text-on-primary font-label text-[13.5px] hover:bg-primary-hover transition-colors shadow-sm inline-flex items-center gap-1.5"
+            >
               <span>
-                {t.basics.cardCounterPrefix} {currentIndex + 1} {t.basics.cardCounterOf}{' '}
-                {cards.length}
+                {isLastStep ? 'Guide Completed' : 'Save & Continue'}
               </span>
-              <span className="inline-flex items-center gap-1">
-                <MaterialIcon name="schedule" size={15} />
-                <span>
-                  {activeCard.read_time_sec} {t.basics.readTimeSuffix}
-                </span>
-              </span>
-            </div>
-
-            {/* Swipeable card viewport */}
-            <div className="overflow-hidden">
-              <AnimatePresence mode="wait" custom={direction} initial={false}>
-                <m.article
-                  key={activeCard.id}
-                  custom={direction}
-                  initial={{ opacity: 0, x: direction * 36 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -direction * 36 }}
-                  transition={{ duration: 0.2 }}
-                  drag="x"
-                  dragConstraints={{ left: 0, right: 0 }}
-                  dragElastic={0.35}
-                  dragTransition={{ bounceStiffness: 420, bounceDamping: 26 }}
-                  onDragEnd={handleDragEnd}
-                  className="warm-card-tinted rounded-2xl p-5 sm:p-6 flex flex-col gap-4 cursor-grab active:cursor-grabbing select-none"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-surface-elevated border border-border font-label text-[12px] text-primary uppercase tracking-wide">
-                      {activeCard.topic}
-                    </span>
-                  </div>
-
-                  <h2 className="font-display text-headline-md text-text-primary text-balance">
-                    {activeCard.title.en}
-                  </h2>
-
-                  <p className="font-body text-[16px] leading-[1.6] text-text-primary text-pretty">
-                    {activeCard.summary.en}
-                  </p>
-
-                  <TopicVisualCue topic={activeCard.topic} />
-
-                  <div className="rounded-xl bg-surface border border-status-warning/50 p-4 flex items-start gap-2.5">
-                    <MaterialIcon name="lightbulb" size={20} className="text-status-warning mt-0.5" />
-                    <p className="font-body text-body-md text-text-primary text-pretty">
-                      <strong className="font-label">{t.basics.quickActionLabel}</strong>{' '}
-                      {activeCard.action_tip.en}
-                    </p>
-                  </div>
-                </m.article>
-              </AnimatePresence>
-            </div>
-
-            {/* Previous / Dots / Next controls */}
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={goPrev}
-                disabled={currentIndex === 0}
-                className="min-h-[48px] px-4 py-2 rounded-xl bg-surface-elevated border border-border font-label text-label-md text-text-primary inline-flex items-center gap-1.5 disabled:opacity-45 hover:border-primary"
-              >
-                <MaterialIcon name="arrow_back" size={17} weight={600} />
-                <span>{t.basics.prevButton}</span>
-              </button>
-
-              <div className="flex items-center gap-1.5 overflow-x-auto px-1" aria-label={t.basics.heading}>
-                {cards.map((card, idx) => {
-                  const isCurrent = idx === currentIndex;
-                  const isRead = readIds.has(card.id);
-                  return (
-                    <button
-                      key={card.id}
-                      type="button"
-                      aria-label={`${t.basics.cardCounterPrefix} ${idx + 1}: ${card.title.en}`}
-                      aria-current={isCurrent ? 'step' : undefined}
-                      onClick={() => {
-                        setDirection(idx >= currentIndex ? 1 : -1);
-                        setCurrentIndex(idx);
-                      }}
-                      className={`h-2.5 rounded-full transition-all ${
-                        isCurrent
-                          ? 'w-6 bg-primary'
-                          : isRead
-                            ? 'w-2.5 bg-accent/60'
-                            : 'w-2.5 bg-border'
-                      }`}
-                    />
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={goNext}
-                disabled={currentIndex >= cards.length - 1}
-                className="min-h-[48px] px-4 py-2 rounded-xl bg-accent text-on-accent font-label text-label-md inline-flex items-center gap-1.5 disabled:opacity-45 hover:bg-accent-hover"
-              >
-                <span>{t.basics.nextButton}</span>
-                <MaterialIcon name="arrow_forward" size={17} weight={600} />
-              </button>
-            </div>
+              <MaterialIcon name={isLastStep ? 'check' : 'arrow_forward'} size={16} />
+            </button>
           </div>
-        </>
-      )}
+        </footer>
       </div>
     </div>
+  );
+}
+
+export function BasicsDeck(props: BasicsDeckProps) {
+  return (
+    <TerracePlanProvider>
+      <BasicsDeckContent {...props} />
+    </TerracePlanProvider>
   );
 }

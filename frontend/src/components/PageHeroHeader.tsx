@@ -1,6 +1,7 @@
 import { m, useReducedMotion } from 'framer-motion';
 import React from 'react';
 import { MaterialIcon } from './MaterialIcon';
+import { MaskRevealUp } from './motion';
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
@@ -66,9 +67,14 @@ export function PageHeroHeader({
               <button
                 type="button"
                 onClick={backButton.onClick}
-                className="min-h-[34px] px-3 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white font-label text-[12px] inline-flex items-center gap-1.5 hover:bg-black/60 transition-colors"
+                className="group min-h-[32px] py-1 text-white/80 hover:text-white font-label text-[12.5px] inline-flex items-center gap-1.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white rounded"
               >
-                <MaterialIcon name="arrow_back" size={15} weight={600} />
+                <MaterialIcon
+                  name="arrow_back"
+                  size={15}
+                  weight={600}
+                  className="transition-transform duration-150 group-hover:-translate-x-0.5"
+                />
                 <span>{backButton.label}</span>
               </button>
             ) : (
@@ -78,17 +84,19 @@ export function PageHeroHeader({
           </div>
         )}
 
-        <div className="flex flex-col gap-1.5 max-w-2xl">
+        <div className="flex flex-col gap-2 max-w-2xl">
           <h1
-            className={`font-display font-extrabold tracking-[-0.02em] text-white text-balance leading-[1.15] ${
+            className={`font-display font-extrabold tracking-[-0.02em] text-white text-balance leading-[1.18] ${
               compact
-                ? 'text-[22px] sm:text-[26px] lg:text-[30px]'
-                : 'text-[26px] sm:text-[32px] lg:text-[36px]'
+                ? 'text-[24px] sm:text-[28px] lg:text-[32px]'
+                : 'text-[28px] sm:text-[34px] lg:text-[38px]'
             }`}
           >
-            {title}
+            <MaskRevealUp delay={40} stagger={70}>
+              {title}
+            </MaskRevealUp>
           </h1>
-          <p className="font-body text-[13.5px] sm:text-[15px] text-white/80 leading-snug text-pretty">
+          <p className="font-body text-[14px] sm:text-[15.5px] text-white/80 leading-relaxed text-pretty">
             {subtitle}
           </p>
         </div>

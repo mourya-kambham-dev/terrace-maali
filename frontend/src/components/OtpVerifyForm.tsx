@@ -1,3 +1,4 @@
+import { m, useReducedMotion } from 'framer-motion';
 import React from 'react';
 import { useLang } from '../context/LangContext';
 import { MaterialIcon } from './MaterialIcon';
@@ -93,6 +94,7 @@ export function OtpVerifyForm({
   onResend,
 }: OtpVerifyFormProps) {
   const { t } = useLang();
+  const shouldReduceMotion = useReducedMotion();
   const isComplete = otpDigits.every((d) => /^\d$/.test(d));
 
   return (
@@ -112,26 +114,35 @@ export function OtpVerifyForm({
           {OTP_SLOTS.map((slot, index) => {
             const filled = Boolean(otpDigits[index]);
             return (
-              <input
+              <m.div
                 key={slot}
-                ref={(el) => {
-                  digitRefs.current[index] = el;
-                }}
-                type="text"
-                inputMode="numeric"
-                autoComplete={index === 0 ? 'one-time-code' : 'off'}
-                maxLength={6}
-                value={otpDigits[index]}
-                aria-label={`${t.login.otpDigitAriaLabel} ${index + 1}`}
-                onChange={(e) => onDigitChange(index, e.target.value)}
-                onKeyDown={(e) => onDigitKeyDown(index, e)}
-                onPaste={onDigitPaste}
-                className={`w-full h-12 rounded-xl border font-mono text-title-lg text-center tabular-nums text-main transition-colors focus:border-selected-border focus:ring-2 focus:ring-primary/20 focus:outline-none ${
-                  filled
-                    ? 'bg-raised border-selected-border'
-                    : 'bg-page/60 border-line'
-                }`}
-              />
+                animate={
+                  shouldReduceMotion
+                    ? undefined
+                    : { scale: filled ? [1, 1.07, 1] : 1 }
+                }
+                transition={{ type: 'spring', stiffness: 460, damping: 24 }}
+              >
+                <input
+                  ref={(el) => {
+                    digitRefs.current[index] = el;
+                  }}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                  maxLength={6}
+                  value={otpDigits[index]}
+                  aria-label={`${t.login.otpDigitAriaLabel} ${index + 1}`}
+                  onChange={(e) => onDigitChange(index, e.target.value)}
+                  onKeyDown={(e) => onDigitKeyDown(index, e)}
+                  onPaste={onDigitPaste}
+                  className={`w-full h-12 rounded-xl border font-mono text-title-lg text-center tabular-nums text-main transition-colors focus:border-selected-border focus:ring-2 focus:ring-primary/20 focus:outline-none ${
+                    filled
+                      ? 'bg-raised border-selected-border'
+                      : 'bg-page/60 border-line'
+                  }`}
+                />
+              </m.div>
             );
           })}
         </div>

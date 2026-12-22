@@ -1,3 +1,6 @@
+import { m, useReducedMotion } from 'framer-motion';
+import { SlidingNumber } from './motion';
+
 interface SoilMixVisualBarProps {
   soilKg?: number;
   cocopeatKg?: number;
@@ -19,6 +22,8 @@ export function SoilMixVisualBar({
   totalLiters,
   compact = false,
 }: SoilMixVisualBarProps) {
+  const shouldReduceMotion = useReducedMotion();
+
   return (
     <div className={`flex flex-col ${compact ? 'gap-2' : 'gap-2.5'}`}>
       <div className="flex items-baseline justify-between gap-2">
@@ -26,8 +31,9 @@ export function SoilMixVisualBar({
           Light soil recipe (by pot space)
         </span>
         {totalLiters !== undefined && (
-          <span className="font-mono text-[12px] text-text-primary tabular-nums">
-            {totalLiters} L total
+          <span className="font-mono text-[12px] text-text-primary tabular-nums inline-flex items-baseline gap-1">
+            <SlidingNumber value={totalLiters} />
+            <span>L total</span>
           </span>
         )}
       </div>
@@ -38,19 +44,28 @@ export function SoilMixVisualBar({
         role="img"
         aria-label="40 percent garden soil, 30 percent expanded cocopeat, 30 percent vermicompost"
       >
-        <div
-          className="h-full bg-[#AE3721]"
-          style={{ width: '40%' }}
+        <m.div
+          className="h-full bg-[#AE3721] origin-left"
+          initial={shouldReduceMotion ? false : { width: 0 }}
+          whileInView={{ width: '40%' }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           title="40% Garden Soil"
         />
-        <div
-          className="h-full bg-[#E5A000]"
-          style={{ width: '30%' }}
+        <m.div
+          className="h-full bg-[#E5A000] origin-left"
+          initial={shouldReduceMotion ? false : { width: 0 }}
+          whileInView={{ width: '30%' }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
           title="30% Expanded Cocopeat (12x swell)"
         />
-        <div
-          className="h-full bg-[#134540]"
-          style={{ width: '30%' }}
+        <m.div
+          className="h-full bg-[#134540] origin-left"
+          initial={shouldReduceMotion ? false : { width: 0 }}
+          whileInView={{ width: '30%' }}
+          viewport={{ once: true, amount: 'some' }}
+          transition={{ duration: 0.45, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
           title="30% Vermicompost"
         />
       </div>

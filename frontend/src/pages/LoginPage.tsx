@@ -1,9 +1,10 @@
 import { CredentialResponse, GoogleLogin } from '@react-oauth/google';
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 import React, { useEffect, useRef, useState } from 'react';
 import { loginWithGoogle, sendOtp, verifyOtp } from '../api/client';
 import { BrandLogoMark } from '../components/BrandMark';
 import { MaterialIcon } from '../components/MaterialIcon';
+import { MaskRevealUp, TransitionPanel } from '../components/motion';
 import { EmailInputForm, OtpVerifyForm } from '../components/OtpVerifyForm';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
@@ -64,10 +65,6 @@ export function LoginPage({
       setOtpStep('verify');
       setOtpDigits(['', '', '', '', '', '']);
       setResendSeconds(OTP_RESEND_SECONDS);
-      setFeedback({
-        text: `${t.login.otpSentPrefix} ${trimmed}${t.login.otpSentSuffix}`,
-        isError: false,
-      });
       window.setTimeout(() => digitRefs.current[0]?.focus(), 60);
     } catch (err: unknown) {
       setFeedback({
@@ -167,7 +164,7 @@ export function LoginPage({
   const memberFeatures = [
     { icon: 'eco', text: t.login.valuePillSoil },
     { icon: 'potted_plant', text: t.login.valuePillBags },
-    { icon: 'checklist', text: 'Day 1–30 Care & 5-Min Basics' },
+    { icon: 'checklist', text: "Day 1–30 Care & Beginner's Guide" },
   ];
 
   return (
@@ -205,8 +202,10 @@ export function LoginPage({
                   <span className="font-mono text-[11px] tracking-[0.18em] uppercase text-white/75">
                     {t.workspace.heroEyebrow}
                   </span>
-                  <h2 className="font-display text-[30px] leading-[1.12] tracking-[-0.02em] font-extrabold text-white mt-2 text-balance">
-                    {t.login.title}
+                  <h2 className="font-display text-[32px] leading-[1.18] tracking-[-0.02em] font-extrabold text-white mt-2 text-balance">
+                    <MaskRevealUp delay={80} stagger={75}>
+                      {t.login.title}
+                    </MaskRevealUp>
                   </h2>
                   <p className="font-body text-[15px] text-white/80 leading-relaxed mt-2">
                     {t.login.subtitle}
@@ -259,7 +258,7 @@ export function LoginPage({
             </div>
           )}
 
-          <section className="warm-card w-full rounded-2xl border-t-[3px] border-t-primary p-5 sm:p-7 shadow-xl flex flex-col gap-5">
+          <section className="w-full border-t-2 border-t-primary pt-6 sm:pt-7 flex flex-col gap-5">
             {/* Desktop Form Heading */}
             <div className="hidden lg:flex flex-col gap-1">
               <span className="font-mono text-[11px] tracking-[0.16em] uppercase text-accent-text font-semibold">
@@ -313,51 +312,32 @@ export function LoginPage({
             </div>
 
             {/* Animated Email ↔ OTP Step Swap */}
-            <AnimatePresence mode="wait" initial={false}>
-              {otpStep === 'email' ? (
-                <m.div
-                  key="step-email"
-                  initial={shouldReduceMotion ? false : { opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={shouldReduceMotion ? undefined : { opacity: 0, x: 10 }}
-                  transition={{ duration: 0.18, ease: EASE_OUT }}
-                >
-                  <EmailInputForm
-                    email={email}
-                    hasError={Boolean(feedback?.isError)}
-                    isSubmitting={isSubmitting}
-                    onEmailChange={setEmail}
-                    onSubmit={handleSendOtp}
-                  />
-                </m.div>
-              ) : (
-                <m.div
-                  key="step-verify"
-                  initial={shouldReduceMotion ? false : { opacity: 0, x: 10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={shouldReduceMotion ? undefined : { opacity: 0, x: -10 }}
-                  transition={{ duration: 0.18, ease: EASE_OUT }}
-                >
-                  <OtpVerifyForm
-                    email={email.trim()}
-                    otpDigits={otpDigits}
-                    digitRefs={digitRefs}
-                    isSubmitting={isSubmitting}
-                    resendSeconds={resendSeconds}
-                    onDigitChange={handleDigitChange}
-                    onDigitKeyDown={handleDigitKeyDown}
-                    onDigitPaste={handleDigitPaste}
-                    onSubmit={handleVerifyOtp}
-                    onChangeEmail={() => {
-                      setOtpStep('email');
-                      setOtpDigits(['', '', '', '', '', '']);
-                      setFeedback(null);
-                    }}
-                    onResend={handleSendOtp}
-                  />
-                </m.div>
-              )}
-            </AnimatePresence>
+            <TransitionPanel activeIndex={otpStep === 'email' ? 0 : 1}>
+              <EmailInputForm
+                email={email}
+                hasError={Boolean(feedback?.isError)}
+                isSubmitting={isSubmitting}
+                onEmailChange={setEmail}
+                onSubmit={handleSendOtp}
+              />
+              <OtpVerifyForm
+                email={email.trim()}
+                otpDigits={otpDigits}
+                digitRefs={digitRefs}
+                isSubmitting={isSubmitting}
+                resendSeconds={resendSeconds}
+                onDigitChange={handleDigitChange}
+                onDigitKeyDown={handleDigitKeyDown}
+                onDigitPaste={handleDigitPaste}
+                onSubmit={handleVerifyOtp}
+                onChangeEmail={() => {
+                  setOtpStep('email');
+                  setOtpDigits(['', '', '', '', '', '']);
+                  setFeedback(null);
+                }}
+                onResend={handleSendOtp}
+              />
+            </TransitionPanel>
 
             {feedback && (
               <div
@@ -378,7 +358,7 @@ export function LoginPage({
               </div>
             )}
 
-            {/* Trust Footer + Guest Skip */}
+            {/* Guest Skip */}
             <div className="pt-3 border-t border-line flex flex-col gap-3">
               <button
                 type="button"
@@ -388,11 +368,6 @@ export function LoginPage({
                 <span>{t.login.skipGuest}</span>
                 <MaterialIcon name="arrow_forward" size={16} className="text-text-muted" />
               </button>
-
-              <p className="flex items-center justify-center gap-1.5 font-body text-[12px] text-text-muted text-center">
-                <MaterialIcon name="verified_user" size={14} className="text-accent-text shrink-0" />
-                <span>No spam — used only to save and reopen your terrace plans.</span>
-              </p>
             </div>
           </section>
         </m.main>

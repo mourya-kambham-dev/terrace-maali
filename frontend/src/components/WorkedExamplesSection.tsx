@@ -5,6 +5,7 @@ import { usePlanner } from '../context/PlannerContext';
 import { PLANT_VISUALS } from '../data/plantPhotos';
 import { CityId, PlantFilter, PlantId, Season, SunlightBand, WorkedExample } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
+import { SlidingNumber } from './motion';
 import { filterPlantsList, PlantSearchFilterBar } from './PlantSearchFilterBar';
 import { PlantVisualThumb } from './PlantVisualThumb';
 import { Button, SheetDrawer } from './ui';
@@ -261,9 +262,10 @@ export function WorkedExamplesSection({
         <div className="pt-2.5 border-t border-border flex flex-col gap-2.5">
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-body text-[12px] text-text-muted">{active.city_context}</span>
-            <span className="font-mono text-[14px] font-bold text-text-primary tabular-nums shrink-0">
-              {formatWhole(totalInr)}
-            </span>
+            <SlidingNumber
+              value={formatWhole(totalInr)}
+              className="font-mono text-[14px] font-bold text-text-primary shrink-0"
+            />
           </div>
           <p className="font-body text-[13px] text-text-primary leading-snug">
             {active.outcome_summary}

@@ -95,8 +95,8 @@ export default {
         display: ['"Fraunces"', 'Georgia', 'serif'],
         headline: ['"Fraunces"', 'Georgia', 'serif'],
         title: ['"Fraunces"', 'Georgia', 'serif'],
-        body: ['"Inter"', 'sans-serif'],
-        label: ['"Inter"', 'sans-serif'],
+        body: ['"Plus Jakarta Sans"', 'sans-serif'],
+        label: ['"Plus Jakarta Sans"', 'sans-serif'],
         mono: ['"Red Hat Mono"', 'monospace'],
       },
       fontSize: {

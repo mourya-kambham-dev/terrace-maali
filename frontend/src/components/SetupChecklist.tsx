@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LangContext';
 import { PlanResponseData, StartMode } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
+import { SlidingNumber } from './motion';
 import { SmoothDisclosure } from './ShoppingListPrimitives';
 import { ProgressRing, SegmentedControl } from './ui';
 
@@ -352,8 +353,8 @@ export function SetupChecklist({
                     </span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="px-2 py-0.5 rounded-full bg-surface border border-border font-mono text-[11px] text-text-primary tabular-nums">
-                      {group.doneCount}/{group.totalCount}
+                    <span className="px-2 py-0.5 rounded-full bg-surface border border-border font-mono text-[11px] text-text-primary tabular-nums inline-flex items-center">
+                      <SlidingNumber value={group.doneCount} />/{group.totalCount}
                     </span>
                     <MaterialIcon
                       name={isPhaseCollapsed ? 'expand_more' : 'expand_less'}

@@ -13,6 +13,7 @@ import { CurrencyProvider } from './context/CurrencyContext';
 import { LangProvider } from './context/LangContext';
 import { PlannerProvider, usePlanner } from './context/PlannerContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { ToastProvider } from './components/motion';
 import { BasicsDeck } from './pages/BasicsDeck';
 import { CarePage } from './pages/CarePage';
 import { ChecklistPage } from './pages/ChecklistPage';
@@ -104,6 +105,9 @@ function AppRoutes() {
               onBrowseBasics={() => navigate('/basics')}
               onOpenCare={() => navigate('/care')}
               onOpenExamples={() => navigate('/examples')}
+              onOpenGrid={() => navigate('/grid')}
+              onOpenGarden={() => navigate('/garden')}
+              onOpenChecklist={() => navigate('/checklist')}
             />
           }
         />
@@ -257,9 +261,11 @@ export default function App() {
               <AuthProvider>
                 <LangProvider>
                   <PlannerProvider>
-                    <BrowserRouter>
-                      <AppRoutes />
-                    </BrowserRouter>
+                    <ToastProvider>
+                      <BrowserRouter>
+                        <AppRoutes />
+                      </BrowserRouter>
+                    </ToastProvider>
                   </PlannerProvider>
                 </LangProvider>
               </AuthProvider>

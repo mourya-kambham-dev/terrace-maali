@@ -54,13 +54,13 @@ export const PLANT_VISUALS: Record<string, PlantVisualMeta> = {
   },
   brinjal: {
     photoUrl:
-      'https://images.unsplash.com/photo-1615484477778-ca3b77940c25?auto=format&fit=crop&w=700&q=80',
+      'https://images.unsplash.com/photo-1613881553903-4543f5f2cac9?auto=format&fit=crop&w=700&q=80',
     accentBg: 'from-[#4E2A5A]/25 to-[#134540]/25',
     categoryLabel: 'Fruiting Crop',
   },
   okra: {
     photoUrl:
-      'https://images.unsplash.com/photo-1604977042946-1eecc30f269e?auto=format&fit=crop&w=700&q=80',
+      'https://images.unsplash.com/photo-1425543103986-22abb7d7e8d2?auto=format&fit=crop&w=700&q=80',
     accentBg: 'from-[#2E5C38]/25 to-[#134540]/25',
     categoryLabel: 'Summer Crop',
   },

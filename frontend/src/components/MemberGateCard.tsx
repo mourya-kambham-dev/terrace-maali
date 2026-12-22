@@ -20,7 +20,7 @@ export function MemberGateCard({
     },
     {
       iconName: 'menu_book',
-      title: '5-Min Terrace Basics (18 Cards)',
+      title: "Beginner's Terrace Gardening Guide",
       desc: 'Swipeable field cards covering 40-30-30 soil, UV HDPE bags, sun, and neem care.',
     },
     {

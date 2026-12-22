@@ -4,6 +4,7 @@ import { usePlanner } from '../context/PlannerContext';
 import { ApiContainer, ApiPlant } from '../types/garden';
 import { AnimatedNumber } from './AnimatedNumber';
 import { MaterialIcon } from './MaterialIcon';
+import { DotPattern } from './motion';
 import { PlantVisualThumb } from './PlantVisualThumb';
 import { BorderTrailAccent } from './ShoppingListPrimitives';
 import { ProgressRing, SegmentedControl } from './ui';
@@ -319,40 +320,64 @@ export function TerraceGridPlanner() {
           {/* Controls Strip: Wall Orientation + Sun Time Scrubber */}
           <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              {SHADE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setShadeEdge(opt.id)}
-                  className={`min-h-[34px] px-3 py-1 rounded-full border font-label text-[12px] inline-flex items-center gap-1.5 transition-colors ${
-                    shadeEdge === opt.id
-                      ? 'bg-secondary text-white border-secondary'
-                      : 'bg-surface border-border text-text-primary hover:border-selected-border'
-                  }`}
-                >
-                  <MaterialIcon name={opt.icon} size={14} />
-                  <span>{opt.label}</span>
-                </button>
-              ))}
+              {SHADE_OPTIONS.map((opt) => {
+                const isSelected = shadeEdge === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setShadeEdge(opt.id)}
+                    className={`relative min-h-[34px] px-3 py-1 rounded-full border font-label text-[12px] inline-flex items-center gap-1.5 transition-colors ${
+                      isSelected
+                        ? 'text-white border-transparent'
+                        : 'bg-surface border-border text-text-primary hover:border-selected-border'
+                    }`}
+                  >
+                    {isSelected && (
+                      <m.span
+                        layoutId={shouldReduceMotion ? undefined : 'grid-shade-pill'}
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-full bg-secondary"
+                      />
+                    )}
+                    <span className="relative z-10 inline-flex items-center gap-1.5">
+                      <MaterialIcon name={opt.icon} size={14} />
+                      <span>{opt.label}</span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             {shadeEdge !== 'open' && (
               <div className="inline-flex items-center gap-1 p-0.5 rounded-full bg-raised border border-border">
                 <span className="pl-2.5 pr-1 font-label text-[11px] text-text-muted">Sun</span>
-                {SUN_TIMES.map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => setSunTime(st.id)}
-                    className={`min-h-[28px] px-2.5 py-0.5 rounded-full font-mono text-[11px] transition-colors ${
-                      sunTime === st.id
-                        ? 'bg-surface text-text-primary shadow-sm font-bold'
-                        : 'text-text-muted hover:text-text-primary'
-                    }`}
-                  >
-                    {st.label}
-                  </button>
-                ))}
+                {SUN_TIMES.map((st) => {
+                  const isActiveTime = sunTime === st.id;
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setSunTime(st.id)}
+                      className={`relative min-h-[28px] px-2.5 py-0.5 rounded-full font-mono text-[11px] transition-colors ${
+                        isActiveTime
+                          ? 'text-text-primary font-bold'
+                          : 'text-text-muted hover:text-text-primary'
+                      }`}
+                    >
+                      {isActiveTime && (
+                        <m.span
+                          layoutId={shouldReduceMotion ? undefined : 'grid-suntime-pill'}
+                          transition={{ type: 'spring', stiffness: 440, damping: 32 }}
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-full bg-surface shadow-sm"
+                        />
+                      )}
+                      <span className="relative z-10">{st.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -364,12 +389,23 @@ export function TerraceGridPlanner() {
             onPointerUp={() => setDraggingUid(null)}
             onPointerLeave={() => setDraggingUid(null)}
             className="relative w-full h-[370px] sm:h-[430px] rounded-2xl border border-border overflow-hidden select-none touch-none bg-bg"
-            style={{
-              backgroundImage:
-                'radial-gradient(circle, rgba(19, 69, 64, 0.16) 1px, transparent 1px)',
-              backgroundSize: '24px 24px',
-            }}
           >
+            <DotPattern width={24} height={24} cr={1.1} />
+
+            {/* Directional Sunlight Wash */}
+            <m.div
+              aria-hidden="true"
+              animate={{
+                background:
+                  sunTime === 'morning'
+                    ? 'radial-gradient(circle at 88% 18%, rgba(255, 220, 128, 0.28) 0%, transparent 62%)'
+                    : sunTime === 'noon'
+                      ? 'radial-gradient(circle at 50% 50%, rgba(255, 220, 128, 0.24) 0%, transparent 68%)'
+                      : 'radial-gradient(circle at 14% 22%, rgba(237, 174, 28, 0.28) 0%, transparent 62%)',
+              }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none absolute inset-0"
+            />
             {/* Dimension Ruler Badges */}
             <div className="pointer-events-none absolute top-2.5 left-3 px-2 py-0.5 rounded bg-surface/90 border border-border font-mono text-[10.5px] text-text-muted">
               {cfg.widthFt} ft × {cfg.depthFt} ft ({cfg.areaSqft} sq ft)

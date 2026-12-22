@@ -1,8 +1,17 @@
 import { AnimatePresence, m, useInView, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { BrandLogoMark } from '../components/BrandMark';
-import { HeroCardSpotlight, HeroLightRays } from '../components/HeroEffects';
+import { HeroLightRays } from '../components/HeroEffects';
 import { MaterialIcon } from '../components/MaterialIcon';
+import {
+  MagneticButton,
+  MarqueeStrip,
+  MaskRevealUp,
+  ScrollImageReveal,
+  ScrollProgress,
+  ScrollRevealParagraph,
+  SlidingNumber,
+} from '../components/motion';
 import { useLang } from '../context/LangContext';
 
 const COVER_HERO_IMAGE =
@@ -77,6 +86,9 @@ interface LandingPageProps {
   onBrowseBasics: () => void;
   onOpenCare?: () => void;
   onOpenExamples?: () => void;
+  onOpenGrid?: () => void;
+  onOpenGarden?: () => void;
+  onOpenChecklist?: () => void;
 }
 
 const NURSERY_HIGHLIGHTS = [
@@ -114,6 +126,9 @@ export function LandingPage({
   onBrowseBasics,
   onOpenCare,
   onOpenExamples,
+  onOpenGrid,
+  onOpenGarden,
+  onOpenChecklist,
 }: LandingPageProps) {
   const { t } = useLang();
   const shouldReduceMotion = useReducedMotion();
@@ -124,9 +139,9 @@ export function LandingPage({
   const [stageUserPaused, setStageUserPaused] = useState(false);
   const [hoveredToolIdx, setHoveredToolIdx] = useState<number | null>(null);
   const [hoveredNurseryIdx, setHoveredNurseryIdx] = useState<number | null>(null);
+  const [nurseryPreset, setNurseryPreset] = useState<'leafy' | 'fruiting'>('leafy');
 
   const heroSectionRef = useRef<HTMLElement>(null);
-  const soilPhotoRef = useRef<HTMLDivElement>(null);
   const safetySectionRef = useRef<HTMLElement>(null);
   const safetyPhotoRef = useRef<HTMLDivElement>(null);
   const page4SectionRef = useRef<HTMLElement>(null);
@@ -164,23 +179,6 @@ export function LandingPage({
   const heroYRaw = useTransform(heroScroll, [0, 1], [0, 24]);
   const heroImgYRaw = useTransform(heroScroll, [0, 1], ['0%', '10%']);
   const heroScale = useSpring(heroScaleRaw, { stiffness: 180, damping: 28, restDelta: 0.001 });
-
-  // Page 2 (Desktop · CoMinVi | Mobile · ICOMAT wipe): Scroll-linked frame reveal
-  const { scrollYProgress: soilScroll } = useScroll({
-    target: soilPhotoRef,
-    offset: ['start 95%', 'center 60%'],
-  });
-  const soilFrameClip = useTransform(
-    soilScroll,
-    [0, 1],
-    ['inset(14% 14% 14% 14% round 28px)', 'inset(0% 0% 0% 0% round 16px)']
-  );
-  const soilMobileClip = useTransform(
-    soilScroll,
-    [0, 1],
-    ['inset(28% 0% 0% 0% round 16px)', 'inset(0% 0% 0% 0% round 16px)']
-  );
-  const soilInnerScale = useTransform(soilScroll, [0, 1], [1.14, 1]);
 
   // Page 3 (Desktop · Orchid | Mobile · United Carriers circle): Scroll-linked visual reveal
   const { scrollYProgress: safetyScroll } = useScroll({
@@ -224,6 +222,7 @@ export function LandingPage({
 
   return (
     <div className="w-full bg-page">
+      <ScrollProgress />
       {/* ===================================================================
           PAGE 1 · Opening Full-Bleed Cover
           Desktop: Telha Clarke letter curtain + Lassie scroll-shrink
@@ -262,9 +261,9 @@ export function LandingPage({
           <HeroLightRays />
 
           {/* Hero Split Stage: Left Story + Right Two Path Cards (Desktop 12-col / Mobile Stacked) */}
-          <div className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 py-10 sm:py-14 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          <div className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 pt-16 pb-10 sm:py-14 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-8 lg:gap-12 items-center">
             {/* Left Column: Brand + Headline + Subtext */}
-            <div className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left gap-5 sm:gap-6">
+            <div className="lg:col-span-8 flex flex-col items-start text-left gap-5 sm:gap-6">
               {/* DESKTOP (>= 1024px): Telha Clarke Letter Curtain & Hairline Reveal */}
               <div className="hidden lg:flex items-center gap-5">
                 <m.div
@@ -288,7 +287,7 @@ export function LandingPage({
                 <div className="flex flex-col">
                   <span
                     aria-label={t.appName}
-                    className="font-display text-[32px] font-extrabold tracking-tight text-white leading-none inline-flex overflow-hidden pb-1.5 -mb-1.5"
+                    className="font-display text-[32px] font-extrabold tracking-tight text-white leading-[1.2] inline-flex overflow-hidden py-1 -my-1"
                   >
                     {brandLetters.map((char, idx) => (
                       <m.span
@@ -318,17 +317,17 @@ export function LandingPage({
                 </div>
               </div>
 
-              {/* MOBILE (< 1024px): ICOMAT Vertical Bloom & Minimal Swipe */}
-              <div className="flex lg:hidden flex-col items-center gap-3">
+              {/* MOBILE (< 1024px): Horizontal Lockup (keeps full brand & headline scale without vertical bloat) */}
+              <div className="flex lg:hidden items-center gap-3.5">
                 <m.div
                   initial={
                     shouldReduceMotion
                       ? false
-                      : { clipPath: 'inset(100% 0 0 0 round 18px)', scale: 0.86, opacity: 0.4 }
+                      : { clipPath: 'inset(100% 0 0 0 round 16px)', scale: 0.9, opacity: 0.4 }
                   }
-                  animate={{ clipPath: 'inset(0% 0 0 0 round 18px)', scale: 1, opacity: 1 }}
-                  transition={{ duration: 0.42, ease: EASE_OUT }}
-                  className="confirm-pulse p-1.5 rounded-2xl bg-surface shadow-lg border border-white/25"
+                  animate={{ clipPath: 'inset(0% 0 0 0 round 16px)', scale: 1, opacity: 1 }}
+                  transition={{ duration: 0.36, ease: EASE_OUT }}
+                  className="confirm-pulse p-1.5 rounded-2xl bg-surface shadow-lg border border-white/25 shrink-0"
                 >
                   <BrandLogoMark size="md" />
                 </m.div>
@@ -340,8 +339,8 @@ export function LandingPage({
                       : { clipPath: 'inset(0 100% 0 0)', opacity: 0.4 }
                   }
                   animate={{ clipPath: 'inset(0 0% 0 0)', opacity: 1 }}
-                  transition={{ duration: 0.38, delay: 0.14, ease: EASE_OUT }}
-                  className="flex flex-col items-center"
+                  transition={{ duration: 0.34, delay: 0.1, ease: EASE_OUT }}
+                  className="flex flex-col items-start"
                 >
                   <span className="font-display text-[26px] font-extrabold tracking-tight text-white leading-none">
                     {t.appName}
@@ -352,20 +351,13 @@ export function LandingPage({
                 </m.div>
               </div>
 
-              {/* Hero Text over Cover (Blur-Fade Editorial Rise) */}
-              <div className="overflow-hidden pb-2 -mb-2">
-                <m.h1
-                  initial={
-                    shouldReduceMotion
-                      ? false
-                      : { opacity: 0, y: 16, filter: 'blur(4px)' }
-                  }
-                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                  transition={{ duration: 0.55, delay: 0.24, ease: EASE_OUT }}
-                  className="font-display text-[30px] sm:text-[42px] lg:text-[52px] leading-[1.1] tracking-[-0.025em] font-extrabold text-white text-balance max-w-2xl pb-2 -mb-2"
-                >
-                  {t.landing.headline}
-                </m.h1>
+              {/* Hero Text over Cover (SmoothUI MaskRevealUp Editorial Rise) */}
+              <div className="pt-1 pb-2">
+                <h1 className="font-display text-[32px] sm:text-[44px] lg:text-[54px] leading-[1.18] tracking-[-0.02em] font-extrabold text-white text-balance max-w-2xl">
+                  <MaskRevealUp delay={120} stagger={85}>
+                    {t.landing.headline}
+                  </MaskRevealUp>
+                </h1>
               </div>
 
               <m.p
@@ -375,7 +367,7 @@ export function LandingPage({
                     : { opacity: 0, y: 12, filter: 'blur(3px)' }
                 }
                 animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                transition={{ duration: 0.45, delay: 0.34, ease: EASE_OUT }}
+                transition={{ duration: 0.4, delay: 0.22, ease: EASE_OUT }}
                 className="font-body text-[15px] sm:text-[18px] leading-[1.55] text-white/85 max-w-xl text-pretty"
               >
                 {t.landing.subheadline}
@@ -384,93 +376,31 @@ export function LandingPage({
               <m.div
                 initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.36, delay: 0.4, ease: EASE_OUT }}
-                className="flex flex-wrap items-center justify-center lg:justify-start gap-3"
+                transition={{ duration: 0.36, delay: 0.28, ease: EASE_OUT }}
+                className="flex flex-wrap items-center gap-3 pt-1"
               >
-                <button
-                  type="button"
-                  onClick={scrollToDetails}
-                  className="inline-flex items-center px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/25 text-white/95 hover:bg-white/20 hover:text-white font-label text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                <MagneticButton
+                  onClick={onOpenPlanner}
+                  className="group min-h-[50px] px-6 py-3 rounded-full bg-btn-primary-bg hover:bg-btn-primary-hover text-btn-primary-text font-label text-[14px] font-semibold inline-flex items-center gap-2.5 shadow-2xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
-                  <span>Wanna become a Maali? See how</span>
-                </button>
-              </m.div>
-            </div>
-
-            {/* Right Column: Two Warm-Sheen "Start Here" Path Cards */}
-            <div className="lg:col-span-5 flex flex-col gap-3.5 w-full max-w-lg mx-auto lg:max-w-none">
-              <m.button
-                type="button"
-                onClick={onOpenPlanner}
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.12, ease: EASE_OUT }}
-                style={{ WebkitBackdropFilter: 'blur(14px)' }}
-                className="group relative overflow-hidden w-full text-left rounded-2xl bg-gradient-to-br from-[#EDAE1C]/15 via-black/50 to-black/65 backdrop-blur-md border border-[#EDAE1C]/40 hover:border-[#EDAE1C]/85 p-5 sm:p-6 flex flex-col gap-2.5 shadow-2xl transition-colors active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                <HeroCardSpotlight size={280} colorClassName="from-[#EDAE1C]/32 via-[#EDAE1C]/14 to-transparent" />
-                <div className="relative z-10 flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-btn-primary-bg text-btn-primary-text font-label text-[11px] uppercase tracking-wide">
-                    <MaterialIcon name="potted_plant" size={14} />
-                    <span>New Garden</span>
-                  </span>
+                  <MaterialIcon name="potted_plant" size={17} />
+                  <span>{t.landing.openPlannerCta.replace(/\s*→$/, '')}</span>
                   <MaterialIcon
                     name="arrow_forward"
-                    size={18}
+                    size={16}
                     weight={600}
-                    className="text-white/80 transition-transform duration-150 group-hover:translate-x-1 group-hover:text-white"
+                    className="transition-transform duration-150 group-hover:translate-x-1"
                   />
-                </div>
-                <h2 className="relative z-10 font-title text-[19px] sm:text-[21px] font-bold text-white leading-snug">
-                  {t.landing.openPlannerCta.replace(/\s*→$/, '')}
-                </h2>
-                <p className="relative z-10 font-body text-[14px] text-white/85 leading-relaxed">
-                  Pick your plants &amp; sunlight to get exact pot sizes, light soil weights, and a nursery shopping list.
-                </p>
-              </m.button>
+                </MagneticButton>
 
-              {onOpenCare ? (
-                <m.button
-                  type="button"
-                  onClick={onOpenCare}
-                  initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.45, delay: 0.18, ease: EASE_OUT }}
-                  style={{ WebkitBackdropFilter: 'blur(14px)' }}
-                  className="group relative overflow-hidden w-full text-left rounded-2xl bg-gradient-to-br from-[#76B5B0]/18 via-white/10 to-black/35 backdrop-blur-md border border-[#76B5B0]/35 hover:border-[#76B5B0]/85 p-5 sm:p-6 flex flex-col gap-2.5 shadow-xl transition-colors active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                  <HeroCardSpotlight size={280} colorClassName="from-[#76B5B0]/32 via-[#76B5B0]/14 to-transparent" />
-                  <div className="relative z-10 flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#76B5B0]/25 border border-[#76B5B0]/45 text-[#A7D2CE] font-label text-[11px] uppercase tracking-wide">
-                      <MaterialIcon name="healing" size={14} />
-                      <span>Existing Plants</span>
-                    </span>
-                    <MaterialIcon
-                      name="arrow_forward"
-                      size={18}
-                      weight={600}
-                      className="text-white/75 transition-transform duration-150 group-hover:translate-x-1 group-hover:text-white"
-                    />
-                  </div>
-                  <h2 className="relative z-10 font-title text-[19px] sm:text-[21px] font-bold text-white leading-snug">
-                    {t.landing.openCareCta}
-                  </h2>
-                  <p className="relative z-10 font-body text-[14px] text-white/85 leading-relaxed">
-                    Yellow leaves, curling tips, or slow growth? Run a 5-second check and get a 48-hour recovery plan.
-                  </p>
-                </m.button>
-              ) : (
                 <button
                   type="button"
                   onClick={scrollToDetails}
-                  style={{ WebkitBackdropFilter: 'blur(12px)' }}
-                  className="group w-full text-left rounded-2xl bg-white/12 backdrop-blur-md border border-white/25 hover:border-white/40 hover:bg-white/20 p-5 sm:p-6 flex items-center justify-between gap-3 shadow-xl transition-colors"
+                  className="inline-flex items-center min-h-[46px] px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/25 text-white/95 hover:bg-white/20 hover:text-white font-label text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
-                  <span className="font-title text-[17px] font-bold text-white">
-                    See How It Works
-                  </span>
+                  <span>See how it works</span>
                 </button>
-              )}
+              </m.div>
             </div>
           </div>
         </m.div>
@@ -487,25 +417,20 @@ export function LandingPage({
       >
         <div className="w-full max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-16 lg:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            {/* Editorial Nursery Visual Column + Floating 40-30-30 Spec Card */}
-            <div ref={soilPhotoRef} className="relative lg:col-span-6 order-2 lg:order-1">
-              <m.div
-                style={
-                  shouldReduceMotion
-                    ? undefined
-                    : { clipPath: isDesktop ? soilFrameClip : soilMobileClip }
-                }
-                className="relative overflow-hidden rounded-2xl aspect-[4/3] sm:aspect-[16/11] lg:aspect-[4/4.3] shadow-2xl border border-line/70"
-              >
-                <m.img
+            {/* Editorial Nursery Visual Column (SmoothUI ScrollImageReveal) */}
+            <div className="relative lg:col-span-6 order-2 lg:order-1">
+              <div className="relative overflow-hidden rounded-2xl border border-line/70 shadow-2xl">
+                <ScrollImageReveal
                   src={NURSERY_CHAPTER_IMAGE}
                   alt="Rows of healthy potted plants inside a plant nursery"
-                  loading="eager"
-                  style={enableDesktopScroll ? { scale: soilInnerScale } : undefined}
-                  className="w-full h-full object-cover"
+                  mask="curtain"
+                  direction="up"
+                  parallax={36}
+                  rounded="rounded-2xl"
+                  className="aspect-[4/3] sm:aspect-[16/11] lg:aspect-[4/4.3]"
                 />
                 <div
-                  className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent"
                   aria-hidden="true"
                 />
                 <m.div
@@ -524,20 +449,54 @@ export function LandingPage({
                     </p>
                   </div>
                 </m.div>
-              </m.div>
+              </div>
             </div>
 
-            {/* Editorial Copy, Drawing Hairlines + Interactive Spec Strip */}
+            {/* Editorial Copy, ScrollRevealParagraph + Interactive Spec Strip */}
             <m.div {...revealProps} className="lg:col-span-6 order-1 lg:order-2 flex flex-col gap-7">
               <header className="flex flex-col gap-3">
                 <h2 className="font-display text-[30px] sm:text-[38px] lg:text-[44px] leading-[1.1] tracking-[-0.025em] font-extrabold text-main text-balance">
                   Know every kilo and cost before you visit a nursery.
                 </h2>
 
-                <p className="font-body text-[16px] sm:text-[17px] leading-[1.6] text-text-muted text-pretty">
-                  Skip guesswork and oversold soil bags. See the right container sizes, light potting blend, and verified store prices for your plants.
-                </p>
+                <ScrollRevealParagraph
+                  paragraph="Skip guesswork and oversold soil bags. See the right container sizes, light potting blend, and verified store prices for your plants."
+                  className="font-body text-[16px] sm:text-[17px] leading-[1.6] text-pretty"
+                  ghostClassName="text-text-muted/25"
+                  activeClassName="text-text-muted"
+                />
               </header>
+
+              {/* Interactive Inline Pot-Size Preview Toggle */}
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
+                  Live Spec Preview
+                </span>
+                <div className="inline-flex items-center border-b border-line">
+                  <button
+                    type="button"
+                    onClick={() => setNurseryPreset('leafy')}
+                    className={`px-3 py-1.5 font-label text-[12.5px] border-b-2 transition-colors ${
+                      nurseryPreset === 'leafy'
+                        ? 'border-primary text-main font-semibold'
+                        : 'border-transparent text-text-muted hover:text-main'
+                    }`}
+                  >
+                    Leafy Greens
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNurseryPreset('fruiting')}
+                    className={`px-3 py-1.5 font-label text-[12.5px] border-b-2 transition-colors ${
+                      nurseryPreset === 'fruiting'
+                        ? 'border-primary text-main font-semibold'
+                        : 'border-transparent text-text-muted hover:text-main'
+                    }`}
+                  >
+                    Fruiting Pots
+                  </button>
+                </div>
+              </div>
 
               <div className="relative py-5">
                 <m.div
@@ -554,9 +513,35 @@ export function LandingPage({
                   onMouseLeave={() => setHoveredNurseryIdx(null)}
                   className="grid grid-cols-1 sm:grid-cols-3 gap-2"
                 >
-                  {NURSERY_HIGHLIGHTS.map((item, idx) => (
+                  {[
+                    {
+                      key: 'pot',
+                      metricNode: (
+                        <span className="inline-flex items-baseline gap-1">
+                          <SlidingNumber value={nurseryPreset === 'leafy' ? 9 : 15} />
+                          <span>in</span>
+                        </span>
+                      ),
+                      label: 'Pot size matched to plant',
+                    },
+                    {
+                      key: 'mix',
+                      metricNode: (
+                        <span className="inline-flex items-baseline gap-1">
+                          <SlidingNumber value={nurseryPreset === 'leafy' ? 4 : 9} />
+                          <span>kg</span>
+                        </span>
+                      ),
+                      label: '40-30-30 light soil mix',
+                    },
+                    {
+                      key: 'rates',
+                      metricNode: <span>{NURSERY_HIGHLIGHTS[2].metric}</span>,
+                      label: NURSERY_HIGHLIGHTS[2].label,
+                    },
+                  ].map((item, idx) => (
                     <m.div
-                      key={item.metric}
+                      key={item.key}
                       initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
                       whileInView={{ opacity: 1, y: 0 }}
                       viewport={{ once: true, amount: 'some' }}
@@ -573,8 +558,8 @@ export function LandingPage({
                         />
                       )}
                       <div className="relative z-10 flex flex-col gap-0.5">
-                        <span className="font-mono text-[15px] font-bold text-main">
-                          {item.metric}
+                        <span className="font-mono text-[16px] font-bold text-main tabular-nums">
+                          {item.metricNode}
                         </span>
                         <span className="font-body text-[13px] text-text-muted leading-snug">
                           {item.label}
@@ -663,16 +648,34 @@ export function LandingPage({
                 Rainwater doubles pot weight. We calculate your total roof load upfront and pair every bag with parapet riser spacing.
               </p>
 
-              <div className="flex flex-wrap gap-3 pt-1">
+              <MarqueeStrip durationSec={26} className="pt-1">
                 {SLAB_SPEC_TAGS.map((tag) => (
                   <span
                     key={tag}
-                    className="px-4 py-2 rounded-full bg-white/10 border border-white/15 font-mono text-[12px] text-[#F5EFE4]"
+                    className="shrink-0 whitespace-nowrap px-4 py-2 rounded-full bg-white/10 border border-white/15 font-mono text-[12px] text-[#F5EFE4]"
                   >
                     {tag}
                   </span>
                 ))}
-              </div>
+              </MarqueeStrip>
+
+              {onOpenGrid && (
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={onOpenGrid}
+                    className="group min-h-[46px] px-5 py-2.5 rounded-full bg-white/12 hover:bg-white/20 border border-white/25 text-white font-label text-[13.5px] inline-flex items-center gap-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                  >
+                    <MaterialIcon name="grid_view" size={17} className="text-[#FFDC80]" />
+                    <span>Open Sun-Path Floorplan</span>
+                    <MaterialIcon
+                      name="arrow_forward"
+                      size={16}
+                      className="transition-transform duration-150 group-hover:translate-x-1"
+                    />
+                  </button>
+                </div>
+              )}
             </m.div>
 
             {/* Right: Orchid Organic Shape (Desktop scroll-bloom) / Circular Reveal (Mobile) */}
@@ -734,7 +737,7 @@ export function LandingPage({
       =================================================================== */}
       <section
         ref={page4SectionRef}
-        className="relative overflow-hidden min-h-[100dvh] w-full bg-surface text-main border-t border-line flex items-center"
+        className="relative overflow-hidden min-h-[100dvh] w-full bg-page text-main border-t border-line flex items-center"
       >
         <div className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-16 lg:py-20 flex flex-col items-center gap-8 sm:gap-10">
           <m.div
@@ -928,20 +931,36 @@ export function LandingPage({
                 className="col-span-5 flex flex-col divide-y divide-line border-y border-line"
               >
                 {[
-                  {
-                    key: 'planner',
-                    icon: 'calculate',
-                    iconClass: 'text-primary',
-                    title: t.landing.openPlannerCta.replace(/\s*→$/, ''),
-                    desc: 'Exact bag sizes, light soil weights & seasonal care',
-                    onClick: onOpenPlanner,
-                  },
+                  ...(onOpenGarden
+                    ? [
+                        {
+                          key: 'garden',
+                          icon: 'potted_plant',
+                          iconClass: 'text-accent-text',
+                          title: 'My Garden Tracker',
+                          desc: 'Log watering, compost, neem spray & growth stages',
+                          onClick: onOpenGarden,
+                        },
+                      ]
+                    : []),
+                  ...(onOpenChecklist
+                    ? [
+                        {
+                          key: 'checklist',
+                          icon: 'checklist',
+                          iconClass: 'text-primary',
+                          title: 'Day 1–30 Setup Checklist',
+                          desc: 'Step-by-step protocol from cocopeat soak to harvest',
+                          onClick: onOpenChecklist,
+                        },
+                      ]
+                    : []),
                   {
                     key: 'basics',
                     icon: 'menu_book',
                     iconClass: 'text-accent-text',
                     title: t.landing.browseBasicsCta,
-                    desc: 'Visual 5-minute cards on soil, sun, drainage & neem care',
+                    desc: 'Visual interactive guide on sun, pots, soil, watering & neem care',
                     onClick: onBrowseBasics,
                   },
                   ...(onOpenCare
@@ -953,18 +972,6 @@ export function LandingPage({
                           title: t.nav.care,
                           desc: '5-second physical checks for yellow leaves, curl & pests',
                           onClick: onOpenCare,
-                        },
-                      ]
-                    : []),
-                  ...(onOpenExamples
-                    ? [
-                        {
-                          key: 'examples',
-                          icon: 'fact_check',
-                          iconClass: 'text-accent-text',
-                          title: 'Examples & Prices',
-                          desc: 'Real terrace bills, DIY savings & Day 1–60 harvests',
-                          onClick: onOpenExamples,
                         },
                       ]
                     : []),
@@ -1126,59 +1133,87 @@ export function LandingPage({
             </div>
           )}
 
-          {/* Functionalities Under Photos (Mobile & Reduced Motion) */}
+          {/* Functionalities Under Photos (Mobile & Reduced Motion — matches Desktop tool list) */}
           {(!isDesktop || shouldReduceMotion) && (
-            <div className="w-full flex flex-col items-center gap-4 pt-1">
-              <div className="flex flex-wrap items-center justify-center gap-3.5 w-full sm:w-auto">
+            <nav
+              aria-label="Terrace gardening tools"
+              className="w-full flex flex-col divide-y divide-line border-y border-line pt-1"
+            >
+              {[
+                ...(onOpenGarden
+                  ? [
+                      {
+                        key: 'garden',
+                        icon: 'potted_plant',
+                        iconClass: 'text-accent-text',
+                        title: 'My Garden Tracker',
+                        desc: 'Log watering, compost, neem spray & growth stages',
+                        onClick: onOpenGarden,
+                      },
+                    ]
+                  : []),
+                ...(onOpenChecklist
+                  ? [
+                      {
+                        key: 'checklist',
+                        icon: 'checklist',
+                        iconClass: 'text-primary',
+                        title: 'Day 1–30 Setup Checklist',
+                        desc: 'Step-by-step protocol from cocopeat soak to harvest',
+                        onClick: onOpenChecklist,
+                      },
+                    ]
+                  : []),
+                {
+                  key: 'basics',
+                  icon: 'menu_book',
+                  iconClass: 'text-accent-text',
+                  title: t.landing.browseBasicsCta,
+                  desc: 'Visual interactive guide on sun, pots, soil, watering & neem care',
+                  onClick: onBrowseBasics,
+                },
+                ...(onOpenCare
+                  ? [
+                      {
+                        key: 'care',
+                        icon: 'healing',
+                        iconClass: 'text-primary',
+                        title: t.nav.care,
+                        desc: '5-second physical checks for yellow leaves, curl & pests',
+                        onClick: onOpenCare,
+                      },
+                    ]
+                  : []),
+              ].map((tool) => (
                 <button
+                  key={tool.key}
                   type="button"
-                  onClick={onOpenPlanner}
-                  className="group w-full sm:w-auto min-h-[52px] px-7 py-3 rounded-xl bg-btn-primary-bg text-btn-primary-text font-label text-label-lg shadow-lg inline-flex items-center justify-center gap-2 transition-colors hover:bg-btn-primary-hover active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  onClick={tool.onClick}
+                  className="group text-left py-4 px-2 flex items-center justify-between gap-4 active:bg-raised/60 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                 >
-                  <span>{t.landing.openPlannerCta.replace(/\s*→$/, '')}</span>
+                  <div className="flex items-start gap-3.5">
+                    <MaterialIcon
+                      name={tool.icon}
+                      size={20}
+                      className={`${tool.iconClass} mt-0.5 shrink-0`}
+                    />
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-title text-[16px] font-semibold text-main">
+                        {tool.title}
+                      </span>
+                      <span className="font-body text-[13px] text-text-muted leading-snug">
+                        {tool.desc}
+                      </span>
+                    </div>
+                  </div>
                   <MaterialIcon
                     name="arrow_forward"
-                    size={18}
-                    weight={600}
-                    className="transition-transform duration-150 group-hover:translate-x-1"
+                    size={17}
+                    className="text-text-muted shrink-0"
                   />
                 </button>
-
-                <button
-                  type="button"
-                  onClick={onBrowseBasics}
-                  className="w-full sm:w-auto min-h-[52px] px-6 py-3 rounded-xl bg-btn-secondary-bg border-[1.5px] border-btn-secondary-border text-btn-secondary-text font-label text-label-md inline-flex items-center justify-center gap-2 hover:bg-raised transition-colors"
-                >
-                  <MaterialIcon name="menu_book" size={18} />
-                  <span>{t.landing.browseBasicsCta}</span>
-                </button>
-              </div>
-
-              {(onOpenCare || onOpenExamples) && (
-                <div className="flex flex-wrap items-center justify-center gap-2.5">
-                  {onOpenCare && (
-                    <button
-                      type="button"
-                      onClick={onOpenCare}
-                      className="min-h-[40px] px-4 py-1.5 rounded-full bg-raised border border-line text-main font-label text-[13px] inline-flex items-center gap-1.5 hover:border-primary transition-colors"
-                    >
-                      <MaterialIcon name="healing" size={16} className="text-primary" />
-                      <span>{t.nav.care}</span>
-                    </button>
-                  )}
-                  {onOpenExamples && (
-                    <button
-                      type="button"
-                      onClick={onOpenExamples}
-                      className="min-h-[40px] px-4 py-1.5 rounded-full bg-raised border border-line text-main font-label text-[13px] inline-flex items-center gap-1.5 hover:border-primary transition-colors"
-                    >
-                      <MaterialIcon name="fact_check" size={16} className="text-accent-text" />
-                      <span>Examples &amp; Prices</span>
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
+              ))}
+            </nav>
           )}
         </div>
       </section>
@@ -1212,22 +1247,40 @@ export function LandingPage({
           <div className="md:col-span-7 grid grid-cols-2 gap-8 font-label text-[13px] md:justify-self-end">
             <div className="flex flex-col items-start gap-2.5">
               <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/45">
-                Start
+                Plan &amp; Track
               </span>
               <button
                 type="button"
-                onClick={onOpenPlanner}
+                onClick={onOpenExamples ?? onOpenPlanner}
                 className="text-white/80 hover:text-white transition-colors"
               >
                 {t.nav.planner}
               </button>
-              {onOpenExamples && (
+              {onOpenGrid && (
                 <button
                   type="button"
-                  onClick={onOpenExamples}
+                  onClick={onOpenGrid}
                   className="text-white/80 hover:text-white transition-colors"
                 >
-                  Examples &amp; Prices
+                  Sun-Path Floorplan
+                </button>
+              )}
+              {onOpenGarden && (
+                <button
+                  type="button"
+                  onClick={onOpenGarden}
+                  className="text-white/80 hover:text-white transition-colors"
+                >
+                  My Garden Tracker
+                </button>
+              )}
+              {onOpenChecklist && (
+                <button
+                  type="button"
+                  onClick={onOpenChecklist}
+                  className="text-white/80 hover:text-white transition-colors"
+                >
+                  Setup Checklist
                 </button>
               )}
             </div>

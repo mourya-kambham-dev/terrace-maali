@@ -1,5 +1,6 @@
 import { CareTroubleshooter } from '../components/CareTroubleshooter';
 import { MaterialIcon } from '../components/MaterialIcon';
+import { MagneticButton } from '../components/motion';
 import { PageHeroHeader } from '../components/PageHeroHeader';
 import { useLang } from '../context/LangContext';
 import { PAGE_HERO_IMAGES } from '../data/plantPhotos';
@@ -32,19 +33,18 @@ export function CarePage({ onOpenPlanner, onOpenBasics }: CarePageProps) {
                 <span>{t.nav.basics}</span>
               </button>
             )}
-            <button
-              type="button"
+            <MagneticButton
               onClick={onOpenPlanner}
               className="min-h-[38px] px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-[12px] inline-flex items-center gap-1.5 hover:bg-primary-hover transition-colors shadow"
             >
               <MaterialIcon name="calculate" size={15} />
               <span>{t.care.openPlannerCta}</span>
-            </button>
+            </MagneticButton>
           </div>
         }
       />
 
-      <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+      <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col gap-6">
         <CareTroubleshooter />
       </div>
     </div>
