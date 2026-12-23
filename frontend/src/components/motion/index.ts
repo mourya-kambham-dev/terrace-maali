@@ -12,3 +12,10 @@ export { TiltCard, type TiltCardProps } from './TiltCard';
 export { TimeMachineStack, type TimeMachineStackItem, type TimeMachineStackProps } from './TimeMachineStack';
 export { ToastProvider, useToast, type ToastItem, type ToastTone } from './ToastStack';
 export { TransitionPanel, type TransitionPanelProps } from './TransitionPanel';
+export {
+  ArrowRevealButton,
+  ColorFillButton,
+  FadeInTextReveal,
+  ParallaxSection,
+  SlideTextButton,
+} from './DetailsAnimations';

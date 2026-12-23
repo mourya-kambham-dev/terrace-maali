@@ -4,16 +4,16 @@
 
 :root,
 [data-theme="bright"] {
-  --color-bg: #F3CF8A;
+  --color-bg: #FAE4B5;
   --color-surface: #FAE4B5;
-  --color-raised: #EBC070;
-  --color-border: #DDB05A;
+  --color-raised: #F0D59B;
+  --color-border: rgba(46, 32, 8, 0.16);
   --color-text: #2E2008;
   --color-text-muted: #5C4300;
 
   --color-hero-bg: #0E322F;
   --color-hero-border: #185853;
-  --color-hero-text: #F5EEDD;
+  --color-hero-text: #FAE4B5;
   --color-hero-muted: #A7D2CE;
   --color-hero-numeral: #FFDC80;
 
@@ -30,7 +30,7 @@
 
   --color-accent-text: #134540;
   --color-icon-gold: #AE3721;
-  --color-progress-track: #8A5F00;
+  --color-progress-track: rgba(46, 32, 8, 0.16);
   --color-progress-fill: #AE3721;
 
   --color-btn-primary-bg: #AE3721;
@@ -60,7 +60,7 @@
   --color-bg: #0E1B1A;
   --color-surface: #152625;
   --color-raised: #1D3331;
-  --color-border: #2B4644;
+  --color-border: rgba(167, 210, 206, 0.16);
   --color-text: #E6E1D8;
   --color-text-muted: #9DB3B0;
 
@@ -114,9 +114,9 @@
   body {
     background-color: var(--color-bg);
     color: var(--color-text);
-    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-size: 16px;
-    line-height: 1.6;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
   }
@@ -126,36 +126,36 @@
   .warm-card {
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
-    box-shadow: 0 2px 10px rgba(35, 33, 32, 0.06);
+    box-shadow: none;
     transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
   }
 
   .warm-card-tinted {
     background-color: var(--color-raised);
     border: 1px solid var(--color-border);
-    box-shadow: 0 2px 10px rgba(35, 33, 32, 0.05);
+    box-shadow: none;
     transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
   }
 
   .warm-card-selected {
     background-color: var(--color-surface);
-    border: 2px solid var(--color-selected-border);
-    box-shadow: 0 4px 14px rgba(35, 33, 32, 0.08);
+    border: 1.5px solid var(--color-selected-border);
+    box-shadow: none;
     transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
   }
 
   .warm-elevated {
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
-    box-shadow: 0 4px 16px rgba(35, 33, 32, 0.07);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
     transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
   }
 
   .guide-card {
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
-    box-shadow: 0 2px 10px rgba(46, 32, 8, 0.06);
-    transition: background-color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+    box-shadow: none;
+    transition: background-color 200ms ease, border-color 200ms ease;
   }
 
   [data-theme="dark"] .guide-card {
@@ -499,6 +499,62 @@ html[data-theme-vt="active"]::view-transition-new(root) {
   clip-path: var(--tm-vt-clip-from, circle(0% at 50% 50%));
 }
 
+/* details.so Overlap Page Transition (/vault/page-transition-03) */
+html[data-overlap-transition] {
+  --overlap-duration: 0.62s;
+  --overlap-ease: cubic-bezier(0.4, 0.3, 0, 1);
+}
+
+html[data-overlap-transition] [data-overlap-page] {
+  view-transition-name: overlap-page;
+  background-color: var(--color-bg);
+}
+
+html[data-overlap-transition]::view-transition-group(overlap-page) {
+  z-index: 1;
+  animation: none;
+}
+
+html[data-overlap-transition]::view-transition-old(overlap-page),
+html[data-overlap-transition]::view-transition-new(overlap-page) {
+  mix-blend-mode: normal;
+}
+
+html[data-overlap-transition]::view-transition-old(overlap-page) {
+  z-index: 1;
+  animation: overlap-page-out var(--overlap-duration) var(--overlap-ease) both;
+}
+
+html[data-overlap-transition]::view-transition-new(overlap-page) {
+  z-index: 2;
+  animation: overlap-page-in var(--overlap-duration) var(--overlap-ease) both;
+}
+
+@keyframes overlap-page-out {
+  to {
+    transform: translateY(-96px) scale(0.96);
+    opacity: 0.45;
+  }
+}
+
+@keyframes overlap-page-in {
+  0% {
+    transform: translateY(28dvh);
+    clip-path: inset(38% 0% 0% 0%);
+  }
+  to {
+    transform: translateY(0);
+    clip-path: inset(0% 0% 0% 0%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-overlap-transition]::view-transition-old(overlap-page),
+  html[data-overlap-transition]::view-transition-new(overlap-page) {
+    animation: none !important;
+  }
+}
+
 @keyframes tm-marquee {
   from {
     transform: translateX(0);
@@ -510,4 +566,174 @@ html[data-theme-vt="active"]::view-transition-new(root) {
 
 .animate-tm-marquee {
   animation: tm-marquee var(--tm-marquee-dur, 28s) linear infinite;
+}
+
+/* =====================================================================
+   details.so Micro-Interactions (button-01, button-02, button-04)
+===================================================================== */
+
+/* 1. Slide Text Button (button-01) */
+.tm-btn-slide {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  z-index: 1;
+  transition: transform 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+.tm-btn-slide:not(.tm-btn-slide--ghost)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--tm-btn-bg, #0E322F);
+  transition: transform 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+  z-index: -1;
+}
+.tm-btn-slide:not(.tm-btn-slide--ghost):hover::after {
+  transform: scale(0.97);
+}
+.tm-btn-slide:active {
+  transform: scale(0.98);
+}
+.tm-btn-slide__wrap {
+  display: inline-flex;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.tm-btn-slide__text {
+  display: inline-block;
+  position: relative;
+  text-shadow: 0 2em 0 currentColor;
+  transition: transform 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+.tm-btn-slide:hover .tm-btn-slide__text,
+.tm-btn-slide:focus-visible .tm-btn-slide__text {
+  transform: translateY(-2em);
+}
+
+/* 2. Arrow Reveal Button (button-02 — exact details.so mechanics) */
+.tm-btn-arrow {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  cursor: pointer;
+}
+.tm-btn-arrow__inner,
+.tm-btn-arrow__circle {
+  border-radius: 999px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-wrap: nowrap;
+  transition: all 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+.tm-btn-arrow__inner {
+  width: 100%;
+  padding-inline: 60px;
+  position: relative;
+  z-index: 1;
+}
+.tm-btn-arrow__circle {
+  position: absolute;
+  right: 0;
+  width: 48px;
+  scale: 0;
+  transform-origin: left center;
+}
+.tm-btn-arrow__icon {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transform: translateX(-100%);
+  transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1) 0.1s;
+}
+.tm-btn-arrow:hover .tm-btn-arrow__inner,
+.tm-btn-arrow:focus-visible .tm-btn-arrow__inner {
+  width: calc(100% - 52px);
+}
+.tm-btn-arrow:hover .tm-btn-arrow__circle,
+.tm-btn-arrow:focus-visible .tm-btn-arrow__circle {
+  scale: 1;
+}
+.tm-btn-arrow:hover .tm-btn-arrow__icon,
+.tm-btn-arrow:focus-visible .tm-btn-arrow__icon {
+  transform: translateX(0);
+}
+
+/* 4. Color Fill Button (button-04) */
+.tm-btn-fill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  z-index: 3;
+  transition: transform 0.25s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+.tm-btn-fill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--tm-fill-base, #0E322F);
+  border-radius: inherit;
+  transform-origin: 50% 90%;
+  transition: transform 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+  z-index: 1;
+}
+.tm-btn-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--tm-fill-hover, #AE3721);
+  border-radius: inherit;
+  transform: translateY(100%);
+  transition: transform 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+  z-index: 2;
+}
+.tm-btn-fill:hover::before,
+.tm-btn-fill:focus-visible::before {
+  transform: scale(0.9);
+}
+.tm-btn-fill:hover::after,
+.tm-btn-fill:focus-visible::after {
+  transform: translateY(0%);
+}
+.tm-btn-fill:active {
+  transform: scale(0.99);
+}
+.tm-btn-fill__wrap {
+  position: relative;
+  z-index: 4;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.tm-btn-fill__text {
+  display: inline-block;
+  position: relative;
+  text-shadow: 0 -2em 0 currentColor;
+  transition: transform 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+.tm-btn-fill:hover .tm-btn-fill__text,
+.tm-btn-fill:focus-visible .tm-btn-fill__text {
+  transform: translateY(2em);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-btn-slide,
+  .tm-btn-slide::after,
+  .tm-btn-slide__text,
+  .tm-btn-arrow__inner,
+  .tm-btn-arrow__circle,
+  .tm-btn-arrow__icon,
+  .tm-btn-fill,
+  .tm-btn-fill::before,
+  .tm-btn-fill::after,
+  .tm-btn-fill__text {
+    transition: none !important;
+  }
 }

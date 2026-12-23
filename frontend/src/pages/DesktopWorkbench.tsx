@@ -3,10 +3,10 @@ import { AnimatedNumber } from '../components/AnimatedNumber';
 import { CareTroubleshooter } from '../components/CareTroubleshooter';
 import { InlinePlantPickerDrawer } from '../components/InlinePlantPickerDrawer';
 import { MaterialIcon } from '../components/MaterialIcon';
-import { MagneticButton, SlidingNumber, TransitionPanel, useToast } from '../components/motion';
+import { ArrowRevealButton, TransitionPanel, useToast } from '../components/motion';
 import { SetupChecklist } from '../components/SetupChecklist';
 import { TerraceGridPlanner } from '../components/TerraceGridPlanner';
-import { Button, SegmentedControl } from '../components/ui';
+import { Button } from '../components/ui';
 import { WorkbenchLivePanel } from '../components/WorkbenchLivePanel';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
@@ -117,41 +117,21 @@ export function DesktopWorkbench({
     showToast(t.result.statusPlanSaved, 'success');
   };
 
-  const totalPots = selectedEntries.reduce((sum, e) => sum + e.count, 0);
-
   return (
     <div className="step-enter w-full bg-bg flex flex-col">
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 sm:pt-5 pb-24 lg:pb-6 print-container flex flex-col gap-5">
-        {/* Editorial Workbench Dock: 4-Stage Switcher + In-Place Edit Trigger */}
-        <header className="no-print flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
-          <div className="max-w-full overflow-x-auto pb-0.5">
-            <SegmentedControl
-              ariaLabel="Choose your gardening stage"
-              value={journeyMode}
-              onChange={setJourneyMode}
-              options={[
-                { id: 'plan', label: 'Plan & Mix', icon: 'shopping_bag' },
-                { id: 'grid', label: 'Terrace Layout', icon: 'grid_view' },
-                { id: 'setup', label: 'Setup Guide', icon: 'checklist' },
-                { id: 'care', label: 'Care & Fix', icon: 'healing' },
-              ]}
-            />
+        {journeyMode !== 'plan' && (
+          <div className="no-print flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setJourneyMode('plan')}
+              className="inline-flex items-center gap-1.5 font-label text-[13px] font-semibold text-text-muted hover:text-text-primary transition-colors"
+            >
+              <MaterialIcon name="arrow_back" size={16} />
+              <span>Back to Plan &amp; Mix</span>
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setPickerOpen(true)}
-            className="min-h-[40px] px-4 py-1.5 rounded-full bg-surface border border-line hover:border-primary text-main font-label text-[13px] inline-flex items-center gap-2 transition-colors"
-          >
-            <MaterialIcon name="edit" size={14} className="text-primary" />
-            <span>Edit plants &amp; setup</span>
-            {totalPots > 0 && (
-              <span className="ml-0.5 px-2 py-0.5 rounded-full bg-raised font-mono text-[11px] font-bold tabular-nums text-text-muted">
-                <SlidingNumber value={totalPots} />
-              </span>
-            )}
-          </button>
-        </header>
+        )}
 
       <TransitionPanel
         activeIndex={(['plan', 'grid', 'setup', 'care'] as const).indexOf(journeyMode)}
@@ -165,13 +145,13 @@ export function DesktopWorkbench({
               <p className="font-body text-body-md text-text-muted max-w-md">
                 No plants selected yet. Pick a worked setup or choose your plants first.
               </p>
-              <MagneticButton
+              <ArrowRevealButton
                 onClick={() => setPickerOpen(true)}
-                className="min-h-[46px] px-6 py-2.5 rounded-full bg-btn-primary-bg hover:bg-btn-primary-hover text-btn-primary-text font-label text-[13.5px] font-semibold inline-flex items-center gap-2 transition-colors"
+                pillClassName="bg-btn-primary-bg text-btn-primary-text"
+                circleClassName="bg-btn-primary-bg text-btn-primary-text"
               >
-                <span>Pick plants &amp; setup</span>
-                <MaterialIcon name="arrow_forward" size={16} />
-              </MagneticButton>
+                Pick Plants
+              </ArrowRevealButton>
             </div>
           ) : (
             <div id="workbench-live-panel">
@@ -201,6 +181,7 @@ export function DesktopWorkbench({
                 onRequireAuth={onRequireAuth}
                 onOpenGrid={() => setJourneyMode('grid')}
                 onOpenChecklist={() => setJourneyMode('setup')}
+                onOpenPicker={() => setPickerOpen(true)}
               />
             </div>
           )}
@@ -220,13 +201,13 @@ export function DesktopWorkbench({
               <p className="font-body text-body-md text-text-muted">
                 Pick your terrace plants first to generate a Day 1 setup guide.
               </p>
-              <MagneticButton
+              <ArrowRevealButton
                 onClick={() => setPickerOpen(true)}
-                className="min-h-[46px] px-6 py-2.5 rounded-full bg-btn-primary-bg hover:bg-btn-primary-hover text-btn-primary-text font-label text-[13.5px] font-semibold inline-flex items-center gap-2 transition-colors"
+                pillClassName="bg-btn-primary-bg text-btn-primary-text"
+                circleClassName="bg-btn-primary-bg text-btn-primary-text"
               >
-                <span>Pick plants &amp; setup</span>
-                <MaterialIcon name="arrow_forward" size={16} />
-              </MagneticButton>
+                Pick Plants
+              </ArrowRevealButton>
             </div>
           )}
         </div>

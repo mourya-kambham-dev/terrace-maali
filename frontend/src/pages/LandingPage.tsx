@@ -1,17 +1,21 @@
 import { AnimatePresence, m, useInView, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
+import { AnimatedNumber } from '../components/AnimatedNumber';
 import { BrandLogoMark } from '../components/BrandMark';
-import { HeroLightRays } from '../components/HeroEffects';
 import { MaterialIcon } from '../components/MaterialIcon';
 import {
-  MagneticButton,
+  ArrowRevealButton,
+  FadeInTextReveal,
   MarqueeStrip,
   MaskRevealUp,
+  ParallaxSection,
   ScrollImageReveal,
   ScrollProgress,
   ScrollRevealParagraph,
+  SlideTextButton,
   SlidingNumber,
 } from '../components/motion';
+import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
 
 const COVER_HERO_IMAGE =
@@ -131,8 +135,10 @@ export function LandingPage({
   onOpenChecklist,
 }: LandingPageProps) {
   const { t } = useLang();
+  const { currency } = useCurrency();
   const shouldReduceMotion = useReducedMotion();
   const isDesktop = useIsDesktopViewport();
+  const [heroSampleMode, setHeroSampleMode] = useState<'balcony' | 'terrace'>('balcony');
   const [activeStageIdx, setActiveStageIdx] = useState(0);
   const [stageDirection, setStageDirection] = useState(1);
   const [stageAutoPaused, setStageAutoPaused] = useState(false);
@@ -142,9 +148,11 @@ export function LandingPage({
   const [nurseryPreset, setNurseryPreset] = useState<'leafy' | 'fruiting'>('leafy');
 
   const heroSectionRef = useRef<HTMLElement>(null);
+  const page2SectionRef = useRef<HTMLElement>(null);
   const safetySectionRef = useRef<HTMLElement>(null);
   const safetyPhotoRef = useRef<HTMLDivElement>(null);
   const page4SectionRef = useRef<HTMLElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
   const isPage4InView = useInView(page4SectionRef, { amount: 0.35 });
 
   useEffect(() => {
@@ -174,11 +182,7 @@ export function LandingPage({
     target: heroSectionRef,
     offset: ['start start', 'end start'],
   });
-  const heroScaleRaw = useTransform(heroScroll, [0, 1], [1, 0.92]);
-  const heroRadiusRaw = useTransform(heroScroll, [0, 0.85], [0, 28]);
-  const heroYRaw = useTransform(heroScroll, [0, 1], [0, 24]);
   const heroImgYRaw = useTransform(heroScroll, [0, 1], ['0%', '10%']);
-  const heroScale = useSpring(heroScaleRaw, { stiffness: 180, damping: 28, restDelta: 0.001 });
 
   // Page 3 (Desktop · Orchid | Mobile · United Carriers circle): Scroll-linked visual reveal
   const { scrollYProgress: safetyScroll } = useScroll({
@@ -218,147 +222,64 @@ export function LandingPage({
     };
 
   const enableDesktopScroll = isDesktop && !shouldReduceMotion;
-  const brandLetters = Array.from(t.appName);
+  const heroSample =
+    heroSampleMode === 'balcony'
+      ? {
+          pots: 3,
+          costInr: 1450,
+          wetKg: 44,
+          soilKg: 18,
+          cocoKg: 5,
+          compostKg: 6,
+          crops: 'Tomato · Mint · Chilli',
+        }
+      : {
+          pots: 8,
+          costInr: 3850,
+          wetKg: 118,
+          soilKg: 48,
+          cocoKg: 14,
+          compostKg: 16,
+          crops: 'Tomato · Okra · Spinach · Herbs',
+        };
 
   return (
     <div className="w-full bg-page">
       <ScrollProgress />
       {/* ===================================================================
-          PAGE 1 · Opening Full-Bleed Cover
-          Desktop: Telha Clarke letter curtain + Lassie scroll-shrink
-          Mobile:  ICOMAT vertical bloom + Better Off masked headline rise
+          PAGE 1 · Opening Full-Bleed Cover (Unified Nav + 7/5 Live Hero Split)
       =================================================================== */}
       <section
         ref={heroSectionRef}
-        className="relative w-full bg-[#0A1615] overflow-hidden"
+        className="relative z-10 w-full bg-[#0A1615] overflow-x-clip"
       >
-        <m.div
-          style={
-            enableDesktopScroll
-              ? {
-                scale: heroScale,
-                borderRadius: heroRadiusRaw,
-                y: heroYRaw,
-              }
-              : undefined
-          }
-          className="relative overflow-hidden min-h-[100dvh] w-full flex flex-col justify-center origin-center"
+        <ParallaxSection
+          nextSectionRef={page2SectionRef}
+          yOffset={isDesktop ? 220 : 0}
+          overlayOpacity={isDesktop ? 0.38 : 0}
         >
+        <div className="relative overflow-hidden min-h-[100dvh] w-full flex flex-col justify-center">
           <m.img
             src={COVER_HERO_IMAGE}
             alt="Potted plants on a sunlit rooftop terrace"
             loading="eager"
-            initial={shouldReduceMotion ? false : { scale: 1 }}
-            animate={shouldReduceMotion ? undefined : { scale: 1.07 }}
             style={enableDesktopScroll ? { y: heroImgYRaw } : undefined}
-            transition={{ duration: 14, ease: 'linear' }}
             className="absolute inset-0 w-full h-full object-cover"
           />
           <div
-            className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/48 to-black/85"
+            className="absolute inset-0 bg-gradient-to-b from-[#071110]/70 via-[#071110]/55 to-[#071110]/85"
             aria-hidden="true"
           />
-          <HeroLightRays />
 
-          {/* Hero Split Stage: Left Story + Right Two Path Cards (Desktop 12-col / Mobile Stacked) */}
-          <div className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 pt-16 pb-10 sm:py-14 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-8 lg:gap-12 items-center">
-            {/* Left Column: Brand + Headline + Subtext */}
-            <div className="lg:col-span-8 flex flex-col items-start text-left gap-5 sm:gap-6">
-              {/* DESKTOP (>= 1024px): Telha Clarke Letter Curtain & Hairline Reveal */}
-              <div className="hidden lg:flex items-center gap-5">
-                <m.div
-                  initial={shouldReduceMotion ? false : { opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.45, ease: EASE_OUT }}
-                  className="p-1.5 rounded-2xl bg-surface shadow-lg border border-white/25"
-                >
-                  <BrandLogoMark size="md" />
-                </m.div>
-
-                <m.span
-                  initial={shouldReduceMotion ? false : { scaleY: 0 }}
-                  animate={{ scaleY: 1 }}
-                  transition={{ duration: 0.35, delay: 0.14, ease: EASE_OUT }}
-                  style={{ transformOrigin: 'top center' }}
-                  className="w-[1.5px] h-14 bg-white/45"
-                  aria-hidden="true"
-                />
-
-                <div className="flex flex-col">
-                  <span
-                    aria-label={t.appName}
-                    className="font-display text-[32px] font-extrabold tracking-tight text-white leading-[1.2] inline-flex overflow-hidden py-1 -my-1"
-                  >
-                    {brandLetters.map((char, idx) => (
-                      <m.span
-                        key={`${char}-${idx}`}
-                        aria-hidden="true"
-                        initial={shouldReduceMotion ? false : { y: '105%', opacity: 0 }}
-                        animate={{ y: '0%', opacity: 1 }}
-                        transition={{
-                          duration: 0.42,
-                          delay: 0.16 + idx * 0.02,
-                          ease: EASE_OUT,
-                        }}
-                        className="inline-block"
-                      >
-                        {char === ' ' ? '\u00A0' : char}
-                      </m.span>
-                    ))}
-                  </span>
-                  <m.span
-                    initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.36, delay: 0.32, ease: EASE_OUT }}
-                    className="font-label text-[13px] tracking-[0.14em] uppercase text-white/80 mt-1.5"
-                  >
-                    {t.workspace.heroEyebrow}
-                  </m.span>
-                </div>
-              </div>
-
-              {/* MOBILE (< 1024px): Horizontal Lockup (keeps full brand & headline scale without vertical bloat) */}
-              <div className="flex lg:hidden items-center gap-3.5">
-                <m.div
-                  initial={
-                    shouldReduceMotion
-                      ? false
-                      : { clipPath: 'inset(100% 0 0 0 round 16px)', scale: 0.9, opacity: 0.4 }
-                  }
-                  animate={{ clipPath: 'inset(0% 0 0 0 round 16px)', scale: 1, opacity: 1 }}
-                  transition={{ duration: 0.36, ease: EASE_OUT }}
-                  className="confirm-pulse p-1.5 rounded-2xl bg-surface shadow-lg border border-white/25 shrink-0"
-                >
-                  <BrandLogoMark size="md" />
-                </m.div>
-
-                <m.div
-                  initial={
-                    shouldReduceMotion
-                      ? false
-                      : { clipPath: 'inset(0 100% 0 0)', opacity: 0.4 }
-                  }
-                  animate={{ clipPath: 'inset(0 0% 0 0)', opacity: 1 }}
-                  transition={{ duration: 0.34, delay: 0.1, ease: EASE_OUT }}
-                  className="flex flex-col items-start"
-                >
-                  <span className="font-display text-[26px] font-extrabold tracking-tight text-white leading-none">
-                    {t.appName}
-                  </span>
-                  <span className="font-label text-[12px] tracking-[0.12em] uppercase text-white/80 mt-1">
-                    {t.workspace.heroEyebrow}
-                  </span>
-                </m.div>
-              </div>
-
-              {/* Hero Text over Cover (SmoothUI MaskRevealUp Editorial Rise) */}
-              <div className="pt-1 pb-2">
-                <h1 className="font-display text-[32px] sm:text-[44px] lg:text-[54px] leading-[1.18] tracking-[-0.02em] font-extrabold text-white text-balance max-w-2xl">
-                  <MaskRevealUp delay={120} stagger={85}>
-                    {t.landing.headline}
-                  </MaskRevealUp>
-                </h1>
-              </div>
+          {/* Hero Split Stage: Left Story + Right Live Sample Preview */}
+          <div className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 pt-24 sm:pt-28 pb-12 sm:pb-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            {/* Left Column: Headline + Subtext + Dual CTAs */}
+            <div className="lg:col-span-7 flex flex-col items-start text-left gap-5 sm:gap-6">
+              <h1 className="font-display text-[34px] sm:text-[46px] lg:text-[56px] leading-[1.12] tracking-[-0.025em] font-extrabold text-[#FFF8EB] text-balance max-w-2xl">
+                <MaskRevealUp delay={80} stagger={75}>
+                  {t.landing.headline}
+                </MaskRevealUp>
+              </h1>
 
               <m.p
                 initial={
@@ -367,8 +288,8 @@ export function LandingPage({
                     : { opacity: 0, y: 12, filter: 'blur(3px)' }
                 }
                 animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                transition={{ duration: 0.4, delay: 0.22, ease: EASE_OUT }}
-                className="font-body text-[15px] sm:text-[18px] leading-[1.55] text-white/85 max-w-xl text-pretty"
+                transition={{ duration: 0.4, delay: 0.2, ease: EASE_OUT }}
+                className="font-body text-[15.5px] sm:text-[18px] leading-[1.6] text-[#FFF8EB]/85 max-w-xl text-pretty"
               >
                 {t.landing.subheadline}
               </m.p>
@@ -376,34 +297,133 @@ export function LandingPage({
               <m.div
                 initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.36, delay: 0.28, ease: EASE_OUT }}
+                transition={{ duration: 0.36, delay: 0.26, ease: EASE_OUT }}
                 className="flex flex-wrap items-center gap-3 pt-1"
               >
-                <MagneticButton
+                <ArrowRevealButton
                   onClick={onOpenPlanner}
-                  className="group min-h-[50px] px-6 py-3 rounded-full bg-btn-primary-bg hover:bg-btn-primary-hover text-btn-primary-text font-label text-[14px] font-semibold inline-flex items-center gap-2.5 shadow-2xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  pillClassName="bg-btn-primary-bg text-btn-primary-text shadow-xl"
+                  circleClassName="bg-btn-primary-bg text-btn-primary-text shadow-xl"
                 >
-                  <MaterialIcon name="potted_plant" size={17} />
-                  <span>{t.landing.openPlannerCta.replace(/\s*→$/, '')}</span>
-                  <MaterialIcon
-                    name="arrow_forward"
-                    size={16}
-                    weight={600}
-                    className="transition-transform duration-150 group-hover:translate-x-1"
-                  />
-                </MagneticButton>
+                  Start Planning
+                </ArrowRevealButton>
 
-                <button
-                  type="button"
+                <SlideTextButton
+                  variant="ghost"
                   onClick={scrollToDetails}
-                  className="inline-flex items-center min-h-[46px] px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/25 text-white/95 hover:bg-white/20 hover:text-white font-label text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="min-h-[48px] px-5 py-2.5 bg-[#0E322F]/75 border border-[#FAE4B5]/35 text-[#FAE4B5] hover:bg-[#0E322F]"
                 >
-                  <span>See how it works</span>
-                </button>
+                  See how it works
+                </SlideTextButton>
               </m.div>
             </div>
+
+            {/* Right Column: Live Interactive Sample Preview (Refero flat card + NumberFlow) */}
+            <m.div
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, delay: 0.24, ease: EASE_OUT }}
+              className="lg:col-span-5 w-full"
+            >
+              <div className="rounded-xl bg-surface text-main p-5 sm:p-6 border border-border flex flex-col gap-5">
+                {/* Segmented Toggle */}
+                <div className="flex items-center justify-between gap-2">
+                  <div
+                    role="group"
+                    aria-label="Sample terrace size"
+                    className="inline-flex p-1 rounded-full bg-raised border border-border"
+                  >
+                    {(['balcony', 'terrace'] as const).map((mode) => {
+                      const active = heroSampleMode === mode;
+                      return (
+                        <button
+                          key={mode}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setHeroSampleMode(mode)}
+                          className={`relative whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-full font-label text-[11.5px] sm:text-[12px] font-semibold transition-colors ${
+                            active ? 'text-btn-primary-text' : 'text-text-muted hover:text-main'
+                          }`}
+                        >
+                          {active && (
+                            <m.span
+                              layoutId="hero-sample-pill"
+                              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                              className="absolute inset-0 rounded-full bg-btn-primary-bg"
+                            />
+                          )}
+                          <span className="relative z-10">
+                            {mode === 'balcony' ? 'Balcony · 3 pots' : 'Terrace · 8 pots'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <span className="whitespace-nowrap font-mono text-[10.5px] sm:text-[11px] uppercase tracking-wider text-accent-text font-semibold">
+                    Live preview
+                  </span>
+                </div>
+
+                {/* Primary Calculated Readout */}
+                <div className="flex items-baseline justify-between gap-4 border-b border-border pb-4">
+                  <div>
+                    <div className="font-label text-[12px] text-text-muted">
+                      Estimated starter setup
+                    </div>
+                    <div className="font-display text-[36px] sm:text-[40px] leading-none font-extrabold text-main tabular-nums mt-1">
+                      <AnimatedNumber
+                        value={heroSample.costInr}
+                        currencyCode={currency}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="text-right">
+                    <div className="font-label text-[12px] text-text-muted">
+                      Wet roof load
+                    </div>
+                    <div className="font-mono text-[20px] font-bold text-secondary tabular-nums mt-1">
+                      ~<AnimatedNumber value={heroSample.wetKg} /> kg
+                    </div>
+                  </div>
+                </div>
+
+                {/* 40-30-30 Soil Mix Proportional Bar */}
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between text-[12px] font-label">
+                    <span className="text-main font-semibold">40-30-30 Light Soil Mix</span>
+                    <span className="text-text-muted font-mono tabular-nums">
+                      {heroSample.soilKg}kg soil · {heroSample.cocoKg}kg coco · {heroSample.compostKg}kg compost
+                    </span>
+                  </div>
+                  <div
+                    className="h-2.5 w-full rounded-full overflow-hidden flex bg-raised"
+                    aria-hidden="true"
+                  >
+                    <div className="h-full bg-secondary w-[40%]" />
+                    <div className="h-full bg-tertiary w-[30%]" />
+                    <div className="h-full bg-primary/60 w-[30%]" />
+                  </div>
+                  <div className="text-[12px] font-body text-text-muted">
+                    Fits: <span className="text-main font-medium">{heroSample.crops}</span>
+                  </div>
+                </div>
+
+                {/* Direct Action to Basics (avoids repeating the Planner CTA) */}
+                <button
+                  type="button"
+                  onClick={onBrowseBasics}
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-lg bg-raised hover:bg-secondary hover:text-on-secondary text-main font-label text-[13px] font-semibold inline-flex items-center justify-between transition-colors"
+                >
+                  <span>Learn 40-30-30 soil &amp; roof basics</span>
+                  <MaterialIcon name="arrow_forward" size={16} />
+                </button>
+              </div>
+            </m.div>
           </div>
-        </m.div>
+        </div>
+        </ParallaxSection>
       </section>
 
       {/* ===================================================================
@@ -413,8 +433,15 @@ export function LandingPage({
       =================================================================== */}
       <section
         id="landing-details"
-        className="scroll-mt-14 min-h-[100dvh] w-full bg-page text-main border-t border-line/60 flex items-center"
+        ref={page2SectionRef}
+        className="relative z-[15] scroll-mt-14 w-full bg-page text-main border-t border-line/60 overflow-x-clip"
       >
+        <ParallaxSection
+          nextSectionRef={safetySectionRef}
+          yOffset={isDesktop ? 220 : 0}
+          overlayOpacity={isDesktop ? 0.28 : 0}
+        >
+        <div className="min-h-[100dvh] w-full flex items-center">
         <div className="w-full max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-16 lg:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             {/* Editorial Nursery Visual Column (SmoothUI ScrollImageReveal) */}
@@ -456,7 +483,7 @@ export function LandingPage({
             <m.div {...revealProps} className="lg:col-span-6 order-1 lg:order-2 flex flex-col gap-7">
               <header className="flex flex-col gap-3">
                 <h2 className="font-display text-[30px] sm:text-[38px] lg:text-[44px] leading-[1.1] tracking-[-0.025em] font-extrabold text-main text-balance">
-                  Know every kilo and cost before you visit a nursery.
+                  <FadeInTextReveal text="Know every kilo and cost before you visit a nursery." />
                 </h2>
 
                 <ScrollRevealParagraph
@@ -581,23 +608,19 @@ export function LandingPage({
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
+                <ArrowRevealButton
                   onClick={onOpenExamples ?? onOpenPlanner}
-                  className="group w-full sm:w-auto min-h-[50px] px-6 py-3 rounded-xl bg-btn-primary-bg text-btn-primary-text font-label text-label-md shadow-md inline-flex items-center justify-center gap-2 transition-colors hover:bg-btn-primary-hover active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  pillClassName="bg-btn-primary-bg text-btn-primary-text shadow-md"
+                  circleClassName="bg-btn-primary-bg text-btn-primary-text shadow-md"
                 >
-                  <span>Pick Plants &amp; See Live Prices</span>
-                  <MaterialIcon
-                    name="arrow_forward"
-                    size={17}
-                    weight={600}
-                    className="transition-transform duration-150 group-hover:translate-x-1"
-                  />
-                </button>
+                  Browse Plants
+                </ArrowRevealButton>
               </div>
             </m.div>
           </div>
         </div>
+        </div>
+        </ParallaxSection>
       </section>
 
       {/* ===================================================================
@@ -606,8 +629,14 @@ export function LandingPage({
       =================================================================== */}
       <section
         ref={safetySectionRef}
-        className="relative min-h-[100dvh] w-full bg-[#0A1615] text-[#F5EFE4] border-t border-white/10 overflow-hidden flex items-center"
+        className="relative z-20 w-full bg-[#0A1615] text-[#FAE4B5] border-t border-white/10 overflow-x-clip"
       >
+        <ParallaxSection
+          nextSectionRef={page4SectionRef}
+          yOffset={isDesktop ? 220 : 0}
+          overlayOpacity={isDesktop ? 0.35 : 0}
+        >
+        <div className="relative min-h-[100dvh] w-full flex items-center overflow-hidden">
         {/* Orchid-inspired organic SVG clipPath definition for Desktop */}
         <svg width="0" height="0" className="absolute pointer-events-none" aria-hidden="true">
           <defs>
@@ -631,7 +660,7 @@ export function LandingPage({
                   3-Pot Saturated Wet Load
                 </span>
                 <div className="flex flex-wrap items-baseline gap-3.5">
-                  <span className="font-display text-[56px] sm:text-[72px] font-extrabold text-white leading-none tabular-nums">
+                  <span className="font-display text-[56px] sm:text-[72px] font-extrabold text-[#FAE4B5] leading-none tabular-nums">
                     ~56.5 kg
                   </span>
                   <span className="px-3.5 py-1.5 rounded-full bg-[#76B5B0]/20 border border-[#76B5B0]/40 text-[#A7D2CE] font-label text-[13px]">
@@ -640,7 +669,7 @@ export function LandingPage({
                 </div>
               </div>
 
-              <h2 className="font-display text-[32px] sm:text-[42px] lg:text-[48px] leading-[1.08] tracking-[-0.025em] font-extrabold text-white text-balance">
+              <h2 className="font-display text-[32px] sm:text-[42px] lg:text-[48px] leading-[1.08] tracking-[-0.025em] font-extrabold text-[#FAE4B5] text-balance">
                 Engineered for your roof slab.
               </h2>
 
@@ -661,19 +690,13 @@ export function LandingPage({
 
               {onOpenGrid && (
                 <div className="pt-2">
-                  <button
-                    type="button"
+                  <ArrowRevealButton
                     onClick={onOpenGrid}
-                    className="group min-h-[46px] px-5 py-2.5 rounded-full bg-white/12 hover:bg-white/20 border border-white/25 text-white font-label text-[13.5px] inline-flex items-center gap-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                    pillClassName="bg-[#FAE4B5] text-[#0E322F]"
+                    circleClassName="bg-[#FAE4B5] text-[#0E322F]"
                   >
-                    <MaterialIcon name="grid_view" size={17} className="text-[#FFDC80]" />
-                    <span>Open Sun-Path Floorplan</span>
-                    <MaterialIcon
-                      name="arrow_forward"
-                      size={16}
-                      className="transition-transform duration-150 group-hover:translate-x-1"
-                    />
-                  </button>
+                    Sun-Path Grid
+                  </ArrowRevealButton>
                 </div>
               )}
             </m.div>
@@ -728,6 +751,8 @@ export function LandingPage({
             </div>
           </div>
         </div>
+        </div>
+        </ParallaxSection>
       </section>
 
       {/* ===================================================================
@@ -737,8 +762,14 @@ export function LandingPage({
       =================================================================== */}
       <section
         ref={page4SectionRef}
-        className="relative overflow-hidden min-h-[100dvh] w-full bg-page text-main border-t border-line flex items-center"
+        className="relative z-[25] w-full bg-page text-main border-t border-line overflow-x-clip"
       >
+        <ParallaxSection
+          nextSectionRef={footerRef}
+          yOffset={isDesktop ? 160 : 0}
+          overlayOpacity={isDesktop ? 0.25 : 0}
+        >
+        <div className="relative overflow-hidden min-h-[100dvh] w-full flex items-center">
         <div className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-16 lg:py-20 flex flex-col items-center gap-8 sm:gap-10">
           <m.div
             {...revealProps}
@@ -1216,12 +1247,17 @@ export function LandingPage({
             </nav>
           )}
         </div>
+        </div>
+        </ParallaxSection>
       </section>
 
       {/* ===================================================================
           DEDICATED FOOTER
       =================================================================== */}
-      <footer className="w-full border-t border-white/15 bg-[#0A1615] text-white/75">
+      <footer
+        ref={footerRef}
+        className="relative z-30 w-full border-t border-white/15 bg-[#0A1615] text-[#FAE4B5]/75"
+      >
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-10 sm:py-12 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           <div className="md:col-span-5 flex flex-col items-start gap-3">
             <button
@@ -1235,7 +1271,7 @@ export function LandingPage({
               className="flex items-center gap-2.5 text-left rounded-lg hover:opacity-90 transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <BrandLogoMark size="sm" />
-              <span className="font-display text-[18px] font-bold text-white">
+              <span className="font-display text-[18px] font-bold text-[#FAE4B5]">
                 {t.appName}
               </span>
             </button>

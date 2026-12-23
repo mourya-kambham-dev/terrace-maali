@@ -1,13 +1,13 @@
-import { m, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePlanner } from '../context/PlannerContext';
+import { PLANT_VISUALS } from '../data/plantPhotos';
 import { ApiContainer, ApiPlant } from '../types/garden';
 import { AnimatedNumber } from './AnimatedNumber';
 import { MaterialIcon } from './MaterialIcon';
 import { DotPattern } from './motion';
 import { PlantVisualThumb } from './PlantVisualThumb';
-import { BorderTrailAccent } from './ShoppingListPrimitives';
-import { ProgressRing, SegmentedControl } from './ui';
+import { SegmentedControl } from './ui';
 
 type ShadeEdge = 'open' | 'top' | 'left';
 type TerraceSize = 'balcony' | 'medium' | 'terrace';
@@ -280,27 +280,28 @@ export function TerraceGridPlanner() {
         ? { label: 'Moderate load', tone: 'text-accent bg-badge-sun-bg' }
         : { label: 'Place near parapet', tone: 'text-status-error bg-status-error/12' };
 
+  const selectedPotIdx = selectedUid ? pots.findIndex((p) => p.uid === selectedUid) : -1;
+  const selectedContainerWeightKg = selectedContainer
+    ? Math.round((selectedContainer.volume_liters ?? 18) * 1.35)
+    : 24;
+  const selectedInShade =
+    selectedPot && selectedPlant
+      ? selectedPlant.sun === 'full' &&
+        isSpotInShade(selectedPot.xPct, selectedPot.yPct, shadeEdge, sunTime)
+      : false;
+
+  const stepHotspot = (delta: number) => {
+    if (pots.length === 0) return;
+    const base = selectedPotIdx >= 0 ? selectedPotIdx : 0;
+    const nextIdx = (base + delta + pots.length) % pots.length;
+    setSelectedUid(pots[nextIdx].uid);
+  };
+
   return (
     <div className="flex flex-col gap-4">
-      {/* Studio Header Bar */}
-      <div className="warm-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="font-label text-[11px] uppercase tracking-wider text-text-muted">
-              Sun-Path Floorplan Studio
-            </span>
-            {selectedEntries.length === 0 && (
-              <span className="px-2 py-0.5 rounded-full bg-badge-sun-bg text-badge-sun-text font-label text-[11px]">
-                Sample
-              </span>
-            )}
-          </div>
-          <h2 className="font-headline text-title-lg text-text-primary mt-0.5">
-            Arrange Your Terrace ({cfg.dims})
-          </h2>
-        </div>
-
-        <div className="max-w-full overflow-x-auto pb-0.5">
+      {/* Clean Inline Toolbar + Compact Stat Summary (Osmo Filterable Canvas Style) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
+        <div className="flex flex-wrap items-center gap-2">
           <SegmentedControl
             ariaLabel="Terrace size"
             value={terraceSize}
@@ -310,321 +311,334 @@ export function TerraceGridPlanner() {
               label: `${SIZE_CONFIG[sz].label} · ${SIZE_CONFIG[sz].dims}`,
             }))}
           />
-        </div>
-      </div>
 
-      {/* Main 12-Col Blueprint Canvas + Slim Telemetry Rail */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Blueprint Canvas (8 cols) */}
-        <div className="lg:col-span-8 warm-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5">
-          {/* Controls Strip: Wall Orientation + Sun Time Scrubber */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {SHADE_OPTIONS.map((opt) => {
-                const isSelected = shadeEdge === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setShadeEdge(opt.id)}
-                    className={`relative min-h-[34px] px-3 py-1 rounded-full border font-label text-[12px] inline-flex items-center gap-1.5 transition-colors ${
-                      isSelected
-                        ? 'text-white border-transparent'
-                        : 'bg-surface border-border text-text-primary hover:border-selected-border'
-                    }`}
-                  >
-                    {isSelected && (
-                      <m.span
-                        layoutId={shouldReduceMotion ? undefined : 'grid-shade-pill'}
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-full bg-secondary"
-                      />
-                    )}
-                    <span className="relative z-10 inline-flex items-center gap-1.5">
-                      <MaterialIcon name={opt.icon} size={14} />
-                      <span>{opt.label}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {shadeEdge !== 'open' && (
-              <div className="inline-flex items-center gap-1 p-0.5 rounded-full bg-raised border border-border">
-                <span className="pl-2.5 pr-1 font-label text-[11px] text-text-muted">Sun</span>
-                {SUN_TIMES.map((st) => {
-                  const isActiveTime = sunTime === st.id;
-                  return (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => setSunTime(st.id)}
-                      className={`relative min-h-[28px] px-2.5 py-0.5 rounded-full font-mono text-[11px] transition-colors ${
-                        isActiveTime
-                          ? 'text-text-primary font-bold'
-                          : 'text-text-muted hover:text-text-primary'
-                      }`}
-                    >
-                      {isActiveTime && (
-                        <m.span
-                          layoutId={shouldReduceMotion ? undefined : 'grid-suntime-pill'}
-                          transition={{ type: 'spring', stiffness: 440, damping: 32 }}
-                          aria-hidden="true"
-                          className="absolute inset-0 rounded-full bg-surface shadow-sm"
-                        />
-                      )}
-                      <span className="relative z-10">{st.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Architectural Blueprint Surface */}
-          <div
-            ref={canvasRef}
-            onPointerMove={handlePointerMove}
-            onPointerUp={() => setDraggingUid(null)}
-            onPointerLeave={() => setDraggingUid(null)}
-            className="relative w-full h-[370px] sm:h-[430px] rounded-2xl border border-border overflow-hidden select-none touch-none bg-bg"
-          >
-            <DotPattern width={24} height={24} cr={1.1} />
-
-            {/* Directional Sunlight Wash */}
-            <m.div
-              aria-hidden="true"
-              animate={{
-                background:
-                  sunTime === 'morning'
-                    ? 'radial-gradient(circle at 88% 18%, rgba(255, 220, 128, 0.28) 0%, transparent 62%)'
-                    : sunTime === 'noon'
-                      ? 'radial-gradient(circle at 50% 50%, rgba(255, 220, 128, 0.24) 0%, transparent 68%)'
-                      : 'radial-gradient(circle at 14% 22%, rgba(237, 174, 28, 0.28) 0%, transparent 62%)',
-              }}
-              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-              className="pointer-events-none absolute inset-0"
-            />
-            {/* Dimension Ruler Badges */}
-            <div className="pointer-events-none absolute top-2.5 left-3 px-2 py-0.5 rounded bg-surface/90 border border-border font-mono text-[10.5px] text-text-muted">
-              {cfg.widthFt} ft × {cfg.depthFt} ft ({cfg.areaSqft} sq ft)
-            </div>
-
-            {/* Animated Dynamic Shadow Sweep */}
-            {shadeEdge === 'top' && (
-              <m.div
-                initial={false}
-                animate={{ height: `${shadeDepthPct}%` }}
-                transition={shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 28 }}
-                className="absolute inset-x-0 top-0 pointer-events-none border-b border-dashed border-secondary/50 flex items-end justify-center pb-2"
-                style={{
-                  background:
-                    'linear-gradient(180deg, rgba(19,69,64,0.22) 0%, rgba(19,69,64,0.04) 100%)',
-                }}
-              >
-                <span className="px-2.5 py-0.5 rounded-full bg-surface/90 border border-border font-mono text-[10.5px] text-secondary shadow-sm">
-                  Wall Shade ({sunTime === 'noon' ? 'narrow at noon' : '3–4h sun'})
-                </span>
-              </m.div>
-            )}
-            {shadeEdge === 'left' && (
-              <m.div
-                initial={false}
-                animate={{ width: `${shadeDepthPct}%` }}
-                transition={shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 28 }}
-                className="absolute inset-y-0 left-0 pointer-events-none border-r border-dashed border-secondary/50 flex items-center justify-end pr-2"
-                style={{
-                  background:
-                    'linear-gradient(90deg, rgba(19,69,64,0.22) 0%, rgba(19,69,64,0.04) 100%)',
-                }}
-              >
-                <span className="px-2.5 py-0.5 rounded-full bg-surface/90 border border-border font-mono text-[10.5px] text-secondary shadow-sm -rotate-90 whitespace-nowrap">
-                  West Shade
-                </span>
-              </m.div>
-            )}
-
-            {/* Drain Corner Zone */}
-            <div className="pointer-events-none absolute bottom-3 right-3 px-2.5 py-1 rounded-xl bg-surface/95 border border-border font-mono text-[10.5px] text-text-muted inline-flex items-center gap-1.5 shadow-sm">
-              <MaterialIcon name="water_drop" size={13} className="text-accent-text" />
-              <span>Drain corner · keep clear</span>
-            </div>
-
-            {/* Placed Pots (Proportional Footprints + Spring Positioning) */}
-            {pots.map((pot) => {
-              const plant = plantsById[pot.plantId];
-              const isSelected = selectedUid === pot.uid;
-              const inShade = isSpotInShade(pot.xPct, pot.yPct, shadeEdge, sunTime);
-              const inShadeWarning = plant?.sun === 'full' && inShade;
-              const sizeInches = containersById[pot.containerId]?.size_inches ?? 12;
-              const diameter = sizeInches >= 15 ? 68 : sizeInches >= 12 ? 56 : 46;
-
+          <div className="inline-flex items-center gap-1 p-1 rounded-full bg-raised border border-border">
+            {SHADE_OPTIONS.map((opt) => {
+              const isSelected = shadeEdge === opt.id;
               return (
-                <m.button
-                  key={pot.uid}
+                <button
+                  key={opt.id}
                   type="button"
-                  onPointerDown={() => setDraggingUid(pot.uid)}
-                  onClick={() => handlePotClick(pot.uid)}
-                  initial={false}
-                  animate={{
-                    left: `${pot.xPct}%`,
-                    top: `${pot.yPct}%`,
-                    scale: isSelected ? 1.1 : 1,
-                  }}
-                  transition={
-                    shouldReduceMotion || draggingUid === pot.uid
-                      ? { duration: 0 }
-                      : { type: 'spring', stiffness: 360, damping: 28 }
-                  }
-                  style={{
-                    width: `${diameter}px`,
-                    height: `${diameter}px`,
-                    x: '-50%',
-                    y: '-50%',
-                  }}
-                  title={`${plant?.name.en || pot.plantId} (${sizeInches}") — drag or tap two pots to swap`}
-                  className={`absolute rounded-full border-2 flex items-center justify-center shadow-md cursor-grab active:cursor-grabbing bg-surface ${
+                  onClick={() => setShadeEdge(opt.id)}
+                  className={`relative h-8 px-3 rounded-full font-label text-[12px] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                     isSelected
-                      ? 'border-primary ring-4 ring-primary/25 z-20'
-                      : inShadeWarning
-                        ? 'border-status-warning ring-2 ring-status-warning/35 z-10'
-                        : 'border-surface hover:border-primary/60 z-10'
+                      ? 'text-on-secondary font-semibold'
+                      : 'text-text-muted hover:text-text-primary'
                   }`}
                 >
-                  <PlantVisualThumb
-                    plantId={pot.plantId}
-                    plantName={plant?.name.en || pot.plantId}
-                    className="w-full h-full"
-                    roundedClass="rounded-full"
-                  />
-                  {/* Size + Status Pill */}
-                  <span
-                    className={`absolute -top-1.5 -right-1.5 px-1.5 py-0.2 rounded-full font-mono text-[9.5px] font-bold shadow-sm border ${
-                      inShadeWarning
-                        ? 'bg-status-warning text-white border-status-warning'
-                        : 'bg-surface text-text-primary border-border'
-                    }`}
-                  >
-                    {sizeInches}&quot;
+                  {isSelected && (
+                    <m.span
+                      layoutId={shouldReduceMotion ? undefined : 'grid-shade-pill'}
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-full bg-secondary"
+                    />
+                  )}
+                  <span className="relative z-10 inline-flex items-center gap-1">
+                    <MaterialIcon name={opt.icon} size={14} />
+                    <span>{opt.label}</span>
                   </span>
-                  <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded bg-surface/95 border border-border font-label text-[10px] text-text-primary whitespace-nowrap shadow-sm">
-                    {plant?.name.en.split('/')[0].trim() || pot.plantId}
-                  </span>
-                </m.button>
+                </button>
               );
             })}
           </div>
 
-          {/* Selected Pot Inspector OR Quick Hint */}
-          <div className="rounded-xl bg-surface border border-border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12.5px]">
-            {selectedPot && selectedPlant ? (
-              <>
-                <div className="flex items-center gap-2 min-w-0">
-                  <MaterialIcon name="swap_horiz" size={16} className="text-primary shrink-0" />
-                  <span className="font-label text-text-primary truncate">
-                    {selectedPlant.name.en} ({selectedContainer?.size_inches ?? 12}&quot;)
-                  </span>
-                  <span className="font-body text-text-muted hidden sm:inline">
-                    · Tap another pot to swap positions
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedUid(null)}
-                  className="font-label text-[12px] text-primary hover:underline"
-                >
-                  Clear selection
-                </button>
-              </>
-            ) : (
-              <span className="font-body text-text-muted">
-                Drag any pot freely, or tap two pots to swap positions.
-              </span>
-            )}
-          </div>
+          {shadeEdge !== 'open' && (
+            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-raised border border-border">
+              {SUN_TIMES.map((st) => {
+                const isActiveTime = sunTime === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setSunTime(st.id)}
+                    className={`relative h-8 px-2.5 rounded-full font-mono text-[11px] transition-colors ${
+                      isActiveTime
+                        ? 'text-text-primary font-bold'
+                        : 'text-text-muted hover:text-text-primary'
+                    }`}
+                  >
+                    {isActiveTime && (
+                      <m.span
+                        layoutId={shouldReduceMotion ? undefined : 'grid-suntime-pill'}
+                        transition={{ type: 'spring', stiffness: 440, damping: 32 }}
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-full bg-surface border border-border"
+                      />
+                    )}
+                    <span className="relative z-10">{st.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* Slim Architectural Telemetry Rail (4 cols) */}
-        <aside className="lg:col-span-4 lg:sticky lg:top-20 flex flex-col gap-3">
-          <div className="rounded-2xl bg-surface border border-border p-4 flex flex-col gap-4 shadow-sm">
-            {/* Sun Exposure Score */}
-            <div className="flex items-center justify-between gap-3 pb-3 border-b border-dashed border-border">
-              <div>
-                <span className="font-label text-[11px] uppercase tracking-wider text-text-muted">
-                  Sun Exposure Match
+        {/* Compact Telemetry Strip + Auto-Arrange */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="px-2.5 py-1 rounded-full bg-surface border border-border font-mono text-[11px] font-bold text-secondary tabular-nums">
+            {metrics.sunScorePct}% sun fit
+          </span>
+          <span className="px-2.5 py-1 rounded-full bg-surface border border-border font-mono text-[11px] font-bold text-text-primary tabular-nums">
+            ~<AnimatedNumber value={metrics.wetKg} /> kg wet
+          </span>
+          <span className={`px-2.5 py-1 rounded-full font-label text-[11px] font-semibold ${loadStatus.tone}`}>
+            {loadStatus.label}
+          </span>
+          {metrics.shadedFullSun.length > 0 ? (
+            <button
+              type="button"
+              onClick={handleResetLayout}
+              className="h-8 px-3 rounded-full bg-primary text-on-primary font-label text-[11.5px] font-semibold inline-flex items-center gap-1 hover:bg-primary-hover transition-colors"
+            >
+              <MaterialIcon name="auto_fix_high" size={14} />
+              <span>Fix {metrics.shadedFullSun.length} shaded</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleResetLayout}
+              className="h-8 px-3 rounded-full bg-surface border border-border hover:border-primary font-label text-[11.5px] text-text-primary inline-flex items-center gap-1 transition-colors"
+            >
+              <MaterialIcon name="restart_alt" size={14} />
+              <span>Reset</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Full-Width Interactive Blueprint Canvas + Osmo-Style Docked Hotspot Modal */}
+      <div className="relative">
+        <div
+          ref={canvasRef}
+          onPointerMove={handlePointerMove}
+          onPointerUp={() => setDraggingUid(null)}
+          onPointerLeave={() => setDraggingUid(null)}
+          className="relative w-full h-[420px] sm:h-[490px] rounded-2xl border border-border overflow-hidden select-none touch-none bg-surface"
+        >
+          <DotPattern width={24} height={24} cr={1.1} />
+
+          {/* Directional Sunlight Wash */}
+          <m.div
+            aria-hidden="true"
+            animate={{
+              background:
+                sunTime === 'morning'
+                  ? 'radial-gradient(circle at 88% 18%, rgba(255, 220, 128, 0.28) 0%, transparent 62%)'
+                  : sunTime === 'noon'
+                    ? 'radial-gradient(circle at 50% 50%, rgba(255, 220, 128, 0.24) 0%, transparent 68%)'
+                    : 'radial-gradient(circle at 14% 22%, rgba(237, 174, 28, 0.28) 0%, transparent 62%)',
+            }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="pointer-events-none absolute inset-0"
+          />
+
+          {/* Dimension Ruler Badge */}
+          <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-bg/90 border border-border font-mono text-[10.5px] text-text-muted">
+            {cfg.widthFt} ft × {cfg.depthFt} ft · {cfg.areaSqft} sq ft · {metrics.avgOverTerrace} kg/ft²
+          </div>
+
+          {/* Animated Dynamic Shadow Sweep */}
+          {shadeEdge === 'top' && (
+            <m.div
+              initial={false}
+              animate={{ height: `${shadeDepthPct}%` }}
+              transition={shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 28 }}
+              className="absolute inset-x-0 top-0 pointer-events-none border-b border-dashed border-secondary/50 flex items-end justify-center pb-2"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(19,69,64,0.22) 0%, rgba(19,69,64,0.04) 100%)',
+              }}
+            >
+              <span className="px-2.5 py-0.5 rounded-full bg-surface border border-border font-mono text-[10.5px] text-secondary">
+                Wall Shade ({sunTime === 'noon' ? 'narrow at noon' : '3–4h sun'})
+              </span>
+            </m.div>
+          )}
+          {shadeEdge === 'left' && (
+            <m.div
+              initial={false}
+              animate={{ width: `${shadeDepthPct}%` }}
+              transition={shouldReduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 28 }}
+              className="absolute inset-y-0 left-0 pointer-events-none border-r border-dashed border-secondary/50 flex items-center justify-end pr-2"
+              style={{
+                background:
+                  'linear-gradient(90deg, rgba(19,69,64,0.22) 0%, rgba(19,69,64,0.04) 100%)',
+              }}
+            >
+              <span className="px-2.5 py-0.5 rounded-full bg-surface border border-border font-mono text-[10.5px] text-secondary -rotate-90 whitespace-nowrap">
+                West Shade
+              </span>
+            </m.div>
+          )}
+
+          {/* Drain Corner Zone */}
+          <div className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-bg/90 border border-border font-mono text-[10.5px] text-text-muted inline-flex items-center gap-1.5">
+            <MaterialIcon name="water_drop" size={13} className="text-secondary" />
+            <span>Drain corner · keep clear</span>
+          </div>
+
+          {/* Placed Pots (Osmo-Style Interactive Hotspot Pins) */}
+          {pots.map((pot) => {
+            const plant = plantsById[pot.plantId];
+            const isSelected = selectedUid === pot.uid;
+            const inShade = isSpotInShade(pot.xPct, pot.yPct, shadeEdge, sunTime);
+            const inShadeWarning = plant?.sun === 'full' && inShade;
+            const sizeInches = containersById[pot.containerId]?.size_inches ?? 12;
+            const diameter = sizeInches >= 15 ? 58 : sizeInches >= 12 ? 48 : 40;
+
+            return (
+              <m.button
+                key={pot.uid}
+                type="button"
+                onPointerDown={() => setDraggingUid(pot.uid)}
+                onClick={() => handlePotClick(pot.uid)}
+                initial={false}
+                animate={{
+                  left: `${pot.xPct}%`,
+                  top: `${pot.yPct}%`,
+                  scale: isSelected ? 1.12 : 1,
+                }}
+                transition={
+                  shouldReduceMotion || draggingUid === pot.uid
+                    ? { duration: 0 }
+                    : { type: 'spring', stiffness: 360, damping: 28 }
+                }
+                style={{
+                  width: `${diameter}px`,
+                  height: `${diameter}px`,
+                  x: '-50%',
+                  y: '-50%',
+                }}
+                title={`${plant?.name.en || pot.plantId} (${sizeInches}") — click to inspect or drag`}
+                className={`absolute rounded-full border-2 flex items-center justify-center cursor-grab active:cursor-grabbing bg-bg ${
+                  isSelected
+                    ? 'border-primary ring-[6px] ring-primary/25 z-20'
+                    : inShadeWarning
+                      ? 'border-status-warning ring-4 ring-status-warning/25 z-10'
+                      : 'border-surface ring-4 ring-black/5 hover:border-primary/70 z-10'
+                }`}
+              >
+                <PlantVisualThumb
+                  plantId={pot.plantId}
+                  plantName={plant?.name.en || pot.plantId}
+                  className="w-full h-full"
+                  roundedClass="rounded-full"
+                />
+                <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 rounded-full bg-surface border border-border font-label text-[10px] text-text-primary whitespace-nowrap">
+                  {plant?.name.en.split('/')[0].trim() || pot.plantId}
                 </span>
-                <div className="font-display text-[24px] leading-tight text-text-primary tabular-nums mt-0.5">
-                  {metrics.sunScorePct}% optimal
+              </m.button>
+            );
+          })}
+
+          {/* Osmo Product Hotspot Modal: Docked Right Inside Diagram (Desktop) */}
+          <AnimatePresence>
+            {selectedPot && selectedPlant && (
+              <m.aside
+                key={selectedPot.uid}
+                initial={shouldReduceMotion ? false : { opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={shouldReduceMotion ? undefined : { opacity: 0, x: 24 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                aria-label="Selected pot details"
+                className="hidden md:flex absolute top-4 right-4 bottom-4 w-[280px] z-30 rounded-[18px] bg-bg border border-border p-4 flex-col justify-between shadow-lg"
+              >
+                <div className="flex flex-col gap-3">
+                  <div className="relative aspect-[16/10] rounded-xl overflow-hidden bg-raised">
+                    {PLANT_VISUALS[selectedPot.plantId]?.photoUrl ? (
+                      <img
+                        src={PLANT_VISUALS[selectedPot.plantId].photoUrl}
+                        alt={selectedPlant.name.en}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <PlantVisualThumb
+                          plantId={selectedPot.plantId}
+                          plantName={selectedPlant.name.en}
+                          className="w-12 h-12"
+                        />
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      aria-label="Close pot inspector"
+                      onClick={() => setSelectedUid(null)}
+                      className="absolute top-2 right-2 w-7 h-7 rounded-full bg-surface text-text-primary border border-border inline-flex items-center justify-center hover:border-primary transition-colors"
+                    >
+                      <MaterialIcon name="close" size={15} />
+                    </button>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-headline text-[19px] font-bold text-text-primary leading-tight">
+                        {selectedPlant.name.en}
+                      </h3>
+                      <span className="px-2 py-0.5 rounded-full bg-surface border border-border font-mono text-[10.5px] font-bold text-text-primary">
+                        {selectedContainer?.size_inches ?? 12}&quot;
+                      </span>
+                    </div>
+                    <p className="font-body text-[12.5px] text-text-muted mt-1.5 leading-snug">
+                      {selectedInShade
+                        ? 'Currently in wall shade. Drag this pot into the sunlit area for stronger fruiting.'
+                        : `Well-placed in sun. ~${selectedContainerWeightKg} kg wet weight — keep on 2-inch brick risers.`}
+                    </p>
+                  </div>
                 </div>
-                <span className="font-body text-[12px] text-text-muted">
-                  ~{metrics.avgSunHours} hrs avg sun/day
-                </span>
-              </div>
-              <ProgressRing percent={metrics.sunScorePct} size={50}>
-                <span className="font-mono text-[11px] font-bold text-text-primary tabular-nums">
-                  {metrics.sunScorePct}%
-                </span>
-              </ProgressRing>
-            </div>
 
-            {/* Slab Load Telemetry */}
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-label text-[11px] uppercase tracking-wider text-text-muted">
-                  Slab Load
-                </span>
-                <span className={`px-2 py-0.5 rounded-full font-label text-[11px] ${loadStatus.tone}`}>
-                  {loadStatus.label}
-                </span>
-              </div>
-
-              <dl className="grid grid-cols-2 gap-2">
-                <div className="rounded-xl bg-raised/60 border border-border p-2.5">
-                  <dt className="font-body text-[11px] text-text-muted">Total wet weight</dt>
-                  <dd className="font-mono text-[16px] font-bold text-text-primary tabular-nums mt-0.5">
-                    <AnimatedNumber value={metrics.wetKg} format={(n) => `${n} kg`} />
-                  </dd>
-                </div>
-                <div className="rounded-xl bg-raised/60 border border-border p-2.5">
-                  <dt className="font-body text-[11px] text-text-muted">Terrace avg</dt>
-                  <dd className="font-mono text-[16px] font-bold text-text-primary tabular-nums mt-0.5">
-                    {metrics.avgOverTerrace} <span className="text-[11px] font-normal">kg/ft²</span>
-                  </dd>
-                </div>
-              </dl>
-
-              <p className="font-body text-[11.5px] text-text-muted leading-snug">
-                Under-pot pressure: <strong className="font-mono text-text-primary">{metrics.loadUnderPots} kg/ft²</strong>. Keep 15&quot;+ bags along parapet beams on 2-inch brick risers.
-              </p>
-            </div>
-
-            {/* Actions */}
-            <div className="flex flex-col gap-2 pt-1">
-              {metrics.shadedFullSun.length > 0 && (
-                <BorderTrailAccent>
+                {/* Bottom Sequential Stepper (← ••• →) */}
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-border">
                   <button
                     type="button"
-                    onClick={handleResetLayout}
-                    className="w-full min-h-[40px] px-4 py-2 rounded-full bg-primary text-white font-label text-[13px] inline-flex items-center justify-center gap-1.5 hover:opacity-95 transition-opacity"
+                    aria-label="Previous pot"
+                    onClick={() => stepHotspot(-1)}
+                    className="w-8 h-8 rounded-full bg-surface border border-border hover:border-primary text-text-primary inline-flex items-center justify-center transition-colors"
                   >
-                    <MaterialIcon name="auto_fix_high" size={16} />
-                    <span>Move {metrics.shadedFullSun.length} sun-loving pots to sun</span>
+                    <MaterialIcon name="arrow_back" size={15} />
                   </button>
-                </BorderTrailAccent>
-              )}
+                  <span className="font-mono text-[11px] text-text-muted tabular-nums">
+                    {selectedPotIdx + 1} / {pots.length}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Next pot"
+                    onClick={() => stepHotspot(1)}
+                    className="w-8 h-8 rounded-full bg-text-primary text-bg inline-flex items-center justify-center hover:opacity-90 transition-opacity"
+                  >
+                    <MaterialIcon name="arrow_forward" size={15} />
+                  </button>
+                </div>
+              </m.aside>
+            )}
+          </AnimatePresence>
+        </div>
 
+        {/* Mobile Inspector / Hint Strip */}
+        <div className="mt-2.5 flex items-center justify-between gap-2 text-[12px] text-text-muted px-1">
+          {selectedPot && selectedPlant ? (
+            <div className="md:hidden w-full rounded-xl bg-surface border border-border p-3 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="font-label text-[13px] font-bold text-text-primary truncate">
+                  {selectedPlant.name.en} ({selectedContainer?.size_inches ?? 12}&quot; · ~{selectedContainerWeightKg} kg)
+                </div>
+                <div className="font-body text-[11.5px] text-text-muted truncate">
+                  {selectedInShade ? 'In wall shade — drag to sun' : 'Good sun spot · tap another pot to swap'}
+                </div>
+              </div>
               <button
                 type="button"
-                onClick={handleResetLayout}
-                className="w-full min-h-[38px] px-3 py-1.5 rounded-full bg-raised border border-border hover:border-primary font-label text-[12.5px] text-text-primary inline-flex items-center justify-center gap-1.5 transition-colors"
+                onClick={() => setSelectedUid(null)}
+                className="w-7 h-7 rounded-full bg-raised text-text-primary inline-flex items-center justify-center shrink-0"
               >
-                <MaterialIcon name="restart_alt" size={15} />
-                <span>Auto-arrange for {cfg.label}</span>
+                <MaterialIcon name="close" size={14} />
               </button>
             </div>
-          </div>
-        </aside>
+          ) : (
+            <span>Drag any pot freely, or click a pot pin to inspect its sun &amp; weight.</span>
+          )}
+        </div>
       </div>
     </div>
   );

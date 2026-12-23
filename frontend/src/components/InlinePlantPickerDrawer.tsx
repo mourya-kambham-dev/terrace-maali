@@ -30,6 +30,7 @@ export function InlinePlantPickerDrawer({
     containers,
     selectedPlants,
     selectedEntries,
+    potOverrides,
     startMode,
     sunlightBand,
     season,
@@ -38,6 +39,7 @@ export function InlinePlantPickerDrawer({
     setSeason,
     togglePlant,
     changeQuantity,
+    changePotSize,
     clearPlants,
   } = usePlanner();
   const shouldReduceMotion = useReducedMotion();
@@ -70,6 +72,8 @@ export function InlinePlantPickerDrawer({
     <SheetDrawer
       isOpen={open}
       onClose={onClose}
+      variant="side"
+      maxWidthClassName="max-w-xl"
       title="Edit plants & setup"
       headerExtra={
         <span className="font-mono text-[12px] text-text-muted tabular-nums">
@@ -237,6 +241,22 @@ export function InlinePlantPickerDrawer({
                       <p className="font-body text-[11.5px] text-text-muted truncate">
                         {containerLabel} · {plant.sun === 'full' ? 'Full sun' : 'Partial shade'}
                       </p>
+                      {isSelected && containers.length > 0 && (
+                        <select
+                          aria-label={`Pot size for ${plant.name.en}`}
+                          value={potOverrides[plant.id] || plant.recommended_container_id}
+                          onChange={(e) => changePotSize(plant.id, e.target.value)}
+                          onClick={(e) => e.stopPropagation()}
+                          className="mt-1.5 h-7 max-w-full rounded-lg bg-surface border border-border px-2 font-label text-[11px] text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                        >
+                          {containers.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.label.en}
+                              {c.id === plant.recommended_container_id ? ' (Rec)' : ''}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </div>
                   </button>
 

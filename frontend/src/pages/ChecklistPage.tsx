@@ -1,5 +1,5 @@
 import { MaterialIcon } from '../components/MaterialIcon';
-import { MagneticButton } from '../components/motion';
+import { ArrowRevealButton } from '../components/motion';
 import { PageHeroHeader } from '../components/PageHeroHeader';
 import { PlanResultSkeleton } from '../components/PlanResultCards';
 import { SetupChecklist } from '../components/SetupChecklist';
@@ -31,13 +31,14 @@ export function ChecklistPage({ onOpenPlanner }: { onOpenPlanner: () => void }) 
             <p className="font-body text-body-md text-text-muted max-w-md">
               {t.checklist.emptyBody}
             </p>
-            <MagneticButton
+            <ArrowRevealButton
               onClick={onOpenPlanner}
-              className="mt-2 min-h-[48px] px-6 py-2.5 rounded-full bg-btn-primary-bg text-btn-primary-text font-label text-label-md hover:bg-btn-primary-hover transition-colors inline-flex items-center gap-2"
+              pillClassName="bg-btn-primary-bg text-btn-primary-text"
+              circleClassName="bg-btn-primary-bg text-btn-primary-text"
+              className="mt-2"
             >
-              <span>{t.checklist.openPlannerCta}</span>
-              <MaterialIcon name="arrow_forward" size={16} />
-            </MagneticButton>
+              Open Planner
+            </ArrowRevealButton>
           </div>
         ) : !planResult || isCalculating ? (
           <PlanResultSkeleton />

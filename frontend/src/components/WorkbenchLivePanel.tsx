@@ -38,6 +38,7 @@ interface WorkbenchLivePanelProps {
   onRequireAuth?: () => void;
   onOpenGrid?: () => void;
   onOpenChecklist?: () => void;
+  onOpenPicker?: () => void;
 }
 
 export function WorkbenchLivePanel({
@@ -65,6 +66,7 @@ export function WorkbenchLivePanel({
   onOpenSavedPlans,
   onOpenGrid,
   onOpenChecklist,
+  onOpenPicker,
 }: WorkbenchLivePanelProps) {
   const { t } = useLang();
 
@@ -148,6 +150,7 @@ export function WorkbenchLivePanel({
         isAuthenticated={isAuthenticated}
         onOpenGrid={onOpenGrid}
         onOpenChecklist={onOpenChecklist}
+        onOpenPicker={onOpenPicker}
       />
     </div>
   );

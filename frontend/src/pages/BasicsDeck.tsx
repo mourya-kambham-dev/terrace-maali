@@ -8,8 +8,9 @@ import {
   SunFinderVisual,
   WateringSeedsVisual,
 } from '../components/BasicsVisualModules';
+import { AnimatedNumber } from '../components/AnimatedNumber';
 import { MaterialIcon } from '../components/MaterialIcon';
-import { MaskRevealUp, SlidingNumber } from '../components/motion';
+import { MaskRevealUp } from '../components/motion';
 import { TerracePlanProvider, useTerracePlan } from '../context/TerracePlanContext';
 import { useLang } from '../context/LangContext';
 import { BasicsTopic } from '../types/garden';
@@ -55,6 +56,7 @@ function BasicsDeckContent({ embedded = false, initialTopic = 'sun' }: BasicsDec
   const [activeTopic, setActiveTopic] = useState<BasicsTopic>(
     initialTopic === 'all' ? 'sun' : initialTopic
   );
+  const [topicGroup, setTopicGroup] = useState<'all' | 'setup' | 'mix' | 'care'>('all');
   const [summaryOpenMobile, setSummaryOpenMobile] = useState(false);
 
   const {
@@ -182,7 +184,7 @@ function BasicsDeckContent({ embedded = false, initialTopic = 'sun' }: BasicsDec
 
               <div className="flex items-center gap-2">
                 <span className="font-mono text-[12px] font-bold text-secondary tabular-nums">
-                  <SlidingNumber value={interactedSteps.length} />/{GUIDE_SECTIONS.length} steps
+                  <AnimatedNumber value={interactedSteps.length} />/{GUIDE_SECTIONS.length} steps
                 </span>
                 <button
                   type="button"
@@ -213,52 +215,113 @@ function BasicsDeckContent({ embedded = false, initialTopic = 'sun' }: BasicsDec
           </div>
         )}
 
-        {/* Horizontally scrollable Step Tracker with icons & right-edge fade */}
-        <div className="relative">
-          <nav
-            aria-label={t.basics.heading}
-            className="flex items-center gap-2 overflow-x-auto scroll-smooth pb-1 pr-10"
+        {/* jiro.build Category Filter Strip + Topic Pills */}
+        <div className="flex flex-col gap-3">
+          <div
+            role="group"
+            aria-label="Filter guide chapters"
+            className="inline-flex self-start p-1 rounded-full bg-raised border border-border overflow-x-auto max-w-full"
           >
-            {topics.map((topic) => {
-              const isActive = activeTopic === topic.id;
-              const isDone = interactedSteps.includes(topic.id);
+            {(
+              [
+                { id: 'all', label: 'All (6)' },
+                { id: 'setup', label: 'Sun & Pots' },
+                { id: 'mix', label: 'Soil & Water' },
+                { id: 'care', label: 'Care & Buying' },
+              ] as const
+            ).map((grp) => {
+              const isGroupActive = topicGroup === grp.id;
               return (
                 <button
-                  key={topic.id}
+                  key={grp.id}
                   type="button"
-                  aria-pressed={isActive}
-                  onClick={() => handleSelectTopic(topic.id)}
-                  className={`relative shrink-0 whitespace-nowrap min-h-[40px] px-4 rounded-full font-label text-[13px] inline-flex items-center gap-1.5 transition-colors ${
-                    isActive
-                      ? 'text-on-primary'
-                      : 'guide-card text-text-main hover:border-primary'
+                  aria-pressed={isGroupActive}
+                  onClick={() => {
+                    setTopicGroup(grp.id);
+                    const groupMap: Record<typeof grp.id, BasicsTopic[]> = {
+                      all: ['sun', 'containers', 'soil', 'watering', 'pests', 'buying'],
+                      setup: ['sun', 'containers'],
+                      mix: ['soil', 'watering'],
+                      care: ['pests', 'buying'],
+                    };
+                    const allowed = groupMap[grp.id];
+                    if (!allowed.includes(activeTopic)) {
+                      handleSelectTopic(allowed[0]);
+                    }
+                  }}
+                  className={`relative h-8 px-3.5 rounded-full whitespace-nowrap font-label text-[12px] transition-colors ${
+                    isGroupActive
+                      ? 'font-semibold text-on-primary'
+                      : 'font-medium text-text-muted hover:text-text-main'
                   }`}
                 >
-                  {isActive && (
+                  {isGroupActive && (
                     <m.span
-                      layoutId="basicsTopicActivePill"
-                      transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                      layoutId="basics-group-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                       className="absolute inset-0 rounded-full bg-primary"
                       aria-hidden="true"
                     />
                   )}
-                  <MaterialIcon
-                    name={isDone && !isActive ? 'check_circle' : topic.icon}
-                    size={15}
-                    filled={isDone && !isActive}
-                    className={`relative z-10 ${
-                      isActive ? 'text-on-primary' : isDone ? 'text-secondary' : 'text-text-muted'
-                    }`}
-                  />
-                  <span className="relative z-10">{topic.label}</span>
+                  <span className="relative z-10">{grp.label}</span>
                 </button>
               );
             })}
-          </nav>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute right-0 top-0 bottom-1 w-10 bg-gradient-to-l from-page to-transparent lg:hidden"
-          />
+          </div>
+
+          <div className="relative">
+            <nav
+              aria-label={t.basics.heading}
+              className="flex items-center gap-2 overflow-x-auto scroll-smooth pb-1 pr-10"
+            >
+              {topics
+                .filter((topic) => {
+                  if (topicGroup === 'all') return true;
+                  if (topicGroup === 'setup') return topic.id === 'sun' || topic.id === 'containers';
+                  if (topicGroup === 'mix') return topic.id === 'soil' || topic.id === 'watering';
+                  return topic.id === 'pests' || topic.id === 'buying';
+                })
+                .map((topic) => {
+                  const isActive = activeTopic === topic.id;
+                  const isDone = interactedSteps.includes(topic.id);
+                  return (
+                    <button
+                      key={topic.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => handleSelectTopic(topic.id)}
+                      className={`relative shrink-0 whitespace-nowrap min-h-[40px] px-4 rounded-full font-label text-[13px] inline-flex items-center gap-1.5 transition-colors ${
+                        isActive
+                          ? 'text-on-primary'
+                          : 'guide-card text-text-main hover:border-primary'
+                      }`}
+                    >
+                      {isActive && (
+                        <m.span
+                          layoutId="basicsTopicActivePill"
+                          transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+                          className="absolute inset-0 rounded-full bg-primary"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <MaterialIcon
+                        name={isDone && !isActive ? 'check_circle' : topic.icon}
+                        size={15}
+                        filled={isDone && !isActive}
+                        className={`relative z-10 ${
+                          isActive ? 'text-on-primary' : isDone ? 'text-secondary' : 'text-text-muted'
+                        }`}
+                      />
+                      <span className="relative z-10">{topic.label}</span>
+                    </button>
+                  );
+                })}
+            </nav>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute right-0 top-0 bottom-1 w-10 bg-gradient-to-l from-page to-transparent lg:hidden"
+            />
+          </div>
         </div>
 
         {/* Single focused visual guide */}
@@ -292,10 +355,10 @@ function BasicsDeckContent({ embedded = false, initialTopic = 'sun' }: BasicsDec
         <footer className="sticky bottom-0 z-20 -mx-4 px-4 py-3 bg-page/95 backdrop-blur-md border-t border-line lg:static lg:mx-0 lg:px-0 lg:py-2 lg:bg-transparent lg:backdrop-blur-none lg:border-t-0 flex flex-col gap-2.5">
           <div className="flex items-center justify-between text-[12px] font-label text-text-muted tabular-nums">
             <span>
-              Step <SlidingNumber value={activeIndex + 1} /> of {GUIDE_SECTIONS.length}
+              Step <AnimatedNumber value={activeIndex + 1} /> of {GUIDE_SECTIONS.length}
             </span>
             <span>
-              <SlidingNumber value={interactedSteps.length} /> of {GUIDE_SECTIONS.length} explored
+              <AnimatedNumber value={interactedSteps.length} /> of {GUIDE_SECTIONS.length} explored
             </span>
           </div>
 

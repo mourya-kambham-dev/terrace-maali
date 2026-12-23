@@ -10,7 +10,7 @@ import {
 } from '../api/client';
 import { PlantIcon } from '../components/BrandMark';
 import { MaterialIcon } from '../components/MaterialIcon';
-import { MagneticButton, MaskRevealUp, SlidingNumber, TiltCard, TransitionPanel, useToast } from '../components/motion';
+import { ArrowRevealButton, MaskRevealUp, SlidingNumber, TiltCard, TransitionPanel, useToast } from '../components/motion';
 import { PlantVisualThumb } from '../components/PlantVisualThumb';
 import { SegmentedControl, SheetDrawer } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -426,13 +426,13 @@ export function MyGardenPage({ onRequireAuth, onOpenPlanner }: MyGardenPageProps
                 <span>Soil &amp; Budget Planner</span>
               </button>
               {isAuthenticated && (
-                <MagneticButton
+                <ArrowRevealButton
                   onClick={() => setShowAddSheet(true)}
-                  className="min-h-[42px] px-5 py-2 rounded-full bg-primary text-on-primary font-label text-[13px] font-semibold inline-flex items-center gap-1.5 hover:bg-primary-hover transition-colors"
+                  pillClassName="bg-btn-primary-bg text-btn-primary-text"
+                  circleClassName="bg-btn-primary-bg text-btn-primary-text"
                 >
-                  <MaterialIcon name="add" size={17} />
-                  <span>Plant a Pot</span>
-                </MagneticButton>
+                  Plant a Pot
+                </ArrowRevealButton>
               )}
             </div>
           </div>

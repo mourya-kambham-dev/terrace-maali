@@ -1,8 +1,9 @@
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { domAnimation, LazyMotion } from 'framer-motion';
-import { ReactNode, useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { MemberGateCard } from './components/MemberGateCard';
 import { PageHeroHeader } from './components/PageHeroHeader';
@@ -53,8 +54,17 @@ function useIsDesktop(): boolean {
   return isDesktop;
 }
 
+type DocumentWithViewTransition = Document & {
+  startViewTransition?: (callback: () => void) => {
+    finished: Promise<void>;
+  };
+};
+
 function AppRoutes() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [displayLocation, setDisplayLocation] = useState(location);
+  const prevPathRef = useRef(location.pathname);
   const isDesktop = useIsDesktop();
   const { isAuthenticated } = useAuth();
   const [postLoginPath, setPostLoginPath] = useState<string | null>(null);
@@ -66,6 +76,44 @@ function AppRoutes() {
     setReturnToSave,
     setAutoSaveOnMount,
   } = usePlanner();
+
+  useEffect(() => {
+    const prevPath = prevPathRef.current;
+    if (location.pathname === prevPath) {
+      setDisplayLocation(location);
+      return;
+    }
+    prevPathRef.current = location.pathname;
+
+    const isLandingRoute = location.pathname === '/';
+    const doc = document as DocumentWithViewTransition;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (
+      !isLandingRoute ||
+      prefersReduced ||
+      typeof doc.startViewTransition !== 'function' ||
+      document.documentElement.dataset.themeVt === 'active'
+    ) {
+      setDisplayLocation(location);
+      return;
+    }
+
+    const root = document.documentElement;
+    root.dataset.overlapTransition = 'true';
+    const transition = doc.startViewTransition(() => {
+      flushSync(() => {
+        setDisplayLocation(location);
+      });
+    });
+
+    const cleanup = () => {
+      delete root.dataset.overlapTransition;
+    };
+    transition.finished.then(cleanup, cleanup);
+  }, [location]);
 
   const requireMember = (featureName: string, targetPath: string, element: ReactNode) => {
     if (isAuthenticated) return element;
@@ -96,7 +144,7 @@ function AppRoutes() {
 
   return (
     <AppShell>
-      <Routes>
+      <Routes location={displayLocation}>
         <Route
           path="/"
           element={

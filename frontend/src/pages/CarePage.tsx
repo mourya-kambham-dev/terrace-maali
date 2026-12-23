@@ -1,6 +1,5 @@
 import { CareTroubleshooter } from '../components/CareTroubleshooter';
-import { MaterialIcon } from '../components/MaterialIcon';
-import { MagneticButton } from '../components/motion';
+import { ArrowRevealButton, SlideTextButton } from '../components/motion';
 import { PageHeroHeader } from '../components/PageHeroHeader';
 import { useLang } from '../context/LangContext';
 import { PAGE_HERO_IMAGES } from '../data/plantPhotos';
@@ -24,22 +23,21 @@ export function CarePage({ onOpenPlanner, onOpenBasics }: CarePageProps) {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {onOpenBasics && (
-              <button
-                type="button"
+              <SlideTextButton
+                variant="ghost"
                 onClick={onOpenBasics}
-                className="min-h-[38px] px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-white/90 font-label text-[12px] inline-flex items-center gap-1.5 hover:bg-white/20 hover:text-white transition-colors"
+                className="min-h-[44px] px-4 py-1.5 bg-[#0E322F]/75 border border-[#FAE4B5]/30 text-[#FAE4B5] hover:bg-[#0E322F]"
               >
-                <MaterialIcon name="menu_book" size={15} />
-                <span>{t.nav.basics}</span>
-              </button>
+                {t.nav.basics}
+              </SlideTextButton>
             )}
-            <MagneticButton
+            <ArrowRevealButton
               onClick={onOpenPlanner}
-              className="min-h-[38px] px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-[12px] inline-flex items-center gap-1.5 hover:bg-primary-hover transition-colors shadow"
+              pillClassName="bg-btn-primary-bg text-btn-primary-text shadow"
+              circleClassName="bg-btn-primary-bg text-btn-primary-text shadow"
             >
-              <MaterialIcon name="calculate" size={15} />
-              <span>{t.care.openPlannerCta}</span>
-            </MagneticButton>
+              Open Planner
+            </ArrowRevealButton>
           </div>
         }
       />

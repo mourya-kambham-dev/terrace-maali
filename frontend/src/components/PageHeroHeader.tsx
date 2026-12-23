@@ -33,7 +33,7 @@ export function PageHeroHeader({
   const shouldReduceMotion = useReducedMotion();
 
   return (
-    <section className="no-print relative w-full bg-[#0A1615] text-white overflow-hidden border-b border-white/10">
+    <section className="no-print relative w-full bg-[#0A1615] text-[#FAE4B5] overflow-hidden border-b border-white/10">
       {imageUrl && (
         <>
           <img
