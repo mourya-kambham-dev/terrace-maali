@@ -1,6 +1,5 @@
 import { PlantId, SunlightBand } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
-import { PlantVisualThumb } from './PlantVisualThumb';
 import { ChoiceCard } from './ui';
 
 interface StarterBundle {
@@ -8,7 +7,8 @@ interface StarterBundle {
   title: string;
   subtitle: string;
   approxInr: string;
-  icon: string;
+  photoUrl: string;
+  photoAlt: string;
   plants: Record<PlantId, number>;
   recommendedSun: SunlightBand;
 }
@@ -16,29 +16,101 @@ interface StarterBundle {
 const STARTER_BUNDLES: StarterBundle[] = [
   {
     id: 'chutney',
-    title: 'Herb & Tea Trio',
+    title: 'Chai & Chutney Herbs',
     subtitle: 'Coriander · Mint · Holy Basil',
     approxInr: '~₹790',
-    icon: 'spa',
+    photoUrl:
+      'https://images.unsplash.com/photo-1692964298713-d806c371eca1?auto=format&fit=crop&w=800&q=80',
+    photoAlt: 'Fresh culinary herbs growing on a shaded balcony',
     plants: { coriander: 1, mint: 1, tulsi: 1 },
     recommendedSun: 'partial',
   },
   {
     id: 'veggies',
-    title: 'Easy 3-Pot Veggies',
+    title: 'Daily Tomato, Chilli & Spinach',
     subtitle: 'Tomato · Chilli · Spinach',
     approxInr: '~₹1,180',
-    icon: 'eco',
+    photoUrl:
+      'https://images.unsplash.com/photo-1592841200221-a6898f307baa?auto=format&fit=crop&w=800&q=80',
+    photoAlt: 'Fresh vine-ripened tomatoes ready for kitchen harvest',
     plants: { tomato: 1, chilli: 1, spinach: 1 },
     recommendedSun: 'full',
   },
   {
     id: 'greens',
-    title: 'Quick Balcony Greens',
+    title: 'Fast 30-Day Leafy Greens',
     subtitle: 'Spinach · Fenugreek · Coriander',
     approxInr: '~₹740',
-    icon: 'grass',
+    photoUrl:
+      'https://images.unsplash.com/photo-1588879460618-9249e7d947d1?auto=format&fit=crop&w=800&q=80',
+    photoAlt: 'Young leafy greens thriving in moist composted soil',
     plants: { spinach: 1, fenugreek: 1, coriander: 1 },
+    recommendedSun: 'partial',
+  },
+  {
+    id: 'tadka',
+    title: 'Everyday Curry & Tadka Pots',
+    subtitle: 'Curry Leaf · Chilli · Coriander · Tomato',
+    approxInr: '~₹1,490',
+    photoUrl:
+      'https://images.unsplash.com/photo-1754994701837-83376fb06c42?auto=format&fit=crop&w=800&q=80',
+    photoAlt: 'Fresh green chillies and kitchen tadka aromatics',
+    plants: { curry_leaf: 1, chilli: 1, coriander: 1, tomato: 1 },
+    recommendedSun: 'full',
+  },
+  {
+    id: 'salad',
+    title: 'Fresh Salad & Cherry Tomatoes',
+    subtitle: 'Cherry Tomato · Radish · Spinach · Mint',
+    approxInr: '~₹1,420',
+    photoUrl:
+      'https://images.unsplash.com/photo-1546094096-0df4bcaaa337?auto=format&fit=crop&w=800&q=80',
+    photoAlt: 'Fresh cherry tomatoes and crisp salad ingredients',
+    plants: { cherry_tomato: 1, radish: 1, spinach: 1, mint: 1 },
+    recommendedSun: 'full',
+  },
+  {
+    id: 'terrace-hardy',
+    title: 'Sun-Hardy Summer Veggies',
+    subtitle: 'Okra · Brinjal · Marigold · Lemongrass',
+    approxInr: '~₹1,560',
+    photoUrl:
+      'https://images.unsplash.com/photo-1784434555998-5dcb6c4c2bb9?auto=format&fit=crop&w=800&q=80',
+    photoAlt: 'Sunlit rooftop terrace containers with summer vegetables',
+    plants: { okra: 1, brinjal: 1, marigold: 1, lemongrass: 1 },
+    recommendedSun: 'full',
+  },
+  {
+    id: 'trellis-climbers',
+    title: 'Climbing Cucumber & Gourds',
+    subtitle: 'Cucumber · Bitter Gourd · Ridge Gourd',
+    approxInr: '~₹1,440',
+    photoUrl:
+      'https://images.unsplash.com/photo-1775681150219-b3d45dcd03f2?auto=format&fit=crop&w=800&q=80',
+    photoAlt: 'Lush terrace garden beds for climbing vegetable vines',
+    plants: { cucumber: 1, bitter_gourd: 1, ridge_gourd: 1 },
+    recommendedSun: 'full',
+  },
+  {
+    id: 'roots-pods',
+    title: 'Carrots, Beetroot & Beans',
+    subtitle: 'Carrot · Beetroot · French Beans',
+    approxInr: '~₹1,140',
+    photoUrl:
+      'https://images.unsplash.com/photo-1611843467160-25afb8df1074?auto=format&fit=crop&w=800&q=80',
+    photoAlt: 'Rich loose potting soil for root vegetables and beans',
+    plants: { carrot: 1, beetroot: 1, french_beans: 1 },
+    recommendedSun: 'full',
+  },
+  {
+    id: 'balcony-fresh',
+    title: 'Balcony Herbs & Strawberries',
+    subtitle: 'Sweet Basil · Spring Onion · Amaranthus · Strawberry',
+    approxInr: '~₹1,050',
+    photoUrl:
+      'https://images.unsplash.com/photo-1774979163719-26b41c6c8c05?auto=format&fit=crop&w=800&q=80',
+    photoAlt: 'Potted herbs and berries arranged on a sunny balcony',
+    plants: { sweet_basil: 1, spring_onion: 1, amaranthus: 1, strawberry: 1 },
     recommendedSun: 'partial',
   },
 ];
@@ -89,21 +161,16 @@ export function StarterBundlesBar({
               key={bundle.id}
               selected={active}
               onClick={() => onApplyBundle(bundle.plants, bundle.recommendedSun)}
-              className="flex flex-col gap-3 h-full min-h-[116px]"
+              className="flex flex-col gap-3 h-full overflow-hidden"
             >
-              <div className="flex items-center justify-between gap-2 pr-6">
-                <div className="flex items-center -space-x-2 shrink-0">
-                  {Object.keys(bundle.plants).map((pid) => (
-                    <PlantVisualThumb
-                      key={pid}
-                      plantId={pid}
-                      plantName={pid}
-                      className="w-9 h-9 ring-2 ring-surface"
-                      roundedClass="rounded-full"
-                    />
-                  ))}
-                </div>
-                <span className="font-mono text-[13px] font-semibold text-text-primary tabular-nums">
+              <div className="relative w-full h-28 rounded-lg overflow-hidden bg-raised">
+                <img
+                  src={bundle.photoUrl}
+                  alt={bundle.photoAlt}
+                  loading="lazy"
+                  className="w-full h-full object-cover"
+                />
+                <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-surface/90 backdrop-blur-sm border border-border font-mono text-[12px] font-semibold text-text-primary tabular-nums">
                   {bundle.approxInr}
                 </span>
               </div>

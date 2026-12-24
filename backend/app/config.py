@@ -17,7 +17,7 @@ _DEV_JWT_DEFAULT = "terracemaali-local-dev-jwt-secret"
 class Settings:
     """Application settings loaded from environment variables."""
 
-    app_name: str = os.getenv("APP_NAME", "terraceMaali")
+    app_name: str = os.getenv("APP_NAME", "teraMaali")
     app_env: str = os.getenv("APP_ENV", "development")
     allowed_origins: list[str] = _parse_origins(
         os.getenv("ALLOWED_ORIGINS", "http://localhost:5173")
@@ -28,7 +28,7 @@ class Settings:
     google_client_id: str = os.getenv("GOOGLE_CLIENT_ID", "")
     otp_expiry_minutes: int = int(os.getenv("OTP_EXPIRY_MINUTES", "5"))
     resend_api_key: str = os.getenv("RESEND_API_KEY", "")
-    email_from: str = os.getenv("EMAIL_FROM", "terraceMaali <onboarding@resend.dev>")
+    email_from: str = os.getenv("EMAIL_FROM", "teraMaali <onboarding@resend.dev>")
     smtp_host: str = os.getenv("SMTP_HOST", "")
     smtp_port: int = int(os.getenv("SMTP_PORT", "587"))
     smtp_username: str = os.getenv("SMTP_USERNAME", "")

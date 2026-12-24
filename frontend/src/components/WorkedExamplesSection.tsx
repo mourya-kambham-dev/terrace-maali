@@ -19,8 +19,50 @@ const QUICK_START_BUNDLES: {
 }[] = [
     {
       id: 'bundle-greens',
-      title: 'Quick Balcony Greens',
+      title: 'Fast 30-Day Leafy Greens',
       plants: { spinach: 1, fenugreek: 1, coriander: 1 },
+      recommendedSun: 'partial',
+    },
+    {
+      id: 'bundle-chutney',
+      title: 'Chai & Chutney Herbs',
+      plants: { coriander: 1, mint: 1, tulsi: 1 },
+      recommendedSun: 'partial',
+    },
+    {
+      id: 'bundle-tadka',
+      title: 'Everyday Curry & Tadka Pots',
+      plants: { curry_leaf: 1, chilli: 1, coriander: 1, tomato: 1 },
+      recommendedSun: 'full',
+    },
+    {
+      id: 'bundle-salad',
+      title: 'Fresh Salad & Cherry Tomatoes',
+      plants: { cherry_tomato: 1, radish: 1, spinach: 1, mint: 1 },
+      recommendedSun: 'full',
+    },
+    {
+      id: 'bundle-hardy',
+      title: 'Sun-Hardy Summer Veggies',
+      plants: { okra: 1, brinjal: 1, marigold: 1, lemongrass: 1 },
+      recommendedSun: 'full',
+    },
+    {
+      id: 'bundle-climbers',
+      title: 'Climbing Cucumber & Gourds',
+      plants: { cucumber: 1, bitter_gourd: 1, ridge_gourd: 1 },
+      recommendedSun: 'full',
+    },
+    {
+      id: 'bundle-roots',
+      title: 'Carrots, Beetroot & Beans',
+      plants: { carrot: 1, beetroot: 1, french_beans: 1 },
+      recommendedSun: 'full',
+    },
+    {
+      id: 'bundle-balcony-fresh',
+      title: 'Balcony Herbs & Strawberries',
+      plants: { sweet_basil: 1, spring_onion: 1, amaranthus: 1, strawberry: 1 },
       recommendedSun: 'partial',
     },
   ];
@@ -114,6 +156,15 @@ export function WorkedExamplesSection({
     }
   }, [compact, workedExamples, selectedEntries.length, applyWorkedExample]);
 
+  useEffect(() => {
+    if (compact) return;
+    Object.values(PLANT_VISUALS).forEach((v) => {
+      if (!v?.photoUrl) return;
+      const img = new Image();
+      img.src = v.photoUrl;
+    });
+  }, [compact]);
+
   if (workedExamples.length === 0) {
     return null;
   }
@@ -174,15 +225,6 @@ export function WorkedExamplesSection({
       }
     }
   };
-
-  useEffect(() => {
-    if (compact) return;
-    Object.values(PLANT_VISUALS).forEach((v) => {
-      if (!v?.photoUrl) return;
-      const img = new Image();
-      img.src = v.photoUrl;
-    });
-  }, [compact]);
 
   const livePlan = !compact && selectedEntries.length > 0 && planResult ? planResult : active.computed_plan;
   const plan = livePlan;

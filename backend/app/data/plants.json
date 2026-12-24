@@ -469,5 +469,311 @@
       "monsoon",
       "winter"
     ]
+  },
+  {
+    "id": "sweet_basil",
+    "name": {
+      "en": "Sweet Basil"
+    },
+    "botanical_name": "Ocimum basilicum",
+    "sun": "partial",
+    "sunlight_hours": "4-5 hrs",
+    "min_bag_size": 9,
+    "recommended_container_id": "9x9",
+    "days_to_harvest": "30–40 days",
+    "watering_cadence": "Every 1–2 days; keep mix lightly moist, never soggy",
+    "spacing_note": "1–2 plants per 9×9 bag",
+    "difficulty": "Easy",
+    "companions": [
+      "Tomato",
+      "Cherry Tomato"
+    ],
+    "tags": [
+      "tough",
+      "herb",
+      "leafy"
+    ],
+    "tip": {
+      "en": "Pinch flower buds as soon as they appear so the plant keeps producing tender aromatic leaves."
+    },
+    "best_seasons": [
+      "summer",
+      "monsoon",
+      "winter"
+    ]
+  },
+  {
+    "id": "cucumber",
+    "name": {
+      "en": "Cucumber"
+    },
+    "botanical_name": "Cucumis sativus",
+    "sun": "full",
+    "sunlight_hours": "6-8 hrs",
+    "min_bag_size": 15,
+    "recommended_container_id": "15x15",
+    "days_to_harvest": "50–65 days",
+    "watering_cadence": "Daily in summer; steady moisture prevents bitter fruit",
+    "spacing_note": "1–2 vines per 15×15 bag with vertical net trellis",
+    "difficulty": "Easy",
+    "companions": [
+      "French Beans",
+      "Marigold"
+    ],
+    "tags": [
+      "vegetable",
+      "fruiting",
+      "climber"
+    ],
+    "tip": {
+      "en": "Train vines vertically on a nylon net to save terrace floor space and keep leaves dry."
+    },
+    "best_seasons": [
+      "summer",
+      "monsoon"
+    ]
+  },
+  {
+    "id": "bitter_gourd",
+    "name": {
+      "en": "Bitter Gourd (Karela)"
+    },
+    "botanical_name": "Momordica charantia",
+    "sun": "full",
+    "sunlight_hours": "6-8 hrs",
+    "min_bag_size": 15,
+    "recommended_container_id": "15x15",
+    "days_to_harvest": "55–70 days",
+    "watering_cadence": "Daily in peak heat; mulch top 1 inch with dry leaves",
+    "spacing_note": "1–2 vines per 15×15 bag on a 5 ft trellis",
+    "difficulty": "Moderate",
+    "companions": [
+      "Marigold",
+      "Ridge Gourd"
+    ],
+    "tags": [
+      "tough",
+      "vegetable",
+      "climber"
+    ],
+    "tip": {
+      "en": "Hand-pollinate female flowers in the morning if terrace bee activity is low."
+    },
+    "best_seasons": [
+      "summer",
+      "monsoon"
+    ]
+  },
+  {
+    "id": "ridge_gourd",
+    "name": {
+      "en": "Ridge Gourd (Turai)"
+    },
+    "botanical_name": "Luffa acutangula",
+    "sun": "full",
+    "sunlight_hours": "6-8 hrs",
+    "min_bag_size": 15,
+    "recommended_container_id": "15x15",
+    "days_to_harvest": "55–70 days",
+    "watering_cadence": "Daily during flowering and pod fill",
+    "spacing_note": "1 vine per 15×15 bag with overhead trellis",
+    "difficulty": "Easy",
+    "companions": [
+      "Bitter Gourd",
+      "Marigold"
+    ],
+    "tags": [
+      "tough",
+      "vegetable",
+      "climber"
+    ],
+    "tip": {
+      "en": "Harvest gourds while tender and ridges are still soft before seeds harden inside."
+    },
+    "best_seasons": [
+      "summer",
+      "monsoon"
+    ]
+  },
+  {
+    "id": "french_beans",
+    "name": {
+      "en": "French Beans"
+    },
+    "botanical_name": "Phaseolus vulgaris",
+    "sun": "full",
+    "sunlight_hours": "5-7 hrs",
+    "min_bag_size": 12,
+    "recommended_container_id": "12x12",
+    "days_to_harvest": "45–60 days",
+    "watering_cadence": "Every 1–2 days; avoid overhead watering during bloom",
+    "spacing_note": "3–4 bush bean plants per 12×12 bag",
+    "difficulty": "Easy",
+    "companions": [
+      "Cucumber",
+      "Carrot"
+    ],
+    "tags": [
+      "tough",
+      "vegetable",
+      "fruiting"
+    ],
+    "tip": {
+      "en": "Pick pods every 2–3 days once fruiting begins to trigger continuous new blooms."
+    },
+    "best_seasons": [
+      "winter",
+      "monsoon"
+    ]
+  },
+  {
+    "id": "carrot",
+    "name": {
+      "en": "Carrot"
+    },
+    "botanical_name": "Daucus carota",
+    "sun": "full",
+    "sunlight_hours": "5-6 hrs",
+    "min_bag_size": 12,
+    "recommended_container_id": "12x12",
+    "days_to_harvest": "65–80 days",
+    "watering_cadence": "Keep top 1 inch moist until germination, then every 2 days",
+    "spacing_note": "Thin seedlings to 2 inches apart in a 12×12 bag",
+    "difficulty": "Moderate",
+    "companions": [
+      "Spring Onion",
+      "French Beans"
+    ],
+    "tags": [
+      "vegetable",
+      "root"
+    ],
+    "tip": {
+      "en": "Use loose 40-30-30 cocopeat mix without stones so taproots grow straight instead of forking."
+    },
+    "best_seasons": [
+      "winter"
+    ]
+  },
+  {
+    "id": "beetroot",
+    "name": {
+      "en": "Beetroot"
+    },
+    "botanical_name": "Beta vulgaris",
+    "sun": "full",
+    "sunlight_hours": "5-6 hrs",
+    "min_bag_size": 12,
+    "recommended_container_id": "12x12",
+    "days_to_harvest": "55–70 days",
+    "watering_cadence": "Every 1–2 days; even moisture prevents woody roots",
+    "spacing_note": "4–5 plants per 12×12 bag after thinning",
+    "difficulty": "Easy",
+    "companions": [
+      "Spinach",
+      "Spring Onion"
+    ],
+    "tags": [
+      "tough",
+      "vegetable",
+      "root"
+    ],
+    "tip": {
+      "en": "Each beetroot seed cluster holds 2–3 seeds—thin out weaker sprouts early for larger bulbs."
+    },
+    "best_seasons": [
+      "winter"
+    ]
+  },
+  {
+    "id": "amaranthus",
+    "name": {
+      "en": "Red Amaranthus (Chaulai)"
+    },
+    "botanical_name": "Amaranthus tricolor",
+    "sun": "partial",
+    "sunlight_hours": "4-6 hrs",
+    "min_bag_size": 9,
+    "recommended_container_id": "9x9",
+    "days_to_harvest": "25–35 days",
+    "watering_cadence": "Every 1–2 days; very heat-tolerant once established",
+    "spacing_note": "Broadcast 15–20 seeds per 9×9 bag",
+    "difficulty": "Easy",
+    "companions": [
+      "Coriander",
+      "Spinach"
+    ],
+    "tags": [
+      "tough",
+      "leafy"
+    ],
+    "tip": {
+      "en": "Trim stems 2 inches above soil for a fast second and third leafy harvest."
+    },
+    "best_seasons": [
+      "summer",
+      "monsoon",
+      "winter"
+    ]
+  },
+  {
+    "id": "spring_onion",
+    "name": {
+      "en": "Spring Onion"
+    },
+    "botanical_name": "Allium fistulosum",
+    "sun": "partial",
+    "sunlight_hours": "3-5 hrs",
+    "min_bag_size": 9,
+    "recommended_container_id": "9x9",
+    "days_to_harvest": "35–45 days",
+    "watering_cadence": "Every 2 days; never let roots sit in waterlogged mix",
+    "spacing_note": "6–8 bulbs or kitchen root ends per 9×9 bag",
+    "difficulty": "Easy",
+    "companions": [
+      "Carrot",
+      "Beetroot"
+    ],
+    "tags": [
+      "tough",
+      "herb",
+      "root"
+    ],
+    "tip": {
+      "en": "Plant kitchen-scrap white root ends 1 inch deep—they shoot fresh green tops in 7 days."
+    },
+    "best_seasons": [
+      "winter",
+      "monsoon"
+    ]
+  },
+  {
+    "id": "strawberry",
+    "name": {
+      "en": "Strawberry"
+    },
+    "botanical_name": "Fragaria × ananassa",
+    "sun": "partial",
+    "sunlight_hours": "4-6 hrs",
+    "min_bag_size": 9,
+    "recommended_container_id": "9x9",
+    "days_to_harvest": "60–80 days",
+    "watering_cadence": "Every 1–2 days at the base; keep berries off wet soil",
+    "spacing_note": "1 runner plant per 9×9 bag with crown above soil",
+    "difficulty": "Moderate",
+    "companions": [
+      "Spinach",
+      "Sweet Basil"
+    ],
+    "tags": [
+      "fruiting",
+      "perennial"
+    ],
+    "tip": {
+      "en": "Tuck dry straw or cocopeat mulch under ripening berries so they stay clean and rot-free."
+    },
+    "best_seasons": [
+      "winter"
+    ]
   }
 ]

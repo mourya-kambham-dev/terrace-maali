@@ -1,4 +1,4 @@
-# terraceMaali
+# teraMaali
 
 Beginner-friendly Indian terrace garden planner — soil mix, grow bags, and starter budget calculator.
 

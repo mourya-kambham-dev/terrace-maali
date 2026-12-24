@@ -1008,7 +1008,7 @@ export function SmartBuyingVisual() {
     const lines = (chosen.length > 0 ? chosen : visibleItems).map(
       (i) => `- [ ] ${i.name} (${i.note})`
     );
-    const text = `TerraceMaali Starter Checklist:\n${lines.join('\n')}`;
+    const text = `teraMaali Starter Checklist:\n${lines.join('\n')}`;
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
