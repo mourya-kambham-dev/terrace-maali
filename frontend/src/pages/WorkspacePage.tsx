@@ -292,6 +292,12 @@ export function WorkspacePage({
     { id: 'starter', label: t.workspace.presetStarter, plants: { tomato: 1, coriander: 1, chilli: 1 } },
     { id: 'herbs', label: t.workspace.presetHerbs, plants: { mint: 1, coriander: 1, tulsi: 1, lemongrass: 1 } },
     { id: 'veggies', label: t.workspace.presetVeggies, plants: { okra: 1, brinjal: 1, chilli: 1 } },
+    { id: 'greens', label: '30-Day Greens', plants: { spinach: 1, fenugreek: 1, coriander: 1 } },
+    { id: 'tadka', label: 'Curry & Tadka', plants: { curry_leaf: 1, chilli: 1, coriander: 1, tomato: 1 } },
+    { id: 'salad', label: 'Salad & Cherry', plants: { cherry_tomato: 1, radish: 1, spinach: 1, mint: 1 } },
+    { id: 'climbers', label: 'Cucumber & Gourds', plants: { cucumber: 1, bitter_gourd: 1, ridge_gourd: 1 } },
+    { id: 'roots', label: 'Carrots & Beans', plants: { carrot: 1, beetroot: 1, french_beans: 1 } },
+    { id: 'balcony', label: 'Herbs & Berries', plants: { sweet_basil: 1, spring_onion: 1, amaranthus: 1, strawberry: 1 } },
   ];
 
   const totalPots = selectedEntries.reduce((sum, item) => sum + item.count, 0);

@@ -1,15 +1,17 @@
-import { AnimatePresence, m, useInView, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { m, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { BrandLogoMark } from '../components/BrandMark';
-import { HeroLightRays } from '../components/HeroEffects';
-import { MaterialIcon } from '../components/MaterialIcon';
+import Features10Moxo, { type MoxoFeatureItem } from '../components/Features10Moxo';
 import {
-  MagneticButton,
+  ArrowRevealButton,
+  FadeInTextReveal,
   MarqueeStrip,
   MaskRevealUp,
+  ParallaxSection,
   ScrollImageReveal,
   ScrollProgress,
   ScrollRevealParagraph,
+  SlideTextButton,
   SlidingNumber,
 } from '../components/motion';
 import { useLang } from '../context/LangContext';
@@ -22,64 +24,6 @@ const SAFETY_CHAPTER_IMAGE =
   'https://images.unsplash.com/photo-1635184494625-f2f8c8c0c9e7?auto=format&fit=crop&w=1400&q=80';
 const SPECS_CHAPTER_IMAGE =
   'https://images.unsplash.com/photo-1701270631125-a17435ed3976?auto=format&fit=crop&w=1400&q=80';
-const HARVEST_STAGE_FRAMES = [
-  {
-    day: 'Day 01',
-    title: 'Soak cocopeat & open drain holes',
-    image:
-      'https://images.pexels.com/photos/6913405/pexels-photo-6913405.jpeg?auto=compress&cs=tinysrgb&w=900',
-    alt: 'Pouring water to soak dry cocopeat and potting mix',
-  },
-  {
-    day: 'Day 02',
-    title: 'Light soil mix raised on bricks',
-    image:
-      'https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=900&q=80',
-    alt: 'Scooping blended 40-30-30 potting soil into containers',
-  },
-  {
-    day: 'Day 03',
-    title: '3-day damp-tissue seed test',
-    image:
-      'https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=900&q=80',
-    alt: 'Freshly sprouted seedlings ready to sow into grow bags',
-  },
-  {
-    day: 'Days 5–7',
-    title: 'Acclimatize saplings in partial shade',
-    image:
-      'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=900&q=80',
-    alt: 'Young potted saplings resting in partial shade before full sun',
-  },
-  {
-    day: 'Day 14',
-    title: 'Knuckle moisture check & compost',
-    image:
-      'https://images.unsplash.com/photo-1588879460618-9249e7d947d1?auto=format&fit=crop&w=900&q=80',
-    alt: 'Young coriander greens thriving over moist composted soil',
-  },
-  {
-    day: 'Day 25+',
-    title: 'Season care: summer mulch & drains',
-    image:
-      'https://images.unsplash.com/photo-1591857177580-dc82b9ac4e1e?auto=format&fit=crop&w=900&q=80',
-    alt: 'Mulched terrace greens thriving through seasonal weather',
-  },
-  {
-    day: 'Day 30–60',
-    title: 'Leaf-underside check & kitchen harvest',
-    image:
-      'https://images.unsplash.com/photo-1592841200221-a6898f307baa?auto=format&fit=crop&w=900&q=80',
-    alt: 'Ripe homegrown tomatoes ready for kitchen harvest',
-  },
-  {
-    day: 'Day 75+',
-    title: 'Sun-dry, refresh soil & rotate crops',
-    image:
-      'https://images.unsplash.com/photo-1611843467160-25afb8df1074?auto=format&fit=crop&w=900&q=80',
-    alt: 'Hands refreshing soil and planting the next crop cycle',
-  },
-] as const;
 
 interface LandingPageProps {
   onOpenPlanner: () => void;
@@ -133,52 +77,101 @@ export function LandingPage({
   const { t } = useLang();
   const shouldReduceMotion = useReducedMotion();
   const isDesktop = useIsDesktopViewport();
-  const [activeStageIdx, setActiveStageIdx] = useState(0);
-  const [stageDirection, setStageDirection] = useState(1);
-  const [stageAutoPaused, setStageAutoPaused] = useState(false);
-  const [stageUserPaused, setStageUserPaused] = useState(false);
-  const [hoveredToolIdx, setHoveredToolIdx] = useState<number | null>(null);
   const [hoveredNurseryIdx, setHoveredNurseryIdx] = useState<number | null>(null);
   const [nurseryPreset, setNurseryPreset] = useState<'leafy' | 'fruiting'>('leafy');
 
   const heroSectionRef = useRef<HTMLElement>(null);
+  const page2SectionRef = useRef<HTMLElement>(null);
   const safetySectionRef = useRef<HTMLElement>(null);
   const safetyPhotoRef = useRef<HTMLDivElement>(null);
   const page4SectionRef = useRef<HTMLElement>(null);
-  const isPage4InView = useInView(page4SectionRef, { amount: 0.35 });
+  const footerRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    if (!isPage4InView || shouldReduceMotion || stageAutoPaused || stageUserPaused) return undefined;
-    const delay = isDesktop ? 3200 : 3500;
-    const timer = window.setInterval(() => {
-      setStageDirection(1);
-      setActiveStageIdx((prev) => (prev + 1) % HARVEST_STAGE_FRAMES.length);
-    }, delay);
-    return () => window.clearInterval(timer);
-  }, [isDesktop, isPage4InView, shouldReduceMotion, stageAutoPaused, stageUserPaused]);
-
-  const advanceStage = () => {
-    setStageAutoPaused(true);
-    setStageDirection(1);
-    setActiveStageIdx((prev) => (prev + 1) % HARVEST_STAGE_FRAMES.length);
-  };
-
-  const selectStage = (idx: number) => {
-    setStageAutoPaused(true);
-    setStageDirection(idx >= activeStageIdx ? 1 : -1);
-    setActiveStageIdx(idx);
-  };
+  const page4Features: MoxoFeatureItem[] = [
+    ...(onOpenChecklist
+      ? [
+          {
+            key: 'checklist',
+            day: 'Days 01–03',
+            title: 'Day 1–30 Setup Checklist',
+            description:
+              'Soak cocopeat, raise grow bags on bricks, and follow the step-by-step protocol from sprout to harvest.',
+            image:
+              'https://images.pexels.com/photos/6913405/pexels-photo-6913405.jpeg?auto=compress&cs=tinysrgb&w=900',
+            alt: 'Pouring water to soak dry cocopeat and potting mix',
+            actionLabel: 'Setup Checklist',
+            onAction: onOpenChecklist,
+          },
+        ]
+      : []),
+    {
+      key: 'basics',
+      day: 'Days 05–07',
+      title: t.landing.browseBasicsCta,
+      description:
+        'Visual interactive guide on sun hours, pot sizing, 40-30-30 soil mix, watering, and neem care.',
+      image:
+        'https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=900&q=80',
+      alt: 'Young potted saplings resting in partial shade before full sun',
+      actionLabel: 'Garden Basics',
+      onAction: onBrowseBasics,
+    },
+    ...(onOpenGarden
+      ? [
+          {
+            key: 'garden',
+            day: 'Days 14–25',
+            title: 'My Garden Tracker',
+            description:
+              'Log knuckle moisture checks, compost top-ups, neem sprays, and growth stages across every pot.',
+            image:
+              'https://images.unsplash.com/photo-1588879460618-9249e7d947d1?auto=format&fit=crop&w=900&q=80',
+            alt: 'Young coriander greens thriving over moist composted soil',
+            actionLabel: 'Garden Tracker',
+            onAction: onOpenGarden,
+          },
+        ]
+      : []),
+    ...(onOpenCare
+      ? [
+          {
+            key: 'care',
+            day: 'Days 30–60',
+            title: t.nav.care,
+            description:
+              '5-second physical checks for yellow leaves, leaf curl, and pests before your kitchen harvest.',
+            image:
+              'https://images.unsplash.com/photo-1592841200221-a6898f307baa?auto=format&fit=crop&w=900&q=80',
+            alt: 'Ripe homegrown tomatoes ready for kitchen harvest',
+            actionLabel: 'Care Guide',
+            onAction: onOpenCare,
+          },
+        ]
+      : []),
+    ...(onOpenGrid
+      ? [
+          {
+            key: 'grid',
+            day: 'Day 75+',
+            title: 'Terrace Grid Planner',
+            description:
+              'Map pot placement, sun zones, and seasonal crop rotation across your balcony or terrace.',
+            image:
+              'https://images.unsplash.com/photo-1611843467160-25afb8df1074?auto=format&fit=crop&w=900&q=80',
+            alt: 'Hands refreshing soil and planting the next crop cycle',
+            actionLabel: 'Terrace Grid',
+            onAction: onOpenGrid,
+          },
+        ]
+      : []),
+  ];
 
   // Page 1 (Desktop · Lassie): Scroll-linked shrinking hero stage
   const { scrollYProgress: heroScroll } = useScroll({
     target: heroSectionRef,
     offset: ['start start', 'end start'],
   });
-  const heroScaleRaw = useTransform(heroScroll, [0, 1], [1, 0.92]);
-  const heroRadiusRaw = useTransform(heroScroll, [0, 0.85], [0, 28]);
-  const heroYRaw = useTransform(heroScroll, [0, 1], [0, 24]);
   const heroImgYRaw = useTransform(heroScroll, [0, 1], ['0%', '10%']);
-  const heroScale = useSpring(heroScaleRaw, { stiffness: 180, damping: 28, restDelta: 0.001 });
 
   // Page 3 (Desktop · Orchid | Mobile · United Carriers circle): Scroll-linked visual reveal
   const { scrollYProgress: safetyScroll } = useScroll({
@@ -218,192 +211,81 @@ export function LandingPage({
     };
 
   const enableDesktopScroll = isDesktop && !shouldReduceMotion;
-  const brandLetters = Array.from(t.appName);
 
   return (
     <div className="w-full bg-page">
       <ScrollProgress />
       {/* ===================================================================
-          PAGE 1 · Opening Full-Bleed Cover
-          Desktop: Telha Clarke letter curtain + Lassie scroll-shrink
-          Mobile:  ICOMAT vertical bloom + Better Off masked headline rise
+          PAGE 1 · Opening Full-Bleed Cover (Unified Nav + 7/5 Live Hero Split)
       =================================================================== */}
       <section
         ref={heroSectionRef}
-        className="relative w-full bg-[#0A1615] overflow-hidden"
+        className="relative z-10 w-full bg-[#0A1615] overflow-x-clip"
       >
-        <m.div
-          style={
-            enableDesktopScroll
-              ? {
-                scale: heroScale,
-                borderRadius: heroRadiusRaw,
-                y: heroYRaw,
-              }
-              : undefined
-          }
-          className="relative overflow-hidden min-h-[100dvh] w-full flex flex-col justify-center origin-center"
+        <ParallaxSection
+          nextSectionRef={page2SectionRef}
+          yOffset={isDesktop ? 220 : 0}
+          overlayOpacity={isDesktop ? 0.38 : 0}
         >
+        <div className="relative overflow-hidden min-h-[100dvh] w-full flex flex-col justify-center">
           <m.img
             src={COVER_HERO_IMAGE}
             alt="Potted plants on a sunlit rooftop terrace"
             loading="eager"
-            initial={shouldReduceMotion ? false : { scale: 1 }}
-            animate={shouldReduceMotion ? undefined : { scale: 1.07 }}
             style={enableDesktopScroll ? { y: heroImgYRaw } : undefined}
-            transition={{ duration: 14, ease: 'linear' }}
             className="absolute inset-0 w-full h-full object-cover"
           />
           <div
-            className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/48 to-black/85"
+            className="absolute inset-0 bg-gradient-to-b from-[#071110]/70 via-[#071110]/55 to-[#071110]/85"
             aria-hidden="true"
           />
-          <HeroLightRays />
 
-          {/* Hero Split Stage: Left Story + Right Two Path Cards (Desktop 12-col / Mobile Stacked) */}
-          <div className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 pt-16 pb-10 sm:py-14 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-8 lg:gap-12 items-center">
-            {/* Left Column: Brand + Headline + Subtext */}
-            <div className="lg:col-span-8 flex flex-col items-start text-left gap-5 sm:gap-6">
-              {/* DESKTOP (>= 1024px): Telha Clarke Letter Curtain & Hairline Reveal */}
-              <div className="hidden lg:flex items-center gap-5">
-                <m.div
-                  initial={shouldReduceMotion ? false : { opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.45, ease: EASE_OUT }}
-                  className="p-1.5 rounded-2xl bg-surface shadow-lg border border-white/25"
-                >
-                  <BrandLogoMark size="md" />
-                </m.div>
+          {/* Minimal Centered Hero Stage */}
+          <div className="relative z-10 w-full max-w-4xl mx-auto px-5 sm:px-8 pt-24 sm:pt-28 pb-12 sm:pb-16 flex flex-col items-center text-center gap-6">
+            <h1 className="font-display text-[36px] sm:text-[50px] lg:text-[62px] leading-[1.1] tracking-[-0.025em] font-extrabold text-[#FFF8EB] text-balance max-w-3xl">
+              <MaskRevealUp delay={80} stagger={75}>
+                {t.landing.headline}
+              </MaskRevealUp>
+            </h1>
 
-                <m.span
-                  initial={shouldReduceMotion ? false : { scaleY: 0 }}
-                  animate={{ scaleY: 1 }}
-                  transition={{ duration: 0.35, delay: 0.14, ease: EASE_OUT }}
-                  style={{ transformOrigin: 'top center' }}
-                  className="w-[1.5px] h-14 bg-white/45"
-                  aria-hidden="true"
-                />
+            <m.p
+              initial={
+                shouldReduceMotion
+                  ? false
+                  : { opacity: 0, y: 12, filter: 'blur(3px)' }
+              }
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              transition={{ duration: 0.4, delay: 0.2, ease: EASE_OUT }}
+              className="font-body text-[16px] sm:text-[18.5px] leading-[1.6] text-[#FFF8EB]/85 max-w-xl text-pretty"
+            >
+              {t.landing.subheadline}
+            </m.p>
 
-                <div className="flex flex-col">
-                  <span
-                    aria-label={t.appName}
-                    className="font-display text-[32px] font-extrabold tracking-tight text-white leading-[1.2] inline-flex overflow-hidden py-1 -my-1"
-                  >
-                    {brandLetters.map((char, idx) => (
-                      <m.span
-                        key={`${char}-${idx}`}
-                        aria-hidden="true"
-                        initial={shouldReduceMotion ? false : { y: '105%', opacity: 0 }}
-                        animate={{ y: '0%', opacity: 1 }}
-                        transition={{
-                          duration: 0.42,
-                          delay: 0.16 + idx * 0.02,
-                          ease: EASE_OUT,
-                        }}
-                        className="inline-block"
-                      >
-                        {char === ' ' ? '\u00A0' : char}
-                      </m.span>
-                    ))}
-                  </span>
-                  <m.span
-                    initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.36, delay: 0.32, ease: EASE_OUT }}
-                    className="font-label text-[13px] tracking-[0.14em] uppercase text-white/80 mt-1.5"
-                  >
-                    {t.workspace.heroEyebrow}
-                  </m.span>
-                </div>
-              </div>
-
-              {/* MOBILE (< 1024px): Horizontal Lockup (keeps full brand & headline scale without vertical bloat) */}
-              <div className="flex lg:hidden items-center gap-3.5">
-                <m.div
-                  initial={
-                    shouldReduceMotion
-                      ? false
-                      : { clipPath: 'inset(100% 0 0 0 round 16px)', scale: 0.9, opacity: 0.4 }
-                  }
-                  animate={{ clipPath: 'inset(0% 0 0 0 round 16px)', scale: 1, opacity: 1 }}
-                  transition={{ duration: 0.36, ease: EASE_OUT }}
-                  className="confirm-pulse p-1.5 rounded-2xl bg-surface shadow-lg border border-white/25 shrink-0"
-                >
-                  <BrandLogoMark size="md" />
-                </m.div>
-
-                <m.div
-                  initial={
-                    shouldReduceMotion
-                      ? false
-                      : { clipPath: 'inset(0 100% 0 0)', opacity: 0.4 }
-                  }
-                  animate={{ clipPath: 'inset(0 0% 0 0)', opacity: 1 }}
-                  transition={{ duration: 0.34, delay: 0.1, ease: EASE_OUT }}
-                  className="flex flex-col items-start"
-                >
-                  <span className="font-display text-[26px] font-extrabold tracking-tight text-white leading-none">
-                    {t.appName}
-                  </span>
-                  <span className="font-label text-[12px] tracking-[0.12em] uppercase text-white/80 mt-1">
-                    {t.workspace.heroEyebrow}
-                  </span>
-                </m.div>
-              </div>
-
-              {/* Hero Text over Cover (SmoothUI MaskRevealUp Editorial Rise) */}
-              <div className="pt-1 pb-2">
-                <h1 className="font-display text-[32px] sm:text-[44px] lg:text-[54px] leading-[1.18] tracking-[-0.02em] font-extrabold text-white text-balance max-w-2xl">
-                  <MaskRevealUp delay={120} stagger={85}>
-                    {t.landing.headline}
-                  </MaskRevealUp>
-                </h1>
-              </div>
-
-              <m.p
-                initial={
-                  shouldReduceMotion
-                    ? false
-                    : { opacity: 0, y: 12, filter: 'blur(3px)' }
-                }
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                transition={{ duration: 0.4, delay: 0.22, ease: EASE_OUT }}
-                className="font-body text-[15px] sm:text-[18px] leading-[1.55] text-white/85 max-w-xl text-pretty"
+            <m.div
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.36, delay: 0.26, ease: EASE_OUT }}
+              className="flex flex-wrap items-center justify-center gap-3 pt-2"
+            >
+              <ArrowRevealButton
+                onClick={onOpenPlanner}
+                pillClassName="bg-btn-primary-bg text-btn-primary-text shadow-xl"
+                circleClassName="bg-btn-primary-bg text-btn-primary-text shadow-xl"
               >
-                {t.landing.subheadline}
-              </m.p>
+                Calculate My Terrace Plan
+              </ArrowRevealButton>
 
-              <m.div
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.36, delay: 0.28, ease: EASE_OUT }}
-                className="flex flex-wrap items-center gap-3 pt-1"
+              <SlideTextButton
+                variant="ghost"
+                onClick={scrollToDetails}
+                className="min-h-[48px] px-5 py-2.5 bg-[#0E322F]/75 border border-[#FAE4B5]/35 text-[#FAE4B5] hover:bg-[#0E322F]"
               >
-                <MagneticButton
-                  onClick={onOpenPlanner}
-                  className="group min-h-[50px] px-6 py-3 rounded-full bg-btn-primary-bg hover:bg-btn-primary-hover text-btn-primary-text font-label text-[14px] font-semibold inline-flex items-center gap-2.5 shadow-2xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                  <MaterialIcon name="potted_plant" size={17} />
-                  <span>{t.landing.openPlannerCta.replace(/\s*→$/, '')}</span>
-                  <MaterialIcon
-                    name="arrow_forward"
-                    size={16}
-                    weight={600}
-                    className="transition-transform duration-150 group-hover:translate-x-1"
-                  />
-                </MagneticButton>
-
-                <button
-                  type="button"
-                  onClick={scrollToDetails}
-                  className="inline-flex items-center min-h-[46px] px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/25 text-white/95 hover:bg-white/20 hover:text-white font-label text-[13px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                  <span>See how it works</span>
-                </button>
-              </m.div>
-            </div>
+                See how it works
+              </SlideTextButton>
+            </m.div>
           </div>
-        </m.div>
+        </div>
+        </ParallaxSection>
       </section>
 
       {/* ===================================================================
@@ -413,8 +295,15 @@ export function LandingPage({
       =================================================================== */}
       <section
         id="landing-details"
-        className="scroll-mt-14 min-h-[100dvh] w-full bg-page text-main border-t border-line/60 flex items-center"
+        ref={page2SectionRef}
+        className="relative z-[15] scroll-mt-14 w-full bg-page text-main border-t border-line/60 overflow-x-clip"
       >
+        <ParallaxSection
+          nextSectionRef={safetySectionRef}
+          yOffset={isDesktop ? 220 : 0}
+          overlayOpacity={isDesktop ? 0.28 : 0}
+        >
+        <div className="min-h-[100dvh] w-full flex items-center">
         <div className="w-full max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-16 lg:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             {/* Editorial Nursery Visual Column (SmoothUI ScrollImageReveal) */}
@@ -456,7 +345,7 @@ export function LandingPage({
             <m.div {...revealProps} className="lg:col-span-6 order-1 lg:order-2 flex flex-col gap-7">
               <header className="flex flex-col gap-3">
                 <h2 className="font-display text-[30px] sm:text-[38px] lg:text-[44px] leading-[1.1] tracking-[-0.025em] font-extrabold text-main text-balance">
-                  Know every kilo and cost before you visit a nursery.
+                  <FadeInTextReveal text="Know every kilo and cost before you visit a nursery." />
                 </h2>
 
                 <ScrollRevealParagraph
@@ -581,23 +470,19 @@ export function LandingPage({
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
+                <ArrowRevealButton
                   onClick={onOpenExamples ?? onOpenPlanner}
-                  className="group w-full sm:w-auto min-h-[50px] px-6 py-3 rounded-xl bg-btn-primary-bg text-btn-primary-text font-label text-label-md shadow-md inline-flex items-center justify-center gap-2 transition-colors hover:bg-btn-primary-hover active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  pillClassName="bg-btn-primary-bg text-btn-primary-text shadow-md"
+                  circleClassName="bg-btn-primary-bg text-btn-primary-text shadow-md"
                 >
-                  <span>Pick Plants &amp; See Live Prices</span>
-                  <MaterialIcon
-                    name="arrow_forward"
-                    size={17}
-                    weight={600}
-                    className="transition-transform duration-150 group-hover:translate-x-1"
-                  />
-                </button>
+                  Browse Plants
+                </ArrowRevealButton>
               </div>
             </m.div>
           </div>
         </div>
+        </div>
+        </ParallaxSection>
       </section>
 
       {/* ===================================================================
@@ -606,8 +491,14 @@ export function LandingPage({
       =================================================================== */}
       <section
         ref={safetySectionRef}
-        className="relative min-h-[100dvh] w-full bg-[#0A1615] text-[#F5EFE4] border-t border-white/10 overflow-hidden flex items-center"
+        className="relative z-20 w-full bg-[#0A1615] text-[#FAE4B5] border-t border-white/10 overflow-x-clip"
       >
+        <ParallaxSection
+          nextSectionRef={page4SectionRef}
+          yOffset={isDesktop ? 220 : 0}
+          overlayOpacity={isDesktop ? 0.35 : 0}
+        >
+        <div className="relative min-h-[100dvh] w-full flex items-center overflow-hidden">
         {/* Orchid-inspired organic SVG clipPath definition for Desktop */}
         <svg width="0" height="0" className="absolute pointer-events-none" aria-hidden="true">
           <defs>
@@ -631,7 +522,7 @@ export function LandingPage({
                   3-Pot Saturated Wet Load
                 </span>
                 <div className="flex flex-wrap items-baseline gap-3.5">
-                  <span className="font-display text-[56px] sm:text-[72px] font-extrabold text-white leading-none tabular-nums">
+                  <span className="font-display text-[56px] sm:text-[72px] font-extrabold text-[#FAE4B5] leading-none tabular-nums">
                     ~56.5 kg
                   </span>
                   <span className="px-3.5 py-1.5 rounded-full bg-[#76B5B0]/20 border border-[#76B5B0]/40 text-[#A7D2CE] font-label text-[13px]">
@@ -640,7 +531,7 @@ export function LandingPage({
                 </div>
               </div>
 
-              <h2 className="font-display text-[32px] sm:text-[42px] lg:text-[48px] leading-[1.08] tracking-[-0.025em] font-extrabold text-white text-balance">
+              <h2 className="font-display text-[32px] sm:text-[42px] lg:text-[48px] leading-[1.08] tracking-[-0.025em] font-extrabold text-[#FAE4B5] text-balance">
                 Engineered for your roof slab.
               </h2>
 
@@ -661,19 +552,13 @@ export function LandingPage({
 
               {onOpenGrid && (
                 <div className="pt-2">
-                  <button
-                    type="button"
+                  <ArrowRevealButton
                     onClick={onOpenGrid}
-                    className="group min-h-[46px] px-5 py-2.5 rounded-full bg-white/12 hover:bg-white/20 border border-white/25 text-white font-label text-[13.5px] inline-flex items-center gap-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                    pillClassName="bg-[#FAE4B5] text-[#0E322F]"
+                    circleClassName="bg-[#FAE4B5] text-[#0E322F]"
                   >
-                    <MaterialIcon name="grid_view" size={17} className="text-[#FFDC80]" />
-                    <span>Open Sun-Path Floorplan</span>
-                    <MaterialIcon
-                      name="arrow_forward"
-                      size={16}
-                      className="transition-transform duration-150 group-hover:translate-x-1"
-                    />
-                  </button>
+                    Sun-Path Grid
+                  </ArrowRevealButton>
                 </div>
               )}
             </m.div>
@@ -728,500 +613,27 @@ export function LandingPage({
             </div>
           </div>
         </div>
+        </div>
+        </ParallaxSection>
       </section>
 
       {/* ===================================================================
-          PAGE 4 · Auto-Animated Day 1 -> Harvest Strip + Functionalities
-          Desktop: Continuous smooth horizontal stage reel (pauses on hover)
-          Mobile:  Auto-advancing single-frame slide spotlight with day pills
+          PAGE 4 · Day 1 -> Harvest Horizontal Showcase (Features10Moxo)
       =================================================================== */}
-      <section
-        ref={page4SectionRef}
-        className="relative overflow-hidden min-h-[100dvh] w-full bg-page text-main border-t border-line flex items-center"
-      >
-        <div className="relative z-10 w-full max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-16 lg:py-20 flex flex-col items-center gap-8 sm:gap-10">
-          <m.div
-            {...revealProps}
-            className="flex flex-col items-center text-center max-w-2xl"
-          >
-            <h2 className="font-display text-[34px] sm:text-[44px] lg:text-[52px] leading-[1.08] tracking-[-0.025em] font-extrabold text-main text-balance">
-              From Day 1 soaking to your first harvest.
-            </h2>
-          </m.div>
-
-          {/* Auto-Animated Stage Photos:
-              Desktop: Layered Photo Deck (Left) + Real App Functionalities (Right)
-              Mobile:  Auto-advancing single-frame slide + minimal progress dots + Functionalities below */}
-          {shouldReduceMotion ? (
-            <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {HARVEST_STAGE_FRAMES.map((frame) => (
-                <article
-                  key={frame.day}
-                  className="relative overflow-hidden rounded-2xl aspect-[4/3] border border-line shadow-md"
-                >
-                  <img
-                    src={frame.image}
-                    alt={frame.alt}
-                    loading="lazy"
-                    className="w-full h-full object-cover"
-                  />
-                  <div
-                    className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"
-                    aria-hidden="true"
-                  />
-                  <div className="absolute inset-x-0 bottom-0 p-3.5 flex flex-col gap-0.5">
-                    <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#EDAE1C]">
-                      {frame.day}
-                    </span>
-                    <span className="font-title text-[14px] font-bold text-white leading-snug">
-                      {frame.title}
-                    </span>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : isDesktop ? (
-            <div
-              className="w-full grid grid-cols-12 gap-10 items-center"
-              onMouseEnter={() => setStageAutoPaused(true)}
-              onMouseLeave={() => setStageAutoPaused(false)}
-              aria-label="Terrace garden lifecycle and tools"
-            >
-              {/* Left 7 cols: Peel-Back Photo Deck Stack + Ken Burns */}
-              <div className="col-span-7">
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={advanceStage}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      advanceStage();
-                    }
-                  }}
-                  aria-label={`${HARVEST_STAGE_FRAMES[activeStageIdx].day}: ${HARVEST_STAGE_FRAMES[activeStageIdx].title}. Click to view next stage.`}
-                  className="relative w-full pr-7 pb-5 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-2xl"
-                >
-                  {/* 3rd card in stack */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute top-5 right-0 bottom-0 left-10 rounded-2xl overflow-hidden border border-line/60 opacity-35 scale-[0.94]"
-                  >
-                    <img
-                      src={
-                        HARVEST_STAGE_FRAMES[
-                          (activeStageIdx + 2) % HARVEST_STAGE_FRAMES.length
-                        ].image
-                      }
-                      alt=""
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-black/55" />
-                  </div>
-
-                  {/* 2nd card in stack (springs slightly as active peels away) */}
-                  <m.div
-                    key={`peek-${activeStageIdx}`}
-                    aria-hidden="true"
-                    initial={{ scale: 0.94, opacity: 0.35 }}
-                    animate={{ scale: 0.97, opacity: 0.6 }}
-                    transition={{ duration: 0.45, ease: EASE_OUT }}
-                    className="pointer-events-none absolute top-2.5 right-3 bottom-2.5 left-5 rounded-2xl overflow-hidden border border-line/75"
-                  >
-                    <img
-                      src={
-                        HARVEST_STAGE_FRAMES[
-                          (activeStageIdx + 1) % HARVEST_STAGE_FRAMES.length
-                        ].image
-                      }
-                      alt=""
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute inset-0 bg-black/40" />
-                  </m.div>
-
-                  {/* Active Stage Card (Peel-back exit + Ken Burns slow zoom + masked text rise) */}
-                  <div className="relative w-full aspect-[16/10]">
-                    <AnimatePresence mode="popLayout" custom={stageDirection}>
-                      <m.article
-                        key={HARVEST_STAGE_FRAMES[activeStageIdx].day}
-                        custom={stageDirection}
-                        initial={{
-                          opacity: 0,
-                          x: stageDirection > 0 ? 36 : -36,
-                          scale: 0.94,
-                          rotate: stageDirection > 0 ? 2 : -2,
-                        }}
-                        animate={{ opacity: 1, x: 0, scale: 1, rotate: 0 }}
-                        exit={{
-                          opacity: 0,
-                          x: stageDirection > 0 ? -96 : 96,
-                          y: -12,
-                          scale: 0.92,
-                          rotate: stageDirection > 0 ? -4 : 4,
-                        }}
-                        transition={{ duration: 0.48, ease: EASE_OUT }}
-                        className="relative w-full h-full rounded-2xl overflow-hidden border border-line shadow-2xl bg-[#0A1615]"
-                      >
-                        <m.img
-                          src={HARVEST_STAGE_FRAMES[activeStageIdx].image}
-                          alt={HARVEST_STAGE_FRAMES[activeStageIdx].alt}
-                          loading="eager"
-                          initial={{ scale: 1 }}
-                          animate={{ scale: 1.07 }}
-                          transition={{ duration: 3.4, ease: 'linear' }}
-                          className="w-full h-full object-cover"
-                        />
-                        <div
-                          className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent"
-                          aria-hidden="true"
-                        />
-                        <m.div
-                          initial={{ opacity: 0, clipPath: 'inset(100% 0 0 0)', y: 10 }}
-                          animate={{ opacity: 1, clipPath: 'inset(0% 0 0 0)', y: 0 }}
-                          transition={{ duration: 0.4, delay: 0.1, ease: EASE_OUT }}
-                          className="absolute inset-x-0 bottom-0 p-6 flex flex-col gap-1"
-                        >
-                          <span className="font-mono text-[12px] font-bold uppercase tracking-[0.16em] text-[#EDAE1C]">
-                            {HARVEST_STAGE_FRAMES[activeStageIdx].day}
-                          </span>
-                          <span className="font-display text-[22px] font-bold text-white leading-snug">
-                            {HARVEST_STAGE_FRAMES[activeStageIdx].title}
-                          </span>
-                        </m.div>
-                      </m.article>
-                    </AnimatePresence>
-                  </div>
-                </div>
-
-                {/* Accessible Stage Controls: Pause/Play + Jump Pills */}
-                <div className="mt-4 flex items-center justify-between gap-4 pr-7">
-                  <div className="flex items-center gap-1.5" role="tablist" aria-label="Harvest stages">
-                    {HARVEST_STAGE_FRAMES.map((frame, idx) => (
-                      <button
-                        key={frame.day}
-                        type="button"
-                        role="tab"
-                        aria-selected={idx === activeStageIdx}
-                        aria-label={`${frame.day}: ${frame.title}`}
-                        onClick={() => selectStage(idx)}
-                        className={`h-2 rounded-full transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                          idx === activeStageIdx
-                            ? 'w-7 bg-primary'
-                            : 'w-2 bg-line hover:bg-text-muted'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setStageUserPaused((prev) => !prev)}
-                    className="min-h-[32px] px-3 py-1 rounded-full bg-raised border border-line text-main font-mono text-[11px] inline-flex items-center gap-1.5 hover:border-primary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                  >
-                    <MaterialIcon name={stageUserPaused ? 'play_arrow' : 'pause'} size={14} />
-                    <span>{stageUserPaused ? 'Play' : 'Pause'}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Right 5 cols: Real App Functionalities (Direct Tool Navigation with shared hover highlight) */}
-              <nav
-                aria-label="Terrace gardening tools"
-                onMouseLeave={() => setHoveredToolIdx(null)}
-                className="col-span-5 flex flex-col divide-y divide-line border-y border-line"
-              >
-                {[
-                  ...(onOpenGarden
-                    ? [
-                        {
-                          key: 'garden',
-                          icon: 'potted_plant',
-                          iconClass: 'text-accent-text',
-                          title: 'My Garden Tracker',
-                          desc: 'Log watering, compost, neem spray & growth stages',
-                          onClick: onOpenGarden,
-                        },
-                      ]
-                    : []),
-                  ...(onOpenChecklist
-                    ? [
-                        {
-                          key: 'checklist',
-                          icon: 'checklist',
-                          iconClass: 'text-primary',
-                          title: 'Day 1–30 Setup Checklist',
-                          desc: 'Step-by-step protocol from cocopeat soak to harvest',
-                          onClick: onOpenChecklist,
-                        },
-                      ]
-                    : []),
-                  {
-                    key: 'basics',
-                    icon: 'menu_book',
-                    iconClass: 'text-accent-text',
-                    title: t.landing.browseBasicsCta,
-                    desc: 'Visual interactive guide on sun, pots, soil, watering & neem care',
-                    onClick: onBrowseBasics,
-                  },
-                  ...(onOpenCare
-                    ? [
-                        {
-                          key: 'care',
-                          icon: 'healing',
-                          iconClass: 'text-primary',
-                          title: t.nav.care,
-                          desc: '5-second physical checks for yellow leaves, curl & pests',
-                          onClick: onOpenCare,
-                        },
-                      ]
-                    : []),
-                ].map((tool, idx) => (
-                  <button
-                    key={tool.key}
-                    type="button"
-                    onClick={tool.onClick}
-                    onMouseEnter={() => setHoveredToolIdx(idx)}
-                    onFocus={() => setHoveredToolIdx(idx)}
-                    onBlur={() => setHoveredToolIdx(null)}
-                    className="group relative text-left py-4 px-3 flex items-center justify-between gap-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                  >
-                    {hoveredToolIdx === idx && (
-                      <m.span
-                        layoutId="landing-tool-highlight"
-                        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                        aria-hidden="true"
-                        className="absolute inset-0 bg-raised/70 rounded-lg pointer-events-none"
-                      />
-                    )}
-                    <div className="relative z-10 flex items-start gap-3.5 min-w-0">
-                      <MaterialIcon name={tool.icon} size={20} className={`${tool.iconClass} mt-0.5 shrink-0`} />
-                      <div className="flex flex-col gap-0.5 min-w-0">
-                        <span className="font-title text-[16px] font-bold text-main">
-                          {tool.title}
-                        </span>
-                        <span className="font-body text-[13px] text-text-muted leading-snug">
-                          {tool.desc}
-                        </span>
-                      </div>
-                    </div>
-                    <MaterialIcon
-                      name="arrow_forward"
-                      size={18}
-                      className="relative z-10 text-text-muted group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0"
-                    />
-                  </button>
-                ))}
-              </nav>
-            </div>
-          ) : (
-            <div
-              className="w-full"
-              onMouseEnter={() => setStageAutoPaused(true)}
-              onMouseLeave={() => setStageAutoPaused(false)}
-              onTouchStart={() => setStageAutoPaused(true)}
-            >
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={advanceStage}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    advanceStage();
-                  }
-                }}
-                aria-label={`${HARVEST_STAGE_FRAMES[activeStageIdx].day}: ${HARVEST_STAGE_FRAMES[activeStageIdx].title}. Tap to view next stage.`}
-                className="relative w-full pb-2.5 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary rounded-2xl"
-              >
-                {/* Next card subtle stack peek underneath */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-3 top-2 bottom-0 rounded-2xl overflow-hidden border border-line/70 opacity-50 scale-[0.97]"
-                >
-                  <img
-                    src={
-                      HARVEST_STAGE_FRAMES[
-                        (activeStageIdx + 1) % HARVEST_STAGE_FRAMES.length
-                      ].image
-                    }
-                    alt=""
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-black/45" />
-                </div>
-
-                <div className="relative w-full aspect-[16/11]">
-                  <AnimatePresence mode="popLayout" custom={stageDirection}>
-                    <m.article
-                      key={HARVEST_STAGE_FRAMES[activeStageIdx].day}
-                      custom={stageDirection}
-                      initial={{
-                        opacity: 0,
-                        x: stageDirection > 0 ? 28 : -28,
-                        scale: 0.95,
-                        rotate: stageDirection > 0 ? 1.5 : -1.5,
-                      }}
-                      animate={{ opacity: 1, x: 0, scale: 1, rotate: 0 }}
-                      exit={{
-                        opacity: 0,
-                        x: stageDirection > 0 ? -72 : 72,
-                        y: -8,
-                        scale: 0.92,
-                        rotate: stageDirection > 0 ? -3.5 : 3.5,
-                      }}
-                      transition={{ duration: 0.42, ease: EASE_OUT }}
-                      className="relative w-full h-full rounded-2xl overflow-hidden border border-line shadow-lg bg-[#0A1615]"
-                    >
-                      <m.img
-                        src={HARVEST_STAGE_FRAMES[activeStageIdx].image}
-                        alt={HARVEST_STAGE_FRAMES[activeStageIdx].alt}
-                        loading="eager"
-                        initial={{ scale: 1 }}
-                        animate={{ scale: 1.07 }}
-                        transition={{ duration: 3.6, ease: 'linear' }}
-                        className="w-full h-full object-cover"
-                      />
-                      <div
-                        className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent"
-                        aria-hidden="true"
-                      />
-                      <m.div
-                        initial={{ opacity: 0, clipPath: 'inset(100% 0 0 0)', y: 8 }}
-                        animate={{ opacity: 1, clipPath: 'inset(0% 0 0 0)', y: 0 }}
-                        transition={{ duration: 0.36, delay: 0.08, ease: EASE_OUT }}
-                        className="absolute inset-x-0 bottom-0 p-4 flex flex-col gap-0.5"
-                      >
-                        <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#EDAE1C]">
-                          {HARVEST_STAGE_FRAMES[activeStageIdx].day}
-                        </span>
-                        <span className="font-title text-[17px] font-bold text-white leading-snug">
-                          {HARVEST_STAGE_FRAMES[activeStageIdx].title}
-                        </span>
-                      </m.div>
-                    </m.article>
-                  </AnimatePresence>
-                </div>
-              </div>
-
-              <div className="mt-3 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5" role="tablist" aria-label="Harvest stages">
-                  {HARVEST_STAGE_FRAMES.map((frame, idx) => (
-                    <button
-                      key={frame.day}
-                      type="button"
-                      role="tab"
-                      aria-selected={idx === activeStageIdx}
-                      aria-label={`${frame.day}: ${frame.title}`}
-                      onClick={() => selectStage(idx)}
-                      className={`h-2 rounded-full transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-                        idx === activeStageIdx
-                          ? 'w-6 bg-primary'
-                          : 'w-2 bg-line hover:bg-text-muted'
-                      }`}
-                    />
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setStageUserPaused((prev) => !prev)}
-                  className="min-h-[32px] px-3 py-1 rounded-full bg-raised border border-line text-main font-mono text-[11px] inline-flex items-center gap-1.5 hover:border-primary transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                >
-                  <MaterialIcon name={stageUserPaused ? 'play_arrow' : 'pause'} size={14} />
-                  <span>{stageUserPaused ? 'Play' : 'Pause'}</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Functionalities Under Photos (Mobile & Reduced Motion — matches Desktop tool list) */}
-          {(!isDesktop || shouldReduceMotion) && (
-            <nav
-              aria-label="Terrace gardening tools"
-              className="w-full flex flex-col divide-y divide-line border-y border-line pt-1"
-            >
-              {[
-                ...(onOpenGarden
-                  ? [
-                      {
-                        key: 'garden',
-                        icon: 'potted_plant',
-                        iconClass: 'text-accent-text',
-                        title: 'My Garden Tracker',
-                        desc: 'Log watering, compost, neem spray & growth stages',
-                        onClick: onOpenGarden,
-                      },
-                    ]
-                  : []),
-                ...(onOpenChecklist
-                  ? [
-                      {
-                        key: 'checklist',
-                        icon: 'checklist',
-                        iconClass: 'text-primary',
-                        title: 'Day 1–30 Setup Checklist',
-                        desc: 'Step-by-step protocol from cocopeat soak to harvest',
-                        onClick: onOpenChecklist,
-                      },
-                    ]
-                  : []),
-                {
-                  key: 'basics',
-                  icon: 'menu_book',
-                  iconClass: 'text-accent-text',
-                  title: t.landing.browseBasicsCta,
-                  desc: 'Visual interactive guide on sun, pots, soil, watering & neem care',
-                  onClick: onBrowseBasics,
-                },
-                ...(onOpenCare
-                  ? [
-                      {
-                        key: 'care',
-                        icon: 'healing',
-                        iconClass: 'text-primary',
-                        title: t.nav.care,
-                        desc: '5-second physical checks for yellow leaves, curl & pests',
-                        onClick: onOpenCare,
-                      },
-                    ]
-                  : []),
-              ].map((tool) => (
-                <button
-                  key={tool.key}
-                  type="button"
-                  onClick={tool.onClick}
-                  className="group text-left py-4 px-2 flex items-center justify-between gap-4 active:bg-raised/60 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                >
-                  <div className="flex items-start gap-3.5">
-                    <MaterialIcon
-                      name={tool.icon}
-                      size={20}
-                      className={`${tool.iconClass} mt-0.5 shrink-0`}
-                    />
-                    <div className="flex flex-col gap-0.5">
-                      <span className="font-title text-[16px] font-semibold text-main">
-                        {tool.title}
-                      </span>
-                      <span className="font-body text-[13px] text-text-muted leading-snug">
-                        {tool.desc}
-                      </span>
-                    </div>
-                  </div>
-                  <MaterialIcon
-                    name="arrow_forward"
-                    size={17}
-                    className="text-text-muted shrink-0"
-                  />
-                </button>
-              ))}
-            </nav>
-          )}
-        </div>
-      </section>
+      <Features10Moxo
+        badge="Scroll ↓ to explore"
+        heading="From Day 1 soaking to your first harvest."
+        items={page4Features}
+        sectionRef={page4SectionRef}
+      />
 
       {/* ===================================================================
           DEDICATED FOOTER
       =================================================================== */}
-      <footer className="w-full border-t border-white/15 bg-[#0A1615] text-white/75">
+      <footer
+        ref={footerRef}
+        className="relative z-30 w-full border-t border-white/15 bg-[#0A1615] text-[#FAE4B5]/75"
+      >
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-10 sm:py-12 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           <div className="md:col-span-5 flex flex-col items-start gap-3">
             <button
@@ -1235,7 +647,7 @@ export function LandingPage({
               className="flex items-center gap-2.5 text-left rounded-lg hover:opacity-90 transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <BrandLogoMark size="sm" />
-              <span className="font-display text-[18px] font-bold text-white">
+              <span className="font-display text-[18px] font-bold text-[#FAE4B5]">
                 {t.appName}
               </span>
             </button>

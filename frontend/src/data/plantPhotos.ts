@@ -112,4 +112,64 @@ export const PLANT_VISUALS: Record<string, PlantVisualMeta> = {
     accentBg: 'from-[#478F8A]/25 to-[#134540]/25',
     categoryLabel: 'Aromatic Herb',
   },
+  sweet_basil: {
+    photoUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Ocimum_basilicum_8zz.jpg/330px-Ocimum_basilicum_8zz.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail',
+    accentBg: 'from-[#134540]/25 to-[#2E5C38]/25',
+    categoryLabel: 'Kitchen Herb',
+  },
+  cucumber: {
+    photoUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/ARS_cucumber.jpg/330px-ARS_cucumber.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail',
+    accentBg: 'from-[#2E5C38]/25 to-[#134540]/30',
+    categoryLabel: 'Trellis Climber',
+  },
+  bitter_gourd: {
+    photoUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Momordica_charantia_charantia_-_amantedarmanin_-_133139850.jpeg/330px-Momordica_charantia_charantia_-_amantedarmanin_-_133139850.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail',
+    accentBg: 'from-[#2E5C38]/25 to-[#0E322F]/30',
+    categoryLabel: 'Trellis Climber',
+  },
+  ridge_gourd: {
+    photoUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Luffa_acutangula_Chinese_okra.jpg/330px-Luffa_acutangula_Chinese_okra.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail',
+    accentBg: 'from-[#2E5C38]/25 to-[#134540]/30',
+    categoryLabel: 'Trellis Climber',
+  },
+  french_beans: {
+    photoUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Snijboon_peulen_Phaseolus_vulgaris.jpg/330px-Snijboon_peulen_Phaseolus_vulgaris.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail',
+    accentBg: 'from-[#134540]/25 to-[#2E5C38]/25',
+    categoryLabel: 'Pod Crop',
+  },
+  carrot: {
+    photoUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Daucus_carota_Aberystwyth_2024_Far.jpg/330px-Daucus_carota_Aberystwyth_2024_Far.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail',
+    accentBg: 'from-[#E5A000]/20 to-[#AE3721]/20',
+    categoryLabel: 'Root Crop',
+  },
+  beetroot: {
+    photoUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Detroitdarkredbeets.png/330px-Detroitdarkredbeets.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail',
+    accentBg: 'from-[#4E2A5A]/25 to-[#8C2C1A]/25',
+    categoryLabel: 'Root Crop',
+  },
+  amaranthus: {
+    photoUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Amaranthus_tricolor_in_a_flower_bed_near_Notre-Dame_cathedral_in_Paris3.jpg/330px-Amaranthus_tricolor_in_a_flower_bed_near_Notre-Dame_cathedral_in_Paris3.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail',
+    accentBg: 'from-[#8C2C1A]/25 to-[#2E5C38]/25',
+    categoryLabel: 'Leafy Green',
+  },
+  spring_onion: {
+    photoUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Welsh_onion.jpg/330px-Welsh_onion.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail',
+    accentBg: 'from-[#134540]/25 to-[#478F8A]/25',
+    categoryLabel: 'Kitchen Herb',
+  },
+  strawberry: {
+    photoUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_single2.jpg/330px-Garden_strawberry_%28Fragaria_%C3%97_ananassa%29_single2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail',
+    accentBg: 'from-[#C8432B]/25 to-[#134540]/25',
+    categoryLabel: 'Terrace Berry',
+  },
 };

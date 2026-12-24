@@ -34,7 +34,7 @@ export function MemberGateCard({
     <div className="step-enter w-full max-w-2xl mx-auto px-4 sm:px-6 py-8 my-auto">
       <section className="rounded-3xl overflow-hidden border border-border shadow-2xl bg-surface">
         {/* Editorial Botanical Cover Strip */}
-        <div className="relative bg-[#0A1615] text-white px-6 sm:px-8 py-7 overflow-hidden">
+        <div className="relative bg-[#0A1615] text-[#FAE4B5] px-6 sm:px-8 py-7 overflow-hidden">
           <img
             src={PAGE_HERO_IMAGES.basics}
             alt="Terrace garden plants"

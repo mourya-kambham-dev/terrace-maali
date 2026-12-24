@@ -29,7 +29,7 @@ def test_data_loaders_return_expected_catalogs() -> None:
     containers = get_all_containers()
     warnings = get_all_warnings()
 
-    assert len(plants) == 15
+    assert len(plants) == 25
     assert all(p.name.en and p.tip.en for p in plants)
     assert {c.id for c in containers} == {"9x9", "12x12", "15x12", "15x15", "18x18"}
     assert len(warnings) >= 4
@@ -110,7 +110,7 @@ def test_large_bag_15_plus_triggers_dry_twig_bottom_fill_tip() -> None:
 
 def test_plants_router_query_filters() -> None:
     all_plants = list_plants(sun=None, tag=None, max_bag=None)
-    assert len(all_plants) == 15
+    assert len(all_plants) == 25
 
     full_sun = list_plants(sun="full", tag=None, max_bag=None)
     assert len(full_sun) > 0
@@ -365,7 +365,12 @@ def test_plants_season_and_difficulty_filters() -> None:
     assert "spinach" not in summer_ids
 
     moderate_plants = list_plants(sun=None, tag=None, max_bag=None, season=None, difficulty="Moderate")
-    assert [p.id for p in moderate_plants] == ["bottle_gourd"]
+    assert [p.id for p in moderate_plants] == [
+        "bottle_gourd",
+        "bitter_gourd",
+        "carrot",
+        "strawberry",
+    ]
 
 
 def test_terrace_load_shopping_list_companions_and_timeline() -> None:

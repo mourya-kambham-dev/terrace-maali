@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { deleteSavedPlanApi, fetchSavedPlans } from '../api/client';
 import { MaterialIcon } from '../components/MaterialIcon';
-import { MagneticButton, useToast } from '../components/motion';
+import { ArrowRevealButton, useToast } from '../components/motion';
 import { PageHeroHeader } from '../components/PageHeroHeader';
 import { PlantVisualThumb } from '../components/PlantVisualThumb';
 import { SoilMixVisualBar } from '../components/SoilMixVisualBar';
@@ -98,13 +98,13 @@ export function SavedPlansPage({
         imageAlt="Potted plants on a sunlit rooftop terrace"
         backButton={{ label: 'Back', onClick: onBack }}
         actions={
-          <MagneticButton
+          <ArrowRevealButton
             onClick={onStartNew}
-            className="min-h-[38px] px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-[12px] inline-flex items-center gap-1.5 hover:bg-primary-hover transition-colors shadow"
+            pillClassName="bg-btn-primary-bg text-btn-primary-text shadow"
+            circleClassName="bg-btn-primary-bg text-btn-primary-text shadow"
           >
-            <MaterialIcon name="add" size={16} weight={600} />
-            <span>{t.saved.startNewButton}</span>
-          </MagneticButton>
+            New Plan
+          </ArrowRevealButton>
         }
       />
 
@@ -215,13 +215,13 @@ export function SavedPlansPage({
                 {t.saved.emptyBody}
               </p>
             </div>
-            <MagneticButton
+            <ArrowRevealButton
               onClick={onStartNew}
-              className="min-h-[48px] px-6 py-2.5 rounded-full bg-btn-primary-bg text-btn-primary-text font-label text-label-lg transition-colors hover:bg-btn-primary-hover inline-flex items-center gap-2"
+              pillClassName="bg-btn-primary-bg text-btn-primary-text"
+              circleClassName="bg-btn-primary-bg text-btn-primary-text"
             >
-              <span>{t.saved.startNewButton}</span>
-              <MaterialIcon name="arrow_forward" size={16} />
-            </MagneticButton>
+              New Plan
+            </ArrowRevealButton>
           </div>
         ) : (
           <ul className="divide-y divide-line border-y border-line">

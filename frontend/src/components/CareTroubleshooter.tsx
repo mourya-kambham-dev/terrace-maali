@@ -1,4 +1,4 @@
-import { AnimatePresence, m } from 'framer-motion';
+import { m } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
 import {
   diagnosePlantCare,
@@ -17,9 +17,9 @@ import {
   Season,
   SunlightBand,
 } from '../types/garden';
+import { AnimatedNumber } from './AnimatedNumber';
 import { MaterialIcon } from './MaterialIcon';
 import { PlantVisualThumb } from './PlantVisualThumb';
-import { Card, HeroCard } from './ui';
 
 const STAGES: { id: GrowthStage; label: string; icon: string }[] = [
   { id: 'seedling', label: 'Just planted', icon: 'spa' },
@@ -28,10 +28,22 @@ const STAGES: { id: GrowthStage; label: string; icon: string }[] = [
   { id: 'fruiting', label: 'Fruiting', icon: 'nutrition' },
 ];
 
+const SEASONS: { id: Season; label: string }[] = [
+  { id: 'summer', label: 'Summer' },
+  { id: 'monsoon', label: 'Monsoon' },
+  { id: 'winter', label: 'Winter' },
+];
+
+const MOISTURE_OPTIONS: { id: 'dry' | 'normal' | 'soggy'; label: string }[] = [
+  { id: 'dry', label: 'Dry soil' },
+  { id: 'normal', label: 'Normal' },
+  { id: 'soggy', label: 'Soggy' },
+];
+
 const SUN_OPTIONS: { id: SunlightBand; label: string }[] = [
-  { id: 'full', label: 'Sunny (6+ hrs)' },
-  { id: 'partial', label: 'Medium (3–5 hrs)' },
-  { id: 'shade', label: 'Shady (<3 hrs)' },
+  { id: 'full', label: '6+ hrs sun' },
+  { id: 'partial', label: '3–5 hrs' },
+  { id: 'shade', label: '<3 hrs' },
 ];
 
 interface CareTroubleshooterProps {
@@ -64,13 +76,8 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
   const [sunlightBand, setSunlightBand] = useState<SunlightBand>(plannerSun);
   const [season, setSeason] = useState<Season>(plannerSeason);
   const [symptomId, setSymptomId] = useState<string>('');
-  const [showEnvironment, setShowEnvironment] = useState<boolean>(
-    Boolean(potOverrides[initialPlantId])
-  );
-  const [whyOpen, setWhyOpen] = useState(false);
-  const [careTab, setCareTab] = useState<'fix' | 'stage'>('fix');
   const [soilMoisture, setSoilMoisture] = useState<'soggy' | 'normal' | 'dry'>('normal');
-  const [wizardStep, setWizardStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [whyOpen, setWhyOpen] = useState(false);
   const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
 
   const [diagnosis, setDiagnosis] = useState<CareDiagnoseResponse | null>(null);
@@ -171,361 +178,178 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
   const handleSelectPlant = (nextPlantId: string) => {
     setPlantId(nextPlantId);
     const override = potOverrides[nextPlantId];
-    if (override) {
-      setContainerId(override);
-    }
+    setContainerId(override || '');
   };
 
+  const fixSteps = diagnosis?.matched_symptom?.immediate_fix_steps ?? [];
+  const completedSteps = fixSteps.filter((_, idx) =>
+    Boolean(checkedSteps[`${diagnosis?.matched_symptom?.id}:${idx}`])
+  ).length;
+
   return (
-    <div className={`flex flex-col gap-4 ${embedded ? 'pb-6' : ''}`}>
-      {/* Step-by-Step Care Wizard (One question per screen with progress bar) */}
-      <section
-        aria-label={t.care.controlsAria}
-        className="warm-card rounded-2xl p-4 sm:p-6 flex flex-col gap-4"
-      >
+    <div className={`flex flex-col gap-8 ${embedded ? 'pb-6' : ''}`}>
+      {/* ===================================================================
+          1. INSTANT LIVE PILL CONTROLS (No 4-step wizard gate)
+      =================================================================== */}
+      <section aria-label={t.care.controlsAria} className="flex flex-col gap-4 pb-6 border-b border-border">
+        {/* Plant Selector Strip */}
         <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-label text-[12px] uppercase tracking-wide text-text-muted">
-              {wizardStep <= 4 ? `Step ${wizardStep} of 4` : 'Diagnosis Ready'}
-            </span>
-            {wizardStep > 1 && (
-              <button
-                type="button"
-                onClick={() => setWizardStep(1)}
-                className="font-label text-[12px] text-accent-text hover:underline"
-              >
-                Start over
-              </button>
-            )}
-          </div>
-          <div className="w-full h-2 rounded-full bg-progress-track overflow-hidden">
-            <div
-              className="progress-fill h-full w-full rounded-full bg-progress-fill-color"
-              style={{ transform: `scaleX(${wizardStep / 5})` }}
-            />
+          <span className="font-label text-[11.5px] uppercase tracking-wider text-text-muted">
+            Plant
+          </span>
+          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            {(plants.length > 0 ? plants : [{ id: 'tomato', name: { en: 'Tomato' } }]).map((p) => {
+              const active = plantId === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleSelectPlant(p.id)}
+                  className={`shrink-0 h-10 pl-1.5 pr-3.5 rounded-full border inline-flex items-center gap-2 transition-colors ${
+                    active
+                      ? 'bg-primary text-on-primary border-primary font-semibold'
+                      : 'bg-surface border-border hover:border-primary text-text-primary font-medium'
+                  }`}
+                >
+                  <PlantVisualThumb
+                    plantId={p.id}
+                    plantName={p.name.en}
+                    className="w-7 h-7 shrink-0"
+                    roundedClass="rounded-full"
+                  />
+                  <span className="font-label text-[12.5px] whitespace-nowrap">{p.name.en}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {wizardStep === 1 && (
-          <div className="flex flex-col gap-3">
-            <h2 className="font-headline text-title-lg text-text-primary">
-              1. Which plant needs a check?
-            </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {(plants.length > 0 ? plants : [{ id: 'tomato', name: { en: 'Tomato' } }]).map((p) => {
-                const active = plantId === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => handleSelectPlant(p.id)}
-                    className={`min-h-[52px] p-2.5 rounded-2xl flex items-center gap-2.5 transition-all text-left ${
-                      active
-                        ? 'warm-card-selected'
-                        : 'warm-card hover:border-selected-border'
-                    }`}
-                  >
-                    <PlantVisualThumb
-                      plantId={p.id}
-                      plantName={p.name.en}
-                      className="w-9 h-9 shrink-0"
-                      roundedClass="rounded-xl"
+        {/* Stage + Symptom + Moisture/Season Pills */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Stage */}
+          <div
+            role="radiogroup"
+            aria-label={t.care.stageLabel}
+            className="inline-flex p-1 rounded-full bg-raised border border-border overflow-x-auto max-w-full"
+          >
+            {STAGES.map((item) => {
+              const active = stage === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setStage(item.id)}
+                  className={`relative h-8 px-3 rounded-full font-label text-[12px] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                    active ? 'text-on-secondary font-semibold' : 'text-text-muted hover:text-text-primary'
+                  }`}
+                >
+                  {active && (
+                    <m.span
+                      layoutId="care-stage-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-full bg-secondary"
+                      aria-hidden="true"
                     />
-                    <span className="font-label text-[13px] text-text-primary leading-snug flex-1">
-                      {p.name.en}
-                    </span>
-                    {active && (
-                      <MaterialIcon name="check_circle" size={18} filled className="text-primary shrink-0" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex justify-end pt-1">
-              <button
-                type="button"
-                onClick={() => setWizardStep(2)}
-                className="min-h-[44px] px-5 py-2 rounded-xl bg-primary text-on-primary font-label text-[13.5px] inline-flex items-center gap-1.5 hover:bg-primary-hover"
-              >
-                <span>Next: Growth stage</span>
-                <MaterialIcon name="arrow_forward" size={16} />
-              </button>
-            </div>
+                  )}
+                  <span className="relative z-10 inline-flex items-center gap-1">
+                    <MaterialIcon name={item.icon} size={14} />
+                    <span>{item.label}</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        )}
 
-        {wizardStep === 2 && (
-          <div className="flex flex-col gap-4">
-            <h2 className="font-headline text-title-lg text-text-primary">
-              2. Growth stage &amp; current season
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-              <div className="md:col-span-7 flex flex-col gap-2">
-                <span className="font-label text-[12px] text-text-muted">Growth stage</span>
-                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t.care.stageLabel}>
-                  {STAGES.map((item) => {
-                    const active = stage === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        onClick={() => setStage(item.id)}
-                        className={`min-h-[48px] px-3 py-2 rounded-xl text-left flex items-center gap-2 transition-colors ${
-                          active ? 'warm-card-selected' : 'warm-card hover:border-selected-border'
-                        }`}
-                      >
-                        <MaterialIcon
-                          name={item.icon}
-                          size={18}
-                          className={active ? 'text-primary' : 'text-accent-text'}
-                        />
-                        <span className="font-label text-[13px] text-text-primary leading-snug flex-1">
-                          {item.label}
-                        </span>
-                        {active && <MaterialIcon name="check_circle" size={16} filled className="text-primary shrink-0" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="md:col-span-5 flex flex-col gap-2">
-                <span className="font-label text-[12px] text-text-muted">Season</span>
-                <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Current season">
-                  {(
-                    [
-                      { id: 'summer', label: 'Summer' },
-                      { id: 'monsoon', label: 'Monsoon' },
-                      { id: 'winter', label: 'Winter' },
-                    ] as { id: Season; label: string }[]
-                  ).map((s) => {
-                    const active = season === s.id;
-                    return (
-                      <button
-                        key={s.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        onClick={() => setSeason(s.id)}
-                        className={`min-h-[48px] px-2.5 py-2 rounded-xl font-label text-[13px] transition-colors ${
-                          active ? 'warm-card-selected' : 'warm-card hover:border-selected-border'
-                        }`}
-                      >
-                        {s.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center justify-between pt-1">
-              <button
-                type="button"
-                onClick={() => setWizardStep(1)}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-raised border border-border font-label text-[13px] text-text-primary"
-              >
-                Back
-              </button>
-              <button
-                type="button"
-                onClick={() => setWizardStep(3)}
-                className="min-h-[44px] px-5 py-2 rounded-xl bg-primary text-on-primary font-label text-[13.5px] inline-flex items-center gap-1.5 hover:bg-primary-hover"
-              >
-                <span>Next: Problem</span>
-                <MaterialIcon name="arrow_forward" size={16} />
-              </button>
-            </div>
+          {/* Soil Moisture */}
+          <div
+            role="group"
+            aria-label="Soil moisture"
+            className="inline-flex p-1 rounded-full bg-raised border border-border"
+          >
+            {MOISTURE_OPTIONS.map((mOpt) => {
+              const active = soilMoisture === mOpt.id;
+              return (
+                <button
+                  key={mOpt.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSoilMoisture(mOpt.id)}
+                  className={`h-8 px-3 rounded-full font-label text-[12px] transition-colors whitespace-nowrap ${
+                    active
+                      ? 'bg-surface text-text-primary font-semibold border border-border'
+                      : 'text-text-muted hover:text-text-primary'
+                  }`}
+                >
+                  {mOpt.label}
+                </button>
+              );
+            })}
           </div>
-        )}
 
-        {wizardStep === 3 && (
-          <div className="flex flex-col gap-3">
-            <h2 className="font-headline text-title-lg text-text-primary">
-              3. What do you see on {activePlant?.name.en || 'the plant'}?
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setSymptomId('')}
-                className={`min-h-[48px] px-3.5 py-2 rounded-xl font-label text-[13px] inline-flex items-center justify-between gap-2 transition-colors ${
-                  symptomId === '' ? 'warm-card-selected' : 'warm-card hover:border-selected-border'
-                }`}
-              >
-                <span className="inline-flex items-center gap-2">
-                  <MaterialIcon name="check_circle" size={18} className="text-secondary" />
-                  <span>Looks fine (routine care)</span>
-                </span>
-                {symptomId === '' && <MaterialIcon name="check_circle" size={16} filled className="text-primary" />}
-              </button>
+          {/* Season & Sun quick selects */}
+          <select
+            aria-label="Season"
+            value={season}
+            onChange={(e) => setSeason(e.target.value as Season)}
+            className="h-10 px-3 rounded-full bg-surface border border-border font-label text-[12px] text-text-primary"
+          >
+            {SEASONS.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
 
-              {orderedSymptoms.map((sym) => {
-                const active = symptomId === sym.id;
-                return (
-                  <button
-                    key={sym.id}
-                    type="button"
-                    onClick={() => setSymptomId(sym.id)}
-                    className={`min-h-[48px] px-3.5 py-2 rounded-xl font-label text-[13px] inline-flex items-center justify-between gap-2 text-left transition-colors ${
-                      active ? 'warm-card-selected' : 'warm-card hover:border-selected-border'
-                    }`}
-                  >
-                    <span className="leading-snug">{sym.short_label.en}</span>
-                    {active && <MaterialIcon name="check_circle" size={16} filled className="text-primary shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex items-center justify-between pt-1">
-              <button
-                type="button"
-                onClick={() => setWizardStep(2)}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-raised border border-border font-label text-[13px] text-text-primary"
-              >
-                Back
-              </button>
-              <button
-                type="button"
-                onClick={() => setWizardStep(4)}
-                className="min-h-[44px] px-5 py-2 rounded-xl bg-primary text-on-primary font-label text-[13.5px] inline-flex items-center gap-1.5 hover:bg-primary-hover"
-              >
-                <span>Next: Soil feel</span>
-                <MaterialIcon name="arrow_forward" size={16} />
-              </button>
-            </div>
-          </div>
-        )}
+          <select
+            aria-label="Sunlight"
+            value={sunlightBand}
+            onChange={(e) => setSunlightBand(e.target.value as SunlightBand)}
+            className="h-10 px-3 rounded-full bg-surface border border-border font-label text-[12px] text-text-primary"
+          >
+            {SUN_OPTIONS.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </div>
 
-        {wizardStep === 4 && (
-          <div className="flex flex-col gap-3">
-            <h2 className="font-headline text-title-lg text-text-primary">
-              4. How does the top 2&quot; of soil feel?
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {(
-                [
-                  { id: 'soggy', label: 'Soggy / Wet', desc: 'Water pools or sticks to finger', icon: 'water_drop' },
-                  { id: 'normal', label: 'Moist / Normal', desc: 'Cool and crumbly like wrung sponge', icon: 'eco' },
-                  { id: 'dry', label: 'Bone Dry', desc: 'Pulling away from bag edges', icon: 'wb_sunny' },
-                ] as const
-              ).map((opt) => {
-                const active = soilMoisture === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setSoilMoisture(opt.id)}
-                    className={`min-h-[68px] p-3 rounded-2xl text-left flex items-start gap-2.5 transition-colors ${
-                      active ? 'warm-card-selected' : 'warm-card hover:border-selected-border'
-                    }`}
-                  >
-                    <MaterialIcon name={opt.icon} size={20} className={active ? 'text-primary' : 'text-accent-text'} />
-                    <div className="flex-1 min-w-0">
-                      <span className="font-label text-[13.5px] text-text-primary block">{opt.label}</span>
-                      <span className="font-body text-[12px] text-text-muted">{opt.desc}</span>
-                    </div>
-                    {active && <MaterialIcon name="check_circle" size={16} filled className="text-primary shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Optional Pot & Sunlight Fit Toggle */}
-            <div className="pt-1 border-t border-border">
-              <button
-                type="button"
-                aria-expanded={showEnvironment}
-                onClick={() => setShowEnvironment((prev) => !prev)}
-                className="font-label text-[12px] text-accent-text inline-flex items-center gap-1 hover:underline"
-              >
-                <MaterialIcon name={showEnvironment ? 'expand_less' : 'tune'} size={15} />
-                <span>
-                  {showEnvironment ? 'Hide pot & sunlight check' : 'Optional: check pot size & sunlight fit'}
-                </span>
-              </button>
-
-              <AnimatePresence initial={false}>
-                {showEnvironment && (
-                  <m.div
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    transition={{ duration: 0.15 }}
-                    className="pt-3 grid grid-cols-1 sm:grid-cols-2 gap-3"
-                  >
-                    <label className="flex flex-col gap-1">
-                      <span className="font-label text-[12px] text-text-muted">Current pot size</span>
-                      <select
-                        value={containerId}
-                        onChange={(e) => setContainerId(e.target.value)}
-                        className="min-h-[40px] px-3 py-1.5 rounded-xl bg-raised border border-border font-body text-[13px] text-text-primary focus:border-accent focus:outline-none"
-                      >
-                        <option value="">Not sure</option>
-                        {containers.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.id.replace('x', '×')} inch bag
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <div className="flex flex-col gap-1">
-                      <span className="font-label text-[12px] text-text-muted">Direct sunlight</span>
-                      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-raised border border-border">
-                        {SUN_OPTIONS.map((opt) => {
-                          const active = sunlightBand === opt.id;
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              onClick={() => setSunlightBand(opt.id)}
-                              className={`min-h-[32px] px-1.5 py-1 rounded-lg font-label text-[11px] leading-tight transition-colors ${
-                                active ? 'bg-secondary text-on-secondary' : 'text-text-primary hover:bg-surface'
-                              }`}
-                            >
-                              {opt.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </m.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            <div className="flex items-center justify-between pt-1">
-              <button
-                type="button"
-                onClick={() => setWizardStep(3)}
-                className="min-h-[44px] px-4 py-2 rounded-xl bg-raised border border-border font-label text-[13px] text-text-primary"
-              >
-                Back
-              </button>
-              <button
-                type="button"
-                onClick={() => setWizardStep(5)}
-                className="min-h-[44px] px-5 py-2 rounded-xl bg-primary text-on-primary font-label text-[13.5px] inline-flex items-center gap-1.5 hover:bg-primary-hover"
-              >
-                <MaterialIcon name="healing" size={16} />
-                <span>See Diagnosis</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {wizardStep === 5 && (
-          <div className="flex items-center justify-between gap-3">
-            <span className="font-label text-[13px] text-text-primary">
-              Diagnosis for <strong>{activePlant?.name.en}</strong> ({season}, {soilMoisture} soil)
-            </span>
+        {/* Symptom Pills */}
+        {orderedSymptoms.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setWizardStep(4)}
-              className="min-h-[36px] px-3 py-1 rounded-xl bg-raised border border-border font-label text-[12px] text-text-primary"
+              aria-pressed={symptomId === ''}
+              onClick={() => setSymptomId('')}
+              className={`h-8 px-3 rounded-full border font-label text-[12px] transition-colors ${
+                symptomId === ''
+                  ? 'bg-secondary text-on-secondary border-secondary font-semibold'
+                  : 'bg-surface border-border text-text-muted hover:text-text-primary'
+              }`}
             >
-              Adjust answers
+              Routine stage care
             </button>
+            {orderedSymptoms.map((sym) => {
+              const active = symptomId === sym.id;
+              return (
+                <button
+                  key={sym.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSymptomId(active ? '' : sym.id)}
+                  className={`h-8 px-3 rounded-full border font-label text-[12px] transition-colors ${
+                    active
+                      ? 'bg-primary text-on-primary border-primary font-semibold'
+                      : 'bg-surface border-border text-text-primary hover:border-primary'
+                  }`}
+                >
+                  {sym.short_label.en}
+                </button>
+              );
+            })}
           </div>
         )}
       </section>
@@ -534,226 +358,215 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
       {(metaError || diagError) && (
         <div
           role="alert"
-          className="warm-card rounded-xl border-l-4 border-l-status-error p-4 flex items-center justify-between gap-3"
+          className="rounded-xl border border-status-error/40 bg-status-error/10 p-4 flex items-center justify-between gap-3"
         >
-          <span className="font-body text-body-md text-text-primary">
+          <span className="font-body text-[13.5px] text-text-primary">
             {metaError || diagError}
           </span>
           <button
             type="button"
             onClick={() => setRetryToken((k) => k + 1)}
-            className="shrink-0 px-3 py-1.5 rounded-lg bg-primary text-on-primary font-label text-[13px]"
+            className="shrink-0 px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-[12.5px]"
           >
             {t.result.retryButton}
           </button>
         </div>
       )}
 
-      {/* Calm Diagnosis & Care Output */}
-      {wizardStep === 5 && diagnosis && (
-        <div className={`flex flex-col gap-3.5 transition-opacity ${isDiagnosing ? 'opacity-70' : 'opacity-100'}`}>
-          {diagnosis.pot_check && (
-            <aside
-              role="status"
-              className="warm-card rounded-xl border border-status-error/50 bg-status-error/10 p-3.5 flex items-start gap-2.5"
-            >
-              <MaterialIcon name="warning" size={20} className="text-status-error mt-0.5 shrink-0" />
-              <p className="font-body text-[13px] text-text-primary text-pretty">
-                <strong className="font-label">Pot size check:</strong>{' '}
-                {diagnosis.pot_check.message.en}
-              </p>
-            </aside>
-          )}
+      {/* ===================================================================
+          2. OSMO-STYLE VERTICAL TIMELINE DIAGNOSIS & ACTION
+      =================================================================== */}
+      {diagnosis && (
+        <div
+          className={`relative pl-7 sm:pl-10 flex flex-col gap-8 transition-opacity ${
+            isDiagnosing ? 'opacity-65' : 'opacity-100'
+          }`}
+        >
+          <div
+            aria-hidden="true"
+            className="absolute left-2.5 sm:left-3.5 top-2 bottom-2 w-[1.5px] bg-secondary/35"
+          />
 
-          {diagnosis.sunlight_check && (
-            <aside
-              role="status"
-              className="warm-card rounded-xl border border-status-warning/50 bg-status-warning/10 p-3.5 flex items-start gap-2.5"
-            >
-              <MaterialIcon name="wb_twilight" size={20} className="text-status-warning mt-0.5 shrink-0" />
-              <p className="font-body text-[13px] text-text-primary text-pretty">
-                <strong className="font-label">Sunlight check:</strong>{' '}
-                {diagnosis.sunlight_check.message.en}
-              </p>
-            </aside>
-          )}
+          {/* STEP 1: Diagnosis or Routine Guidance */}
+          <section aria-label="Diagnosis summary" className="relative flex flex-col gap-3">
+            <span
+              aria-hidden="true"
+              className="absolute -left-[25px] sm:-left-[33px] top-1.5 w-4 h-4 rounded-full bg-secondary ring-4 ring-secondary/20"
+            />
 
-          {(soilMoisture !== 'normal' || climateAdvice) && (
-            <aside className="warm-card rounded-xl border border-border bg-raised p-3.5 flex flex-col gap-1.5">
-              {soilMoisture !== 'normal' && (
-                <p className="font-body text-[13px] text-text-primary">
-                  <strong className="font-label text-accent-text">48-hr Root &amp; Water Action:</strong>{' '}
-                  {soilMoisture === 'soggy'
-                    ? 'Skip watering for 48–72 hrs, poke 4–5 aeration holes in the soil, and elevate the bag on 2 bricks.'
-                    : 'Deep-soak until water exits drain holes, then add 1.5 inches of cocopeat or dry leaf mulch.'}
-                </p>
-              )}
-              {climateAdvice && (
-                <p className="font-body text-[12.5px] text-text-muted">
-                  <strong className="font-label text-text-primary">{climateAdvice.city.name} ({climateAdvice.season}):</strong>{' '}
-                  {climateAdvice.watering_rule}
-                </p>
-              )}
-            </aside>
-          )}
-
-          {diagnosis.matched_symptom && (
-            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-surface border border-border self-start">
-              <button
-                type="button"
-                onClick={() => setCareTab('fix')}
-                className={`min-h-[36px] px-3.5 py-1.5 rounded-lg font-label text-[12px] transition-colors ${
-                  careTab === 'fix' ? 'bg-primary text-on-primary' : 'text-text-primary hover:bg-raised'
-                }`}
-              >
-                5-Sec Check &amp; Fix
-              </button>
-              <button
-                type="button"
-                onClick={() => setCareTab('stage')}
-                className={`min-h-[36px] px-3.5 py-1.5 rounded-lg font-label text-[12px] transition-colors ${
-                  careTab === 'stage' ? 'bg-primary text-on-primary' : 'text-text-primary hover:bg-raised'
-                }`}
-              >
-                Routine {STAGES.find((s) => s.id === diagnosis.stage_guidance.stage)?.label} Care
-              </button>
-            </div>
-          )}
-
-          {diagnosis.matched_symptom && careTab === 'fix' ? (
-            <div className="flex flex-col gap-4">
-              {/* Dark Teal Hero Diagnosis Card */}
-              <HeroCard className="flex flex-col gap-4">
-                <header className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-                      <svg viewBox="0 0 36 36" className="w-8 h-8" aria-hidden="true">
-                        <path
-                          d="M18 30 V15 M18 22 C11 20 9 13 13 8 C19 9 22 15 18 22 Z"
-                          fill="none"
-                          stroke="var(--color-hero-numeral)"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                        />
-                        <circle cx="25" cy="12" r="3" fill="var(--color-primary-400, #D76A42)" />
-                      </svg>
-                    </div>
-                    <div className="min-w-0">
-                      <span className="font-label text-[12px] uppercase tracking-wide text-hero-muted block">
-                        Plant Doctor · {diagnosis.plant.name.en}
-                      </span>
-                      <h2 className="font-headline text-headline-lg text-hero-text leading-snug">
-                        {diagnosis.matched_symptom.symptom_title.en}
-                      </h2>
-                    </div>
-                  </div>
-                  <span className="px-3 py-1 rounded-full bg-white/15 border border-white/20 font-label text-[12px] text-hero-numeral shrink-0">
-                    {soilMoisture === 'soggy' || symptomId === 'wilting'
-                      ? 'High severity'
-                      : symptomId === 'pests'
-                        ? 'Medium severity'
-                        : 'Low severity'}
+            {diagnosis.matched_symptom ? (
+              <div className="rounded-xl bg-[#0E322F] text-[#FAE4B5] p-5 sm:p-6 flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-[#A7D2CE]">
+                    {diagnosis.plant.name.en} · {STAGES.find((s) => s.id === stage)?.label}
                   </span>
-                </header>
-
-                <p className="font-body text-[14px] text-hero-muted leading-relaxed">
-                  <strong className="font-label text-hero-text">Likely cause:</strong>{' '}
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/15 font-mono text-[11px] text-[#FFDC80]">
+                    Re-check in {diagnosis.matched_symptom.expected_recovery_window}
+                  </span>
+                </div>
+                <h2 className="font-display text-[22px] sm:text-[26px] font-bold leading-snug">
+                  {diagnosis.matched_symptom.symptom_title.en}
+                </h2>
+                <p className="font-body text-[14px] text-[#A7D2CE] leading-relaxed">
+                  <strong className="text-[#FAE4B5]">Likely cause:</strong>{' '}
                   {diagnosis.matched_symptom.likely_causes[0] || diagnosis.matched_symptom.five_sec_check.en}
                 </p>
-
-                <div className="rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 flex items-center justify-between gap-2 text-[13px]">
-                  <span className="inline-flex items-center gap-2 font-label text-hero-text">
-                    <MaterialIcon name="schedule" size={16} className="text-hero-numeral" />
-                    <span>Re-check in {diagnosis.matched_symptom.expected_recovery_window}</span>
+              </div>
+            ) : (
+              <div className="rounded-xl bg-surface border border-border p-5 flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-headline text-[20px] font-bold text-text-primary">
+                    {diagnosis.plant.name.en} · {STAGES.find((s) => s.id === diagnosis.stage_guidance.stage)?.label} Care
+                  </h2>
+                  <span className="font-mono text-[11.5px] px-2.5 py-0.5 rounded-full bg-raised border border-border text-text-muted">
+                    {diagnosis.plant.sunlight_hours} · min {diagnosis.plant.min_bag_size}&quot;
                   </span>
                 </div>
-              </HeroCard>
+                <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-border text-[13px]">
+                  <div className="rounded-lg bg-raised/60 p-3">
+                    <dt className="font-label text-[11px] uppercase tracking-wider text-secondary">
+                      Watering
+                    </dt>
+                    <dd className="font-body text-text-primary mt-1 leading-snug">
+                      {diagnosis.stage_guidance.watering_rule}
+                    </dd>
+                  </div>
+                  <div className="rounded-lg bg-raised/60 p-3">
+                    <dt className="font-label text-[11px] uppercase tracking-wider text-primary">
+                      Feeding
+                    </dt>
+                    <dd className="font-body text-text-primary mt-1 leading-snug">
+                      {diagnosis.stage_guidance.feeding_rule}
+                    </dd>
+                  </div>
+                  <div className="rounded-lg bg-raised/60 p-3">
+                    <dt className="font-label text-[11px] uppercase tracking-wider text-text-muted">
+                      Watchout
+                    </dt>
+                    <dd className="font-body text-text-primary mt-1 leading-snug">
+                      {diagnosis.stage_guidance.watchout}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            )}
 
-              <Card tone="surface" className="p-4 sm:p-5 flex flex-col gap-4">
-                {/* 1. Do this now (numbered) */}
-                <div className="flex flex-col gap-2">
-                  <span className="font-label text-[13px] uppercase tracking-wide text-text-muted">
-                    Do this now
-                  </span>
-                  <ol className="flex flex-col gap-2">
-                    {diagnosis.matched_symptom.immediate_fix_steps.map((step, idx) => {
-                      const stepKey = `${diagnosis.matched_symptom!.id}:${idx}`;
-                      const done = Boolean(checkedSteps[stepKey]);
-                      return (
-                        <li key={step}>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setCheckedSteps((prev) => ({ ...prev, [stepKey]: !done }))
-                            }
-                            className={`w-full min-h-[44px] text-left rounded-xl border p-3 flex items-start gap-2.5 transition-colors ${
-                              done
-                                ? 'bg-raised/60 border-secondary opacity-75'
-                                : 'bg-raised/40 border-border hover:border-selected-border'
-                            }`}
-                          >
-                            <span
-                              className={`w-6 h-6 rounded-full font-mono text-[12px] font-bold inline-flex items-center justify-center shrink-0 mt-0.5 tabular-nums ${
-                                done
-                                  ? 'bg-secondary text-on-secondary'
-                                  : 'bg-primary text-on-primary'
-                              }`}
-                            >
-                              {done ? '✓' : idx + 1}
-                            </span>
-                            <span
-                              className={`font-body text-[14px] text-text-primary text-pretty ${
-                                done ? 'line-through' : ''
-                              }`}
-                            >
-                              {step}
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </div>
-
-                {/* 2. Do this week */}
-                <div className="rounded-xl bg-raised border border-border p-3.5 flex flex-col gap-1">
-                  <span className="font-label text-[12px] uppercase tracking-wide text-accent-text">
-                    Do this week ({STAGES.find((s) => s.id === diagnosis.stage_guidance.stage)?.label})
-                  </span>
-                  <p className="font-body text-[14px] text-text-primary">
-                    {diagnosis.stage_guidance.watering_rule} {diagnosis.stage_guidance.feeding_rule}
+            {/* Contextual Checks (Pot / Sunlight / Moisture / Climate) */}
+            {(diagnosis.pot_check || diagnosis.sunlight_check || soilMoisture !== 'normal' || climateAdvice) && (
+              <div className="flex flex-col gap-2">
+                {diagnosis.pot_check && (
+                  <p className="rounded-xl border border-status-error/40 bg-status-error/10 px-3.5 py-2.5 font-body text-[13px] text-text-primary">
+                    <strong className="font-label">Pot check:</strong> {diagnosis.pot_check.message.en}
                   </p>
-                </div>
-
-                {/* 3. Avoid this mistake */}
-                <div className="rounded-xl bg-status-error/10 border border-status-error/40 p-3 flex items-start gap-2">
-                  <MaterialIcon name="block" size={17} className="text-status-error mt-0.5 shrink-0" />
-                  <p className="font-body text-[13px] text-text-primary text-pretty">
-                    <strong className="font-label">Skip this mistake:</strong>{' '}
-                    {diagnosis.matched_symptom.what_not_to_do.en}
+                )}
+                {diagnosis.sunlight_check && (
+                  <p className="rounded-xl border border-status-warning/40 bg-status-warning/10 px-3.5 py-2.5 font-body text-[13px] text-text-primary">
+                    <strong className="font-label">Sunlight check:</strong> {diagnosis.sunlight_check.message.en}
                   </p>
-                </div>
+                )}
+                {soilMoisture !== 'normal' && (
+                  <p className="rounded-xl border border-border bg-surface px-3.5 py-2.5 font-body text-[13px] text-text-primary">
+                    <strong className="font-label text-secondary">48-hr Root Action:</strong>{' '}
+                    {soilMoisture === 'soggy'
+                      ? 'Skip watering for 48–72 hrs, poke 4–5 aeration holes, and raise the bag on 2 bricks.'
+                      : 'Deep-soak until water exits drain holes, then add 1.5 inches of cocopeat or dry leaf mulch.'}
+                  </p>
+                )}
+                {climateAdvice && (
+                  <p className="font-body text-[12.5px] text-text-muted px-1">
+                    <strong className="font-label text-text-primary">
+                      {climateAdvice.city.name} ({climateAdvice.season}):
+                    </strong>{' '}
+                    {climateAdvice.watering_rule}
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
 
-                {/* Collapsed "Why & Source" Accordion */}
-                <div className="pt-1 border-t border-border">
-                  <button
-                    type="button"
-                    aria-expanded={whyOpen}
-                    onClick={() => setWhyOpen((prev) => !prev)}
-                    className="font-label text-[12px] text-accent inline-flex items-center gap-1 hover:underline"
-                  >
-                    <span>Why this happens, recovery time &amp; source</span>
-                    <MaterialIcon name={whyOpen ? 'expand_less' : 'expand_more'} size={16} />
+          {/* STEP 2: Action Steps (if symptom matched) */}
+          {diagnosis.matched_symptom && (
+            <section aria-label="Do this today" className="relative flex flex-col gap-3">
+              <span
+                aria-hidden="true"
+                className="absolute -left-[25px] sm:-left-[33px] top-1.5 w-4 h-4 rounded-full bg-surface border-2 border-secondary"
+              />
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-headline text-[18px] font-bold text-text-primary">
+                  Do this today
+                </h3>
+                <span className="font-mono text-[12px] font-bold text-secondary tabular-nums">
+                  <AnimatedNumber value={completedSteps} /> / {fixSteps.length} done
+                </span>
+              </div>
+
+              <ol className="flex flex-col gap-2">
+                {fixSteps.map((step, idx) => {
+                  const stepKey = `${diagnosis.matched_symptom!.id}:${idx}`;
+                  const done = Boolean(checkedSteps[stepKey]);
+                  return (
+                    <li key={step}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCheckedSteps((prev) => ({ ...prev, [stepKey]: !done }))
+                        }
+                        className={`w-full min-h-[44px] text-left rounded-xl border p-3 flex items-start gap-2.5 transition-colors ${
+                          done
+                            ? 'bg-raised/70 border-secondary opacity-75'
+                            : 'bg-surface border-border hover:border-primary'
+                        }`}
+                      >
+                        <span
+                          className={`w-6 h-6 rounded-full font-mono text-[12px] font-bold inline-flex items-center justify-center shrink-0 mt-0.5 tabular-nums ${
+                            done
+                              ? 'bg-secondary text-on-secondary'
+                              : 'bg-primary text-on-primary'
+                          }`}
+                        >
+                          {done ? '✓' : idx + 1}
+                        </span>
+                        <span className={`font-body text-[13.5px] text-text-primary ${done ? 'line-through' : ''}`}>
+                          {step}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+
+          {/* STEP 3: Mistake to Avoid & Source */}
+          {diagnosis.matched_symptom && (
+            <section aria-label="What to avoid" className="relative flex flex-col gap-2.5">
+              <span
+                aria-hidden="true"
+                className="absolute -left-[25px] sm:-left-[33px] top-1.5 w-4 h-4 rounded-full bg-surface border-2 border-secondary"
+              />
+              <div className="rounded-xl bg-status-error/10 border border-status-error/40 p-3.5 flex items-start gap-2.5">
+                <MaterialIcon name="block" size={17} className="text-status-error mt-0.5 shrink-0" />
+                <p className="font-body text-[13px] text-text-primary">
+                  <strong className="font-label">Skip this mistake:</strong>{' '}
+                  {diagnosis.matched_symptom.what_not_to_do.en}
+                </p>
+              </div>
+
+              <div>
+                <button
+                  type="button"
+                  aria-expanded={whyOpen}
+                  onClick={() => setWhyOpen((prev) => !prev)}
+                  className="font-label text-[12px] text-secondary inline-flex items-center gap-1 hover:underline"
+                >
+                  <span>Why this happens &amp; source basis</span>
+                  <MaterialIcon name={whyOpen ? 'expand_less' : 'expand_more'} size={16} />
                 </button>
                 {whyOpen && (
-                  <div className="mt-2 rounded-lg bg-surface border border-border p-3 flex flex-col gap-1.5 font-body text-[12px] text-text-muted">
+                  <div className="mt-2 rounded-xl bg-surface border border-border p-3.5 flex flex-col gap-1.5 font-body text-[12.5px] text-text-muted">
                     <div>
-                      <strong className="font-label text-text-primary">Likely cause:</strong>{' '}
+                      <strong className="font-label text-text-primary">Likely causes:</strong>{' '}
                       {diagnosis.matched_symptom.likely_causes.join(' ')}
-                    </div>
-                    <div>
-                      <strong className="font-label text-text-primary">Recovery:</strong>{' '}
-                      {diagnosis.matched_symptom.expected_recovery_window}
                     </div>
                     <div>
                       <strong className="font-label text-text-primary">Basis:</strong>{' '}
@@ -761,61 +574,8 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
                     </div>
                   </div>
                 )}
-                </div>
-              </Card>
-            </div>
-          ) : (
-            <article className="warm-card rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
-              <header className="flex items-center justify-between gap-2">
-                <h2 className="font-title text-title-lg text-text-primary">
-                  {diagnosis.plant.name.en} · {STAGES.find((s) => s.id === diagnosis.stage_guidance.stage)?.label} Care
-                </h2>
-                <span className="font-mono text-[12px] px-2.5 py-0.5 rounded-full bg-raised border border-border text-text-muted">
-                  {diagnosis.plant.sunlight_hours} · min {diagnosis.plant.min_bag_size}&quot;
-                </span>
-              </header>
-
-              <ul className="divide-y divide-border rounded-xl bg-raised border border-border">
-                <li className="p-3 flex items-start gap-2.5">
-                  <MaterialIcon name="water_drop" size={18} className="text-accent-text mt-0.5 shrink-0" />
-                  <div className="font-body text-[13px] text-text-primary">
-                    <strong className="font-label">Watering:</strong> {diagnosis.stage_guidance.watering_rule}
-                  </div>
-                </li>
-                <li className="p-3 flex items-start gap-2.5">
-                  <MaterialIcon name="compost" size={18} className="text-primary mt-0.5 shrink-0" />
-                  <div className="font-body text-[13px] text-text-primary">
-                    <strong className="font-label">Feeding:</strong> {diagnosis.stage_guidance.feeding_rule}
-                  </div>
-                </li>
-                <li className="p-3 flex items-start gap-2.5">
-                  <MaterialIcon name="visibility" size={18} className="text-status-warning mt-0.5 shrink-0" />
-                  <div className="font-body text-[13px] text-text-primary">
-                    <strong className="font-label">Watchout:</strong> {diagnosis.stage_guidance.watchout}
-                  </div>
-                </li>
-              </ul>
-
-              <p className="font-body text-[13px] text-text-muted">
-                <strong className="font-label text-text-primary">{diagnosis.plant.name.en} tip:</strong>{' '}
-                {diagnosis.plant_specific_tip.en}
-              </p>
-
-              {diagnosis.seasonal_guidance && (
-                <div className="rounded-xl bg-surface border border-border p-3 flex flex-col gap-1.5">
-                  <div className="font-label text-[12px] text-accent-text inline-flex items-center gap-1.5">
-                    <MaterialIcon name="thermostat" size={15} />
-                    <span>{diagnosis.seasonal_guidance.headline}</span>
-                  </div>
-                  <p className="font-body text-[12px] text-text-primary">
-                    {diagnosis.seasonal_guidance.watering_adjustment}
-                  </p>
-                  <p className="font-body text-[12px] text-text-muted">
-                    {diagnosis.seasonal_guidance.shielding_or_drainage}
-                  </p>
-                </div>
-              )}
-            </article>
+              </div>
+            </section>
           )}
         </div>
       )}

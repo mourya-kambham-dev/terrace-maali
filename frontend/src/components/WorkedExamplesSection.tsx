@@ -1,13 +1,14 @@
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
-import { KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCurrency } from '../context/CurrencyContext';
 import { usePlanner } from '../context/PlannerContext';
 import { PLANT_VISUALS } from '../data/plantPhotos';
 import { CityId, PlantFilter, PlantId, Season, SunlightBand, WorkedExample } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
-import { SlidingNumber } from './motion';
+import { SlideTextButton, SlidingNumber } from './motion';
 import { filterPlantsList, PlantSearchFilterBar } from './PlantSearchFilterBar';
 import { PlantVisualThumb } from './PlantVisualThumb';
+import { SmooothySlider } from './SmooothySlider';
 import { Button, SheetDrawer } from './ui';
 
 const QUICK_START_BUNDLES: {
@@ -18,8 +19,50 @@ const QUICK_START_BUNDLES: {
 }[] = [
     {
       id: 'bundle-greens',
-      title: 'Quick Balcony Greens',
+      title: 'Fast 30-Day Leafy Greens',
       plants: { spinach: 1, fenugreek: 1, coriander: 1 },
+      recommendedSun: 'partial',
+    },
+    {
+      id: 'bundle-chutney',
+      title: 'Chai & Chutney Herbs',
+      plants: { coriander: 1, mint: 1, tulsi: 1 },
+      recommendedSun: 'partial',
+    },
+    {
+      id: 'bundle-tadka',
+      title: 'Everyday Curry & Tadka Pots',
+      plants: { curry_leaf: 1, chilli: 1, coriander: 1, tomato: 1 },
+      recommendedSun: 'full',
+    },
+    {
+      id: 'bundle-salad',
+      title: 'Fresh Salad & Cherry Tomatoes',
+      plants: { cherry_tomato: 1, radish: 1, spinach: 1, mint: 1 },
+      recommendedSun: 'full',
+    },
+    {
+      id: 'bundle-hardy',
+      title: 'Sun-Hardy Summer Veggies',
+      plants: { okra: 1, brinjal: 1, marigold: 1, lemongrass: 1 },
+      recommendedSun: 'full',
+    },
+    {
+      id: 'bundle-climbers',
+      title: 'Climbing Cucumber & Gourds',
+      plants: { cucumber: 1, bitter_gourd: 1, ridge_gourd: 1 },
+      recommendedSun: 'full',
+    },
+    {
+      id: 'bundle-roots',
+      title: 'Carrots, Beetroot & Beans',
+      plants: { carrot: 1, beetroot: 1, french_beans: 1 },
+      recommendedSun: 'full',
+    },
+    {
+      id: 'bundle-balcony-fresh',
+      title: 'Balcony Herbs & Strawberries',
+      plants: { sweet_basil: 1, spring_onion: 1, amaranthus: 1, strawberry: 1 },
       recommendedSun: 'partial',
     },
   ];
@@ -63,7 +106,7 @@ export function WorkedExamplesSection({
   const { formatWhole } = useCurrency();
   const shouldReduceMotion = useReducedMotion();
   const [activeId, setActiveId] = useState<string>('');
-  const [hoveredTabId, setHoveredTabId] = useState<string | null>(null);
+  const [presetFilter, setPresetFilter] = useState<'all' | 'full' | 'partial' | 'easy'>('all');
   const [tabDirection, setTabDirection] = useState<number>(1);
   const [expandedPlantIdx, setExpandedPlantIdx] = useState<number | null>(null);
   const [hasOwnPots, setHasOwnPots] = useState<boolean>(false);
@@ -73,7 +116,6 @@ export function WorkedExamplesSection({
   const [selectedOnly, setSelectedOnly] = useState<boolean>(false);
   const [headerShown, setHeaderShown] = useState<boolean>(() => !!shouldReduceMotion);
   const seededRef = useRef(false);
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
     if (shouldReduceMotion) {
@@ -114,6 +156,15 @@ export function WorkedExamplesSection({
     }
   }, [compact, workedExamples, selectedEntries.length, applyWorkedExample]);
 
+  useEffect(() => {
+    if (compact) return;
+    Object.values(PLANT_VISUALS).forEach((v) => {
+      if (!v?.photoUrl) return;
+      const img = new Image();
+      img.src = v.photoUrl;
+    });
+  }, [compact]);
+
   if (workedExamples.length === 0) {
     return null;
   }
@@ -123,6 +174,8 @@ export function WorkedExamplesSection({
       id: ex.id,
       title: ex.title,
       plantIds: ex.plants.map((p) => p.plant_id),
+      potCount: ex.plants.reduce((sum, p) => sum + p.count, 0),
+      sunlight: ex.sunlight_hours_band,
       kind: 'example' as const,
       example: ex,
     })),
@@ -130,10 +183,26 @@ export function WorkedExamplesSection({
       id: b.id,
       title: b.title,
       plantIds: Object.keys(b.plants),
+      potCount: Object.values(b.plants).reduce((sum, n) => sum + n, 0),
+      sunlight: b.recommendedSun,
       kind: 'bundle' as const,
       bundle: b,
     })),
   ];
+
+  const filteredPresets = unifiedPresets.filter((p) => {
+    if (presetFilter === 'all') return true;
+    if (presetFilter === 'full') return p.sunlight === 'full';
+    if (presetFilter === 'partial') return p.sunlight === 'partial' || p.sunlight === 'shade';
+    if (presetFilter === 'easy') return p.potCount <= 4;
+    return true;
+  });
+
+  const visiblePresets = filteredPresets.length > 0 ? filteredPresets : unifiedPresets;
+  const activePresetIdx = Math.max(
+    0,
+    visiblePresets.findIndex((p) => p.id === (activeId || visiblePresets[0]?.id))
+  );
 
   const selectSetup = (id: string) => {
     const prevIdx = unifiedPresets.findIndex((p) => p.id === (activeId || unifiedPresets[0]?.id));
@@ -155,28 +224,6 @@ export function WorkedExamplesSection({
         }
       }
     }
-  };
-
-  useEffect(() => {
-    if (compact) return;
-    Object.values(PLANT_VISUALS).forEach((v) => {
-      if (!v?.photoUrl) return;
-      const img = new Image();
-      img.src = v.photoUrl;
-    });
-  }, [compact]);
-
-  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const count = unifiedPresets.length;
-    let nextIndex: number | null = null;
-    if (e.key === 'ArrowRight') nextIndex = (index + 1) % count;
-    else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + count) % count;
-    else if (e.key === 'Home') nextIndex = 0;
-    else if (e.key === 'End') nextIndex = count - 1;
-    if (nextIndex === null) return;
-    e.preventDefault();
-    selectSetup(unifiedPresets[nextIndex].id);
-    tabRefs.current[nextIndex]?.focus();
   };
 
   const livePlan = !compact && selectedEntries.length > 0 && planResult ? planResult : active.computed_plan;
@@ -297,59 +344,54 @@ export function WorkedExamplesSection({
             </p>
           </div>
 
-          {/* Editorial Hairline Tabs + Interactive Hover Browse Button */}
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+          {/* jiro.build Segmented Filter Strip + Browse & Add Plants */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div
-              role="tablist"
-              aria-label="Choose a starter setup"
-              onMouseLeave={() => setHoveredTabId(null)}
-              className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0"
+              role="group"
+              aria-label="Filter starter setups"
+              className="inline-flex p-1 rounded-full bg-raised border border-border overflow-x-auto max-w-full"
             >
-              {unifiedPresets.map((preset, idx) => {
-                const isCurrent = preset.id === (activeId || unifiedPresets[0]?.id);
-                const isHovered = hoveredTabId === preset.id;
+              {(
+                [
+                  { id: 'all', label: 'All Setups' },
+                  { id: 'full', label: 'Full Sun' },
+                  { id: 'partial', label: 'Partial / Shade' },
+                  { id: 'easy', label: 'Small (≤4 pots)' },
+                ] as const
+              ).map((pill) => {
+                const isActive = presetFilter === pill.id;
                 return (
                   <button
-                    key={preset.id}
-                    ref={(el) => {
-                      tabRefs.current[idx] = el;
-                    }}
+                    key={pill.id}
                     type="button"
-                    role="tab"
-                    tabIndex={isCurrent ? 0 : -1}
-                    aria-selected={isCurrent}
-                    onClick={() => selectSetup(preset.id)}
-                    onMouseEnter={() => setHoveredTabId(preset.id)}
-                    onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                    className={`relative shrink-0 inline-flex items-center px-3.5 pb-3 pt-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-t-lg ${
-                      isCurrent
-                        ? 'text-text-primary'
-                        : 'text-text-muted hover:text-text-primary'
+                    aria-pressed={isActive}
+                    onClick={() => {
+                      setPresetFilter(pill.id);
+                      const nextList = unifiedPresets.filter((p) => {
+                        if (pill.id === 'all') return true;
+                        if (pill.id === 'full') return p.sunlight === 'full';
+                        if (pill.id === 'partial') return p.sunlight === 'partial' || p.sunlight === 'shade';
+                        return p.potCount <= 4;
+                      });
+                      if (nextList[0] && nextList[0].id !== activeId) {
+                        selectSetup(nextList[0].id);
+                      }
+                    }}
+                    className={`relative h-9 px-3.5 sm:px-5 rounded-full whitespace-nowrap font-label text-[12px] sm:text-[13px] transition-colors ${
+                      isActive
+                        ? 'font-semibold text-on-primary'
+                        : 'font-medium text-text-muted hover:text-text-primary'
                     }`}
                   >
-                    {isHovered && !shouldReduceMotion && (
+                    {isActive && (
                       <m.span
-                        layoutId="worked-setup-hover"
-                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                        className="absolute inset-x-0 top-0.5 bottom-1 rounded-lg bg-surface/85 pointer-events-none"
+                        layoutId="worked-filter-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-full bg-primary"
                         aria-hidden="true"
                       />
                     )}
-                    <span className={`relative z-10 font-title text-[14px] whitespace-nowrap ${isCurrent ? 'font-bold' : 'font-medium'}`}>
-                      {preset.title}
-                    </span>
-                    {isCurrent && (
-                      <m.span
-                        layoutId="worked-setup-hairline"
-                        transition={
-                          shouldReduceMotion
-                            ? { duration: 0 }
-                            : { type: 'spring', stiffness: 380, damping: 32 }
-                        }
-                        className="absolute inset-x-2 bottom-0 h-[2px] bg-primary rounded-full"
-                        aria-hidden="true"
-                      />
-                    )}
+                    <span className="relative z-10">{pill.label}</span>
                   </button>
                 );
               })}
@@ -358,7 +400,7 @@ export function WorkedExamplesSection({
             <button
               type="button"
               onClick={() => setPlantDrawerOpen(true)}
-              className="group relative overflow-hidden shrink-0 self-start lg:self-auto min-h-[42px] px-4 py-2 rounded-full bg-surface border border-border hover:border-primary text-text-primary font-label text-[13px] inline-flex items-center gap-2.5 shadow-sm transition-colors active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="group relative overflow-hidden shrink-0 min-h-[42px] px-4 py-2 rounded-full bg-surface border border-border hover:border-primary text-text-primary font-label text-[13px] inline-flex items-center gap-2.5 transition-colors active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <span className="w-2 h-2 rounded-full bg-primary transition-transform duration-200 group-hover:scale-125" />
               <span>Browse &amp; Add Plants</span>
@@ -374,6 +416,89 @@ export function WorkedExamplesSection({
               />
             </button>
           </div>
+
+          {/* smooothy.federic.ooo Center-Snapping Preset Deck + jiro.build Card Framing */}
+          <SmooothySlider
+            itemCount={visiblePresets.length}
+            activeIndex={activePresetIdx}
+            onSlideChange={(idx) => {
+              const target = visiblePresets[idx];
+              if (target && target.id !== activeId) {
+                selectSetup(target.id);
+              }
+            }}
+          >
+            {(currentSlide) =>
+              visiblePresets.map((preset, idx) => {
+                const isSelected = idx === currentSlide;
+                const leadPlantId = preset.plantIds[0];
+                const leadPhoto = leadPlantId ? PLANT_VISUALS[leadPlantId]?.photoUrl : undefined;
+                const sunLabel =
+                  preset.sunlight === 'full'
+                    ? '6+ hrs sun'
+                    : preset.sunlight === 'partial'
+                      ? '3–5 hrs sun'
+                      : '<3 hrs shade';
+                return (
+                  <div
+                    key={preset.id}
+                    className="shrink-0 w-[80%] md:w-[44%] px-1.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => selectSetup(preset.id)}
+                      aria-pressed={isSelected}
+                      className={`block w-full text-left rounded-xl overflow-hidden transition-all duration-200 bg-surface ${
+                        isSelected
+                          ? 'border-2 border-primary opacity-100'
+                          : 'border border-border opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      {/* Top Header Bar (jiro.build card pattern) */}
+                      <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 border-b border-border">
+                        <div className="min-w-0">
+                          <div className="font-title text-[13.5px] font-semibold text-text-primary truncate">
+                            {preset.title}
+                          </div>
+                          <div className="font-body text-[11.5px] text-text-muted truncate">
+                            {preset.plantIds.length} crops · {preset.potCount} pots
+                          </div>
+                        </div>
+                        <span
+                          className={`shrink-0 px-2 py-0.5 rounded-full font-mono text-[10.5px] font-bold tabular-nums ${
+                            isSelected
+                              ? 'bg-primary text-on-primary'
+                              : 'bg-raised text-text-muted'
+                          }`}
+                        >
+                          {isSelected ? 'Active' : `${preset.potCount}p`}
+                        </span>
+                      </div>
+
+                      {/* 16:9 Thumbnail Area (jiro.build aspect-video) */}
+                      <div className="relative aspect-video overflow-hidden bg-raised">
+                        {leadPhoto && (
+                          <img
+                            src={leadPhoto}
+                            alt={preset.title}
+                            loading="lazy"
+                            className="absolute inset-0 w-full h-full object-cover object-center"
+                          />
+                        )}
+                        <div
+                          className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none"
+                          aria-hidden="true"
+                        />
+                        <span className="absolute bottom-2.5 right-2.5 z-10 px-2.5 py-0.5 rounded-full bg-black/65 text-white font-label text-[11px] font-medium pointer-events-none">
+                          {sunLabel}
+                        </span>
+                      </div>
+                    </button>
+                  </div>
+                );
+              })
+            }
+          </SmooothySlider>
         </header>
 
         {/* Unified 2-Column Stage: Image Accordion + Shimmer Savings (Left) | Card-Free Nursery Estimate (Right) */}
@@ -701,8 +826,7 @@ export function WorkedExamplesSection({
               </div>
             </div>
 
-            <button
-              type="button"
+            <SlideTextButton
               onClick={() => {
                 if (onContinueToPlanner) {
                   onContinueToPlanner();
@@ -710,15 +834,10 @@ export function WorkedExamplesSection({
                   onLoadExample(active);
                 }
               }}
-              className="group relative z-10 w-full min-h-[52px] px-5 py-3 rounded-2xl bg-tertiary hover:brightness-105 active:scale-[0.985] text-on-tertiary font-label text-[14px] font-bold inline-flex items-center justify-center gap-2 transition-all shadow-lg"
+              className="relative z-10 w-full min-h-[48px] rounded-xl text-btn-primary-text [--tm-btn-bg:var(--color-btn-primary-bg)]"
             >
-              <span>Open My Terrace Plan</span>
-              <MaterialIcon
-                name="arrow_forward"
-                size={18}
-                className="transition-transform duration-200 group-hover:translate-x-1"
-              />
-            </button>
+              View My Plan →
+            </SlideTextButton>
           </aside>
         </div>
       </div>

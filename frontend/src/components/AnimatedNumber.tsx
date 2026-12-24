@@ -1,63 +1,74 @@
+import NumberFlow from '@number-flow/react';
 import { useReducedMotion } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
-import { SlidingNumber } from './motion/SlidingNumber';
+import { CurrencyCode, CURRENCY_CONFIGS } from '../utils/currency';
 
 interface AnimatedNumberProps {
   value: number;
-  format: (n: number) => string;
+  format?: (n: number) => string;
+  currencyCode?: CurrencyCode;
   durationMs?: number;
   className?: string;
-  /** 'wheel' uses per-digit odometer roll; 'count' interpolates numerically over durationMs. */
   mode?: 'wheel' | 'count';
 }
 
-/** Smoothly animates numeric totals (odometer digit wheel or eased count); respects prefers-reduced-motion. */
+/**
+ * Powered by @number-flow/react (details.so Number Flow).
+ * Renders spring-physics digit wheels with automatic horizontal FLIP layout shifts.
+ */
 export function AnimatedNumber({
   value,
   format,
-  durationMs = 240,
+  currencyCode,
   className = '',
-  mode = 'wheel',
 }: AnimatedNumberProps) {
   const shouldReduceMotion = useReducedMotion();
-  const [display, setDisplay] = useState(value);
-  const prevRef = useRef(value);
 
-  useEffect(() => {
-    if (mode === 'wheel') {
-      setDisplay(value);
-      prevRef.current = value;
-      return;
-    }
-
-    const startVal = prevRef.current;
-    if (shouldReduceMotion || startVal === value) {
-      setDisplay(value);
-      prevRef.current = value;
-      return;
-    }
-
-    let rafId = 0;
-    const startTime = performance.now();
-
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - startTime) / durationMs);
-      const eased = 1 - Math.pow(1 - t, 3);
-      setDisplay(Math.round(startVal + (value - startVal) * eased));
-      if (t < 1) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        prevRef.current = value;
-      }
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [value, durationMs, shouldReduceMotion, mode]);
-
-  if (mode === 'wheel') {
-    return <SlidingNumber value={format(value)} className={className} />;
+  if (currencyCode) {
+    const cfg = CURRENCY_CONFIGS[currencyCode];
+    const displayValue = Math.round(value * cfg.perBaseUnit);
+    return (
+      <NumberFlow
+        value={displayValue}
+        locales={cfg.locale}
+        format={{
+          style: 'currency',
+          currency: cfg.code,
+          maximumFractionDigits: 0,
+        }}
+        respectMotionPreference={!shouldReduceMotion}
+        className={className}
+      />
+    );
   }
 
-  return <span className={className}>{format(display)}</span>;
+  if (format) {
+    const formatted = format(value);
+    const match = formatted.match(/^([^\d\-]*)(-?[\d,.\s]+)(.*)$/);
+    if (match) {
+      const [, prefix, numStr, suffix] = match;
+      const numeric = Number(numStr.replace(/[,\s]/g, ''));
+      if (Number.isFinite(numeric)) {
+        return (
+          <NumberFlow
+            value={numeric}
+            prefix={prefix || undefined}
+            suffix={suffix || undefined}
+            format={{ maximumFractionDigits: 0 }}
+            respectMotionPreference={!shouldReduceMotion}
+            className={className}
+          />
+        );
+      }
+    }
+    return <span className={className}>{formatted}</span>;
+  }
+
+  return (
+    <NumberFlow
+      value={value}
+      format={{ maximumFractionDigits: 0 }}
+      respectMotionPreference={!shouldReduceMotion}
+      className={className}
+    />
+  );
 }

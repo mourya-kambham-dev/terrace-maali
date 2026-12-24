@@ -8,13 +8,13 @@ from app.config import settings
 
 def render_otp_email_body(otp_code: str, expiry_minutes: int) -> tuple[str, str]:
     """Render the English 6-digit OTP email subject and plain-text body."""
-    subject = f"Your terraceMaali login code: {otp_code}"
+    subject = f"Your teraMaali login code: {otp_code}"
     body = (
         "Hello,\n\n"
-        f"Your one-time verification code for terraceMaali is: {otp_code}\n\n"
+        f"Your one-time verification code for teraMaali is: {otp_code}\n\n"
         f"This code expires in {expiry_minutes} minutes. "
         "If you did not request this code, you can safely ignore this email.\n\n"
-        "— terraceMaali"
+        "— teraMaali"
     )
     return subject, body
 
@@ -79,7 +79,7 @@ def send_otp_email(recipient_email: str, otp_code: str, expiry_minutes: int = 5)
 
     print(
         "\n"
-        "================ terraceMaali OTP Email ================\n"
+        "================ teraMaali OTP Email ================\n"
         f"To:      {recipient_email}\n"
         f"Subject: {subject}\n"
         "--------------------------------------------------------\n"
