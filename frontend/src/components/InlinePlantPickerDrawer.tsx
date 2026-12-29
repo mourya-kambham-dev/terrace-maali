@@ -2,7 +2,7 @@ import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { usePlanner } from '../context/PlannerContext';
 import { PLANT_VISUALS } from '../data/plantPhotos';
-import { PlantFilter, Season, SunlightBand } from '../types/garden';
+import { PlantFilter } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
 import { filterPlantsList, PlantSearchFilterBar } from './PlantSearchFilterBar';
 import { PlantVisualThumb } from './PlantVisualThumb';
@@ -31,12 +31,8 @@ export function InlinePlantPickerDrawer({
     selectedPlants,
     selectedEntries,
     potOverrides,
-    startMode,
     sunlightBand,
     season,
-    setStartMode,
-    setSunlightBand,
-    setSeason,
     togglePlant,
     changeQuantity,
     changePotSize,
@@ -107,70 +103,6 @@ export function InlinePlantPickerDrawer({
       }
     >
       <div className="flex flex-col gap-4">
-        {/* Quick Setup Controls: Pot Mode, Sunlight & Season */}
-        <div className="rounded-2xl bg-raised/60 border border-border p-3 flex flex-col gap-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex p-0.5 rounded-full bg-surface border border-border">
-              <button
-                type="button"
-                onClick={() => setStartMode('scratch')}
-                className={`min-h-[34px] px-3 py-1 rounded-full font-label text-[12px] transition-colors ${
-                  startMode === 'scratch'
-                    ? 'bg-primary text-white'
-                    : 'text-text-muted hover:text-text-primary'
-                }`}
-              >
-                Need new bags
-              </button>
-              <button
-                type="button"
-                onClick={() => setStartMode('existing')}
-                className={`min-h-[34px] px-3 py-1 rounded-full font-label text-[12px] transition-colors ${
-                  startMode === 'existing'
-                    ? 'bg-primary text-white'
-                    : 'text-text-muted hover:text-text-primary'
-                }`}
-              >
-                Already have pots
-              </button>
-            </div>
-
-            <select
-              aria-label="Planting season"
-              value={season}
-              onChange={(e) => setSeason(e.target.value as Season)}
-              className="min-h-[36px] px-3 py-1 rounded-full bg-surface border border-border font-label text-[12px] text-text-primary focus:outline-none focus:border-primary"
-            >
-              <option value="summer">Summer</option>
-              <option value="monsoon">Monsoon</option>
-              <option value="winter">Winter</option>
-            </select>
-          </div>
-
-          <div className="inline-flex p-0.5 rounded-full bg-surface border border-border self-start flex-wrap">
-            {(
-              [
-                { id: 'full', label: 'Sunny 6+h' },
-                { id: 'partial', label: 'Medium 3–5h' },
-                { id: 'shade', label: 'Shady <3h' },
-              ] as { id: SunlightBand; label: string }[]
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setSunlightBand(opt.id)}
-                className={`min-h-[34px] px-3 py-1 rounded-full font-label text-[12px] transition-colors ${
-                  sunlightBand === opt.id
-                    ? 'bg-secondary/15 text-secondary font-bold'
-                    : 'text-text-muted hover:text-text-primary'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
         {/* Search & Filter */}
         <PlantSearchFilterBar
           searchQuery={searchQuery}

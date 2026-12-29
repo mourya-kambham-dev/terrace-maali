@@ -126,7 +126,7 @@ export function PlantDoctorTriage() {
       {step === 1 && (
         <div className="flex flex-col gap-3">
           <p className="font-body text-[13px] text-text-muted">
-            Step 1: Which plant needs help? (Your current plan plants are listed first)
+            Which plant needs help? (Your current plan plants are listed first)
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {plantOptions.slice(0, 8).map((p) => (
@@ -163,7 +163,7 @@ export function PlantDoctorTriage() {
       {step === 2 && (
         <div className="flex flex-col gap-3">
           <p className="font-body text-[13px] text-text-muted">
-            Step 2: What do you see on <strong>{activePlant?.name.en || plantId}</strong>, and how does the top 2 inches of soil feel?
+            What do you see on <strong>{activePlant?.name.en || plantId}</strong>, and how does the top 2 inches of soil feel?
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {SYMPTOM_CARDS.map((card) => (

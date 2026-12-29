@@ -34,6 +34,8 @@ export function EmailInputForm({
             className="pointer-events-none absolute left-3.5 text-text-muted"
           />
           <input
+            id="login-email"
+            name="email"
             type="email"
             inputMode="email"
             autoComplete="email"

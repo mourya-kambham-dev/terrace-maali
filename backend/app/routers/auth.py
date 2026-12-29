@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import re
 import secrets
 import time
@@ -11,7 +12,7 @@ from sqlmodel import Session, select
 
 from app.config import settings
 from app.db import get_engine
-from app.models.db_models import OtpCodeRecord
+from app.models.db_models import AuthRateLimitRecord, OtpCodeRecord
 from app.models.schemas import (
     AuthResponse,
     AuthUser,
@@ -106,6 +107,45 @@ def reset_auth_stores() -> None:
     """Clear rate-limit stores (used by tests)."""
     _otp_rate_limit_store.clear()
     _ip_rate_limit_store.clear()
+    try:
+        with Session(_get_otp_engine()) as session:
+            for row in session.exec(select(AuthRateLimitRecord)).all():
+                session.delete(row)
+            session.commit()
+    except Exception:
+        pass
+
+
+def _get_rate_limit_timestamps(session: Session, rate_key: str, now: float) -> list[float]:
+    row = session.exec(
+        select(AuthRateLimitRecord).where(AuthRateLimitRecord.rate_key == rate_key)
+    ).first()
+    if row is None:
+        return []
+    fresh = [ts for ts in (row.timestamps or []) if now - ts < RATE_LIMIT_WINDOW_SECONDS]
+    if len(fresh) != len(row.timestamps or []):
+        if fresh:
+            row.timestamps = fresh
+            row.updated_at = datetime.now(timezone.utc)
+            session.add(row)
+        else:
+            session.delete(row)
+        session.commit()
+    return fresh
+
+
+def _record_rate_limit_hit(session: Session, rate_key: str, timestamps: list[float], now: float) -> None:
+    updated = [*timestamps, now]
+    row = session.exec(
+        select(AuthRateLimitRecord).where(AuthRateLimitRecord.rate_key == rate_key)
+    ).first()
+    if row is None:
+        row = AuthRateLimitRecord(rate_key=rate_key, timestamps=updated)
+    else:
+        row.timestamps = updated
+        row.updated_at = datetime.now(timezone.utc)
+    session.add(row)
+    session.commit()
 
 
 def _purge_expired_stores(now: float) -> None:
@@ -119,17 +159,6 @@ def _purge_expired_stores(now: float) -> None:
         if expired_rows:
             session.commit()
 
-    for store in (_otp_rate_limit_store, _ip_rate_limit_store):
-        stale_keys: list[str] = []
-        for key, timestamps in store.items():
-            fresh = [ts for ts in timestamps if now - ts < RATE_LIMIT_WINDOW_SECONDS]
-            if fresh:
-                store[key] = fresh
-            else:
-                stale_keys.append(key)
-        for key in stale_keys:
-            store.pop(key, None)
-
 
 def check_ip_otp_rate_limit(client_ip: str) -> None:
     """Enforce per-IP sliding-window throttling on OTP send requests."""
@@ -137,14 +166,15 @@ def check_ip_otp_rate_limit(client_ip: str) -> None:
         return
     now = time.time()
     _purge_expired_stores(now)
-    recent = _ip_rate_limit_store.get(client_ip, [])
-    if len(recent) >= RATE_LIMIT_MAX_IP_REQUESTS:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many verification requests from this network. Please try again later.",
-        )
-    recent.append(now)
-    _ip_rate_limit_store[client_ip] = recent
+    rate_key = f"ip:{client_ip}"
+    with Session(_get_otp_engine()) as session:
+        recent = _get_rate_limit_timestamps(session, rate_key, now)
+        if len(recent) >= RATE_LIMIT_MAX_IP_REQUESTS:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many verification requests from this network. Please try again later.",
+            )
+        _record_rate_limit_hit(session, rate_key, recent, now)
 
 
 @router.post("/send-otp", response_model=SendOtpResponse)
@@ -153,18 +183,15 @@ def send_otp(payload: SendOtpRequest) -> SendOtpResponse:
     email = _normalize_email(payload.email)
     now = time.time()
     _purge_expired_stores(now)
+    rate_key = f"email:{email}"
 
-    recent_attempts = [
-        ts
-        for ts in _otp_rate_limit_store.get(email, [])
-        if now - ts < RATE_LIMIT_WINDOW_SECONDS
-    ]
-    if len(recent_attempts) >= RATE_LIMIT_MAX_REQUESTS:
-        _otp_rate_limit_store[email] = recent_attempts
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many OTP requests. Please wait 15 minutes before trying again.",
-        )
+    with Session(_get_otp_engine()) as session:
+        recent_attempts = _get_rate_limit_timestamps(session, rate_key, now)
+        if len(recent_attempts) >= RATE_LIMIT_MAX_REQUESTS:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many OTP requests. Please wait 15 minutes before trying again.",
+            )
 
     otp_code = f"{secrets.randbelow(1_000_000):06d}"
     expires_at = now + settings.otp_expiry_minutes * 60
@@ -178,8 +205,9 @@ def send_otp(payload: SendOtpRequest) -> SendOtpResponse:
         ) from exc
 
     _save_otp_record(email, otp_code, expires_at, 0)
-    recent_attempts.append(now)
-    _otp_rate_limit_store[email] = recent_attempts
+    with Session(_get_otp_engine()) as session:
+        recent_attempts = _get_rate_limit_timestamps(session, rate_key, now)
+        _record_rate_limit_hit(session, rate_key, recent_attempts, now)
 
     return SendOtpResponse(
         message="Verification code sent to your email.",

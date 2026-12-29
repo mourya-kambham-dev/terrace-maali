@@ -13,6 +13,8 @@ interface SegmentedControlProps<T extends string> {
   value: T;
   onChange: (id: T) => void;
   ariaLabel: string;
+  fullWidth?: boolean;
+  tone?: 'default' | 'hero';
 }
 
 const SEGMENT_SPRING = {
@@ -28,15 +30,20 @@ export function SegmentedControl<T extends string>({
   value,
   onChange,
   ariaLabel,
+  fullWidth = false,
+  tone = 'default',
 }: SegmentedControlProps<T>) {
   const layoutGroupId = useId();
   const shouldReduceMotion = useReducedMotion();
+  const isHero = tone === 'hero';
 
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-raised border border-border"
+      className={`${fullWidth ? 'flex w-full' : 'inline-flex flex-wrap'} gap-1 p-1 rounded-xl border ${
+        isHero ? 'bg-hero-border/40 border-hero-border' : 'bg-raised border-border'
+      }`}
     >
       {options.map((opt) => {
         const active = value === opt.id;
@@ -47,8 +54,14 @@ export function SegmentedControl<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(opt.id)}
-            className={`relative min-h-[44px] px-4 py-1.5 rounded-xl font-label text-[14px] inline-flex items-center justify-center gap-1.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-text ${
-              active ? 'text-on-secondary' : 'text-text-primary hover:bg-surface/60'
+            className={`relative ${fullWidth ? 'flex-1' : ''} min-h-[40px] px-3 py-1.5 rounded-lg font-label text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-text ${
+              active
+                ? isHero
+                  ? 'text-on-tertiary font-semibold'
+                  : 'text-on-secondary font-semibold'
+                : isHero
+                  ? 'text-hero-muted hover:text-hero-text'
+                  : 'text-text-primary hover:bg-surface/60'
             }`}
           >
             {active && (
@@ -56,7 +69,9 @@ export function SegmentedControl<T extends string>({
                 layoutId={shouldReduceMotion ? undefined : `segment-pill-${layoutGroupId}`}
                 transition={shouldReduceMotion ? { duration: 0 } : SEGMENT_SPRING}
                 aria-hidden="true"
-                className="absolute inset-0 rounded-xl bg-secondary shadow-soft"
+                className={`absolute inset-0 rounded-lg shadow-soft ${
+                  isHero ? 'bg-hero-numeral' : 'bg-secondary'
+                }`}
               />
             )}
             <span className="relative z-10 inline-flex items-center justify-center gap-1.5">

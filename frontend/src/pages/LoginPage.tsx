@@ -1,6 +1,7 @@
 import { CredentialResponse, GoogleLogin } from '@react-oauth/google';
 import { m, useReducedMotion } from 'framer-motion';
 import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { loginWithGoogle, sendOtp, verifyOtp } from '../api/client';
 import { BrandLogoMark } from '../components/BrandMark';
 import { MaterialIcon } from '../components/MaterialIcon';
@@ -262,7 +263,7 @@ export function LoginPage({
             {/* Desktop Form Heading */}
             <div className="hidden lg:flex flex-col gap-1">
               <span className="font-mono text-[11px] tracking-[0.16em] uppercase text-accent-text font-semibold">
-                {otpStep === 'email' ? 'Step 1 · Sign In' : 'Step 2 · Verify Code'}
+                {otpStep === 'email' ? 'Sign In' : 'Verify Code'}
               </span>
               <h1 className="font-display text-[26px] leading-tight font-extrabold text-main">
                 {otpStep === 'email' ? 'Welcome back' : 'Check your inbox'}
@@ -358,7 +359,7 @@ export function LoginPage({
               </div>
             )}
 
-            {/* Guest Skip */}
+            {/* Guest Skip & Legal */}
             <div className="pt-3 border-t border-line flex flex-col gap-3">
               <button
                 type="button"
@@ -368,6 +369,17 @@ export function LoginPage({
                 <span>{t.login.skipGuest}</span>
                 <MaterialIcon name="arrow_forward" size={16} className="text-text-muted" />
               </button>
+              <p className="font-body text-[12px] text-center text-text-muted">
+                By signing in, you agree to our{' '}
+                <Link to="/terms" className="text-accent-text underline hover:opacity-80">
+                  Terms of Service
+                </Link>{' '}
+                and{' '}
+                <Link to="/privacy" className="text-accent-text underline hover:opacity-80">
+                  Privacy Policy
+                </Link>
+                .
+              </p>
             </div>
           </section>
         </m.main>

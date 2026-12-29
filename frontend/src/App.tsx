@@ -1,7 +1,7 @@
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { domAnimation, LazyMotion } from 'framer-motion';
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { lazy, ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
@@ -12,15 +12,18 @@ import { LangProvider } from './context/LangContext';
 import { PlannerProvider, usePlanner } from './context/PlannerContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './components/motion';
-import { BasicsDeck } from './pages/BasicsDeck';
-import { CarePage } from './pages/CarePage';
-import { ChecklistPage } from './pages/ChecklistPage';
-import { DesktopWorkbench } from './pages/DesktopWorkbench';
 import { LandingPage } from './pages/LandingPage';
-import { LoginPage } from './pages/LoginPage';
-import { MyGardenPage } from './pages/MyGardenPage';
-import { SavedPlansPage } from './pages/SavedPlansPage';
-import { WorkedExamplesPage } from './pages/WorkedExamplesPage';
+
+const BasicsDeck = lazy(() => import('./pages/BasicsDeck').then((m) => ({ default: m.BasicsDeck })));
+const CarePage = lazy(() => import('./pages/CarePage').then((m) => ({ default: m.CarePage })));
+const ChecklistPage = lazy(() => import('./pages/ChecklistPage').then((m) => ({ default: m.ChecklistPage })));
+const DesktopWorkbench = lazy(() => import('./pages/DesktopWorkbench').then((m) => ({ default: m.DesktopWorkbench })));
+const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })));
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const MyGardenPage = lazy(() => import('./pages/MyGardenPage').then((m) => ({ default: m.MyGardenPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
+const SavedPlansPage = lazy(() => import('./pages/SavedPlansPage').then((m) => ({ default: m.SavedPlansPage })));
+const WorkedExamplesPage = lazy(() => import('./pages/WorkedExamplesPage').then((m) => ({ default: m.WorkedExamplesPage })));
 
 const GOOGLE_CLIENT_ID =
   import.meta.env.VITE_GOOGLE_CLIENT_ID || 'placeholder-client-id.apps.googleusercontent.com';
@@ -124,7 +127,14 @@ function AppRoutes() {
 
   return (
     <AppShell>
-      <Routes location={displayLocation}>
+      <Suspense
+        fallback={
+          <div className="min-h-[60dvh] flex items-center justify-center bg-bg text-text-muted font-label text-[13px]">
+            Loading…
+          </div>
+        }
+      >
+        <Routes location={displayLocation}>
         <Route
           path="/"
           element={
@@ -258,8 +268,12 @@ function AppRoutes() {
           element={<Navigate to="/planner" replace />}
         />
 
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+        <Route path="/privacy" element={<LegalPage doc="privacy" />} />
+        <Route path="/terms" element={<LegalPage doc="terms" />} />
+
+        <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
     </AppShell>
   );
 }

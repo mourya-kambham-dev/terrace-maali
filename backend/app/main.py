@@ -1,4 +1,7 @@
-from fastapi import FastAPI, HTTPException, Request
+import secrets
+from typing import Optional
+
+from fastapi import FastAPI, Header, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -20,13 +23,23 @@ app.add_middleware(
 
 
 @app.middleware("http")
+async def security_headers_middleware(request: Request, call_next):
+    """Attach baseline HTTP security headers to all API responses."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
+
+
+@app.middleware("http")
 async def otp_ip_rate_limit_middleware(request: Request, call_next):
     """Apply per-IP rate limiting before /auth/send-otp executes."""
     if request.method == "POST" and request.url.path == "/auth/send-otp":
         forwarded = request.headers.get("x-forwarded-for", "")
         client_ip = (
-            forwarded.split(",", 1)[0].strip()
-            if forwarded
+            forwarded.split(",")[-1].strip()
+            if forwarded.strip()
             else (request.client.host if request.client else "")
         )
         try:
@@ -58,7 +71,15 @@ def db_health_check() -> HealthResponse:
 
 
 @app.post("/api/health/refresh-catalogs", response_model=HealthResponse)
-def refresh_catalogs() -> HealthResponse:
+def refresh_catalogs(
+    x_admin_secret: Optional[str] = Header(default=None),
+) -> HealthResponse:
     """Clear in-memory catalog cache so Supabase edits take effect immediately."""
+    expected = settings.admin_secret.strip()
+    if not expected or not x_admin_secret or not secrets.compare_digest(x_admin_secret, expected):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin authorization required.",
+        )
     clear_catalog_cache()
     return HealthResponse(status="ok")

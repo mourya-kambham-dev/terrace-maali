@@ -58,7 +58,7 @@ export function MemberGateCard({
               Grow Beyond the Plan
             </h1>
             <p className="font-body text-[14px] sm:text-[15px] text-white/80 text-pretty max-w-[42ch]">
-              Sign in free to unlock your interactive Day 1–30 Checklist, 18-card Basics Deck, and saved terrace plans.
+              Sign in free to unlock your interactive Day 1–30 Checklist, My Garden Tracker, and saved terrace plans.
             </p>
           </div>
         </div>

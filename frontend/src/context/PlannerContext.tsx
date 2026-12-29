@@ -15,6 +15,7 @@ import {
   fetchCities,
   fetchClimateAdvice,
   fetchContainers,
+  fetchLocationContext,
   fetchPlants,
   fetchPriceBenchmarks,
   fetchSavedPlans,
@@ -30,6 +31,7 @@ import {
   CityClimateProfile,
   CityId,
   ClimateAdviceResponse,
+  LocationContextResponse,
   OptimizedPlantPick,
   PlanResponseData,
   PlantId,
@@ -132,6 +134,10 @@ interface PlannerContextValue {
   setSunlightBand: (band: SunlightBand) => void;
   setSeason: (season: Season) => void;
   setCity: (city: CityId) => void;
+  locationContext: LocationContextResponse | null;
+  isDetectingLocation: boolean;
+  selectCityWithSeason: (city: CityId) => Promise<void>;
+  detectLocation: () => Promise<void>;
   setUnitCosts: (costs: UnitCostOverrides) => void;
   resetUnitCosts: () => void;
   setTerraceLayout: (layout: TerraceLayout) => void;
@@ -202,11 +208,29 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      fetchPlants().catch(() => [] as ApiPlant[]),
-      fetchContainers().catch(() => [] as ApiContainer[]),
-      fetchPriceBenchmarks().catch(() => [] as PriceBenchmark[]),
-      fetchWorkedExamples().catch(() => [] as WorkedExample[]),
-      fetchCities().catch(() => [] as CityClimateProfile[]),
+      queryClient
+        .fetchQuery({ queryKey: ['plants'], queryFn: () => fetchPlants(), staleTime: 5 * 60_000 })
+        .catch(() => [] as ApiPlant[]),
+      queryClient
+        .fetchQuery({ queryKey: ['containers'], queryFn: () => fetchContainers(), staleTime: 5 * 60_000 })
+        .catch(() => [] as ApiContainer[]),
+      queryClient
+        .fetchQuery({
+          queryKey: ['price-benchmarks'],
+          queryFn: () => fetchPriceBenchmarks(),
+          staleTime: 5 * 60_000,
+        })
+        .catch(() => [] as PriceBenchmark[]),
+      queryClient
+        .fetchQuery({
+          queryKey: ['worked-examples'],
+          queryFn: () => fetchWorkedExamples(),
+          staleTime: 5 * 60_000,
+        })
+        .catch(() => [] as WorkedExample[]),
+      queryClient
+        .fetchQuery({ queryKey: ['cities'], queryFn: () => fetchCities(), staleTime: 5 * 60_000 })
+        .catch(() => [] as CityClimateProfile[]),
     ]).then(([allPlants, allContainers, allBenchmarks, allExamples, allCities]) => {
       if (!cancelled) {
         setCatalog(allPlants);
@@ -219,7 +243,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [queryClient]);
 
   const selectedEntries = useMemo(
     () =>
@@ -311,12 +335,83 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     setDraft((prev) => ({ ...prev, city }));
   }, []);
 
+  const [locationContext, setLocationContext] = useState<LocationContextResponse | null>(null);
+  const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+
+  const selectCityWithSeason = useCallback(
+    async (nextCity: CityId) => {
+      setDraft((prev) => ({ ...prev, city: nextCity }));
+      try {
+        const ctx = await queryClient.fetchQuery({
+          queryKey: ['location-context', nextCity],
+          queryFn: () => fetchLocationContext({ city: nextCity }),
+          staleTime: 600_000,
+        });
+        setLocationContext(ctx);
+        setDraft((prev) => ({ ...prev, city: ctx.city, season: ctx.season }));
+      } catch {
+        // Keep selected city even if context endpoint is unavailable
+      }
+    },
+    [queryClient]
+  );
+
+  const detectLocation = useCallback(async () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) return;
+    setIsDetectingLocation(true);
+    try {
+      const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: false,
+          timeout: 8000,
+          maximumAge: 300_000,
+        });
+      });
+      const ctx = await fetchLocationContext({
+        lat: pos.coords.latitude,
+        lon: pos.coords.longitude,
+      });
+      setLocationContext(ctx);
+      setDraft((prev) => ({ ...prev, city: ctx.city, season: ctx.season }));
+    } catch {
+      // User denied geolocation or lookup failed
+    } finally {
+      setIsDetectingLocation(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    queryClient
+      .fetchQuery({
+        queryKey: ['location-context', draft.city],
+        queryFn: () => fetchLocationContext({ city: draft.city }),
+        staleTime: 600_000,
+      })
+      .then((ctx) => {
+        if (cancelled) return;
+        setLocationContext(ctx);
+        setDraft((prev) =>
+          prev.season === ctx.season ? prev : { ...prev, season: ctx.season }
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [draft.city, queryClient]);
+
   useEffect(() => {
     let cancelled = false;
     const plantIds = Object.keys(draft.selectedPlants).filter(
       (id) => (draft.selectedPlants[id] || 0) > 0
     );
-    fetchClimateAdvice(draft.city, draft.season, plantIds)
+    queryClient
+      .fetchQuery({
+        queryKey: ['climate-advice', draft.city, draft.season, plantIds.join(',')],
+        queryFn: () => fetchClimateAdvice(draft.city, draft.season, plantIds),
+        staleTime: 60_000,
+      })
       .then((res) => {
         if (!cancelled) setClimateAdvice(res);
       })
@@ -634,6 +729,10 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       setSunlightBand,
       setSeason,
       setCity,
+      locationContext,
+      isDetectingLocation,
+      selectCityWithSeason,
+      detectLocation,
       setUnitCosts,
       resetUnitCosts,
       setTerraceLayout,
@@ -695,6 +794,10 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       setBudgetTier,
       setCity,
       setSeason,
+      locationContext,
+      isDetectingLocation,
+      selectCityWithSeason,
+      detectLocation,
       setStartMode,
       setSunlightBand,
       setUnitCosts,

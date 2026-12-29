@@ -14,6 +14,7 @@ import {
   CreateCareLogPayload,
   CreatePotPayload,
   GardenPot,
+  LocationContextResponse,
   OptimizePlanRequest,
   OptimizePlanResponse,
   PlanRequestPayload,
@@ -28,8 +29,11 @@ import {
   WorkedExample,
 } from '../types/garden';
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '') || 'http://localhost:8000';
+const RAW_API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '');
+if (!RAW_API_BASE_URL && import.meta.env.PROD) {
+  throw new Error('VITE_API_BASE_URL must be configured in production builds.');
+}
+const API_BASE_URL = RAW_API_BASE_URL || 'http://localhost:8000';
 
 export interface HealthStatus {
   status: string;
@@ -180,6 +184,24 @@ export function optimizeGardenPlan(
     '/api/intelligence/optimize-plan',
     payload,
     'Failed to optimize plan'
+  );
+}
+
+export function fetchLocationContext(params: {
+  city?: CityId;
+  lat?: number;
+  lon?: number;
+}): Promise<LocationContextResponse> {
+  const qs = new URLSearchParams();
+  if (params.city) qs.set('city', params.city);
+  if (params.lat !== undefined && params.lon !== undefined) {
+    qs.set('lat', String(params.lat));
+    qs.set('lon', String(params.lon));
+  }
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return requestJson<LocationContextResponse>(
+    `/api/intelligence/location-context${suffix}`,
+    'Failed to load location context'
   );
 }
 

@@ -14,7 +14,6 @@ import {
   CareDiagnoseResponse,
   CareSymptom,
   GrowthStage,
-  Season,
   SunlightBand,
 } from '../types/garden';
 import { AnimatedNumber } from './AnimatedNumber';
@@ -26,12 +25,6 @@ const STAGES: { id: GrowthStage; label: string; icon: string }[] = [
   { id: 'vegetative', label: 'Growing leaves', icon: 'eco' },
   { id: 'flowering', label: 'Flowering', icon: 'local_florist' },
   { id: 'fruiting', label: 'Fruiting', icon: 'nutrition' },
-];
-
-const SEASONS: { id: Season; label: string }[] = [
-  { id: 'summer', label: 'Summer' },
-  { id: 'monsoon', label: 'Monsoon' },
-  { id: 'winter', label: 'Winter' },
 ];
 
 const MOISTURE_OPTIONS: { id: 'dry' | 'normal' | 'soggy'; label: string }[] = [
@@ -85,7 +78,7 @@ export function CareTroubleshooter({ embedded = false, potContext }: CareTrouble
   const [sunlightBand, setSunlightBand] = useState<SunlightBand>(
     potContext?.sunlightBand ?? plannerSun
   );
-  const [season, setSeason] = useState<Season>(plannerSeason);
+  const season = plannerSeason;
 
   useEffect(() => {
     if (!potContext) return;
@@ -343,20 +336,7 @@ export function CareTroubleshooter({ embedded = false, potContext }: CareTrouble
             })}
           </div>
 
-          {/* Season & Sun quick selects */}
-          <select
-            aria-label="Season"
-            value={season}
-            onChange={(e) => setSeason(e.target.value as Season)}
-            className="h-10 px-3 rounded-full bg-surface border border-border font-label text-[12px] text-text-primary"
-          >
-            {SEASONS.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-
+          {/* Sunlight quick select */}
           <select
             aria-label="Sunlight"
             value={sunlightBand}
@@ -457,7 +437,7 @@ export function CareTroubleshooter({ embedded = false, potContext }: CareTrouble
                     {diagnosis.plant.name.en} · {STAGES.find((s) => s.id === stage)?.label}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full bg-white/15 font-mono text-[11px] text-[#FFDC80]">
-                    Re-check in {diagnosis.matched_symptom.expected_recovery_window}
+                    {diagnosis.matched_symptom.expected_recovery_window}
                   </span>
                 </div>
                 <h2 className="font-display text-[22px] sm:text-[26px] font-bold leading-snug">

@@ -63,19 +63,19 @@ export function SlidingNumber({ value, className = '' }: SlidingNumberProps) {
     .reverse();
 
   return (
-    <span
-      aria-label={str}
-      className={`inline-flex items-baseline tabular-nums ${className}`.trim()}
-    >
-      {keyedChars.map(({ ch, isDigit, key }) =>
-        isDigit ? (
-          <DigitWheel key={key} digit={Number(ch)} />
-        ) : (
-          <span key={key} aria-hidden="true" className="inline-block">
-            {ch === ' ' ? '\u00A0' : ch}
-          </span>
-        )
-      )}
+    <span className={`inline-flex items-baseline tabular-nums ${className}`.trim()}>
+      <span className="sr-only">{str}</span>
+      <span aria-hidden="true" className="inline-flex items-baseline">
+        {keyedChars.map(({ ch, isDigit, key }) =>
+          isDigit ? (
+            <DigitWheel key={key} digit={Number(ch)} />
+          ) : (
+            <span key={key} className="inline-block">
+              {ch === ' ' ? '\u00A0' : ch}
+            </span>
+          )
+        )}
+      </span>
     </span>
   );
 }

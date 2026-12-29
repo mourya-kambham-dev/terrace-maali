@@ -1,3 +1,5 @@
+from datetime import datetime
+import math
 from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
@@ -72,6 +74,9 @@ class OptimizePlanRequest(BaseModel):
     season: Season = "summer"
     city: Optional[CityId] = None
     goal: Literal["quick_harvest", "max_variety", "low_effort"] = "quick_harvest"
+    preferred_plant_ids: list[str] = Field(default_factory=list)
+    preferred_tags: list[str] = Field(default_factory=list)
+    max_bags: Optional[int] = Field(default=None, ge=1, le=20)
 
 
 class OptimizedPlantPick(BaseModel):
@@ -91,6 +96,114 @@ class OptimizePlanResponse(BaseModel):
     total_footprint_sqft: float
     first_harvest_days: int
     summary: str
+
+
+class LocationContextResponse(BaseModel):
+    city: CityId
+    city_name: str
+    season: Season
+    month: int
+    climate_zone: str
+    typical_temp_c: str
+    season_reason: str
+    detected_from_coords: bool = False
+
+
+CITY_COORDS: dict[CityId, tuple[float, float]] = {
+    "bengaluru": (12.9716, 77.5946),
+    "delhi": (28.6139, 77.2090),
+    "mumbai": (19.0760, 72.8777),
+    "chennai": (13.0827, 80.2707),
+    "hyderabad": (17.3850, 78.4867),
+    "pune": (18.5204, 73.8567),
+    "kolkata": (22.5726, 88.3639),
+}
+
+# Monthly typical min–max temperature (°C) and dominant growing season per Indian city
+_CITY_TEMP_BANDS: dict[CityId, dict[Season, str]] = {
+    "bengaluru": {"winter": "15–27°C", "summer": "21–35°C", "monsoon": "19–28°C"},
+    "delhi": {"winter": "8–22°C", "summer": "26–44°C", "monsoon": "26–35°C"},
+    "mumbai": {"winter": "19–31°C", "summer": "25–35°C", "monsoon": "24–30°C"},
+    "chennai": {"winter": "21–29°C", "summer": "27–39°C", "monsoon": "23–30°C"},
+    "hyderabad": {"winter": "15–29°C", "summer": "25–41°C", "monsoon": "22–31°C"},
+    "pune": {"winter": "12–29°C", "summer": "22–38°C", "monsoon": "21–28°C"},
+    "kolkata": {"winter": "13–26°C", "summer": "26–38°C", "monsoon": "26–32°C"},
+}
+
+_MONTH_NAMES = [
+    "", "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+]
+
+
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+def _season_for_city_month(city: CityId, month: int) -> Season:
+    if city == "chennai":
+        if month in (10, 11, 12):
+            return "monsoon"  # Northeast monsoon
+        if month in (1, 2):
+            return "winter"
+        return "summer"
+    if city == "delhi":
+        if month in (7, 8, 9):
+            return "monsoon"
+        if month in (11, 12, 1, 2):
+            return "winter"
+        return "summer"  # Includes June heatwave
+    # Bengaluru, Mumbai, Hyderabad, Pune, Kolkata
+    if month in (6, 7, 8, 9) or (city in ("mumbai", "kolkata") and month == 10):
+        return "monsoon"
+    if month in (11, 12, 1, 2) or (month == 10 and city in ("bengaluru", "hyderabad", "pune")):
+        return "winter"
+    return "summer"
+
+
+def get_location_context(
+    city: Optional[CityId] = None,
+    lat: Optional[float] = None,
+    lon: Optional[float] = None,
+    month: Optional[int] = None,
+) -> LocationContextResponse:
+    detected_from_coords = False
+    resolved_city: CityId = city if city in CITY_PROFILES else "bengaluru"
+
+    if city is None and lat is not None and lon is not None:
+        resolved_city = min(
+            CITY_COORDS.keys(),
+            key=lambda cid: _haversine_km(lat, lon, CITY_COORDS[cid][0], CITY_COORDS[cid][1]),
+        )
+        detected_from_coords = True
+
+    resolved_month = month if month is not None and 1 <= month <= 12 else datetime.now().month
+    profile = CITY_PROFILES[resolved_city]
+    season = _season_for_city_month(resolved_city, resolved_month)
+    temp_band = _CITY_TEMP_BANDS[resolved_city][season]
+    month_name = _MONTH_NAMES[resolved_month]
+
+    season_label = {
+        "winter": "cool winter growing window",
+        "summer": "warm summer window",
+        "monsoon": "active monsoon window",
+    }[season]
+
+    return LocationContextResponse(
+        city=resolved_city,
+        city_name=profile.name,
+        season=season,
+        month=resolved_month,
+        climate_zone=profile.climate_zone,
+        typical_temp_c=temp_band,
+        season_reason=f"{month_name} in {profile.name} — {season_label} ({temp_band}).",
+        detected_from_coords=detected_from_coords,
+    )
 
 
 CITY_PROFILES: dict[CityId, CityClimateProfile] = {
@@ -263,18 +376,27 @@ def _parse_min_days(days_str: Optional[str]) -> int:
 def optimize_garden_plan(req: OptimizePlanRequest) -> OptimizePlanResponse:
     plants = get_all_plants()
     containers_by_id = {c.id: c for c in get_all_containers()}
+    preferred_ids = set(req.preferred_plant_ids)
+    preferred_tags = set(req.preferred_tags)
 
-    # Filter & score plants based on sunlight, season, effort, and goal
+    # Filter & score plants based on preferences, sunlight, season, effort, and goal
     scored: list[tuple[float, object]] = []
     for p in plants:
-        if req.sunlight_hours_band == "shade" and p.sun == "full":
-            continue
-        if req.sunlight_hours_band == "partial" and p.sun == "full" and req.goal == "low_effort":
-            continue
-        if req.weekly_minutes <= 20 and p.difficulty == "Moderate":
-            continue
+        is_requested = p.id in preferred_ids
+        if not is_requested:
+            if req.sunlight_hours_band == "shade" and p.sun == "full":
+                continue
+            if req.sunlight_hours_band == "partial" and p.sun == "full" and req.goal == "low_effort":
+                continue
+            if req.weekly_minutes <= 20 and p.difficulty == "Moderate":
+                continue
 
         score = 10.0
+        if is_requested:
+            score += 100.0
+        matched_tags = preferred_tags.intersection(p.tags)
+        if matched_tags:
+            score += 25.0 * len(matched_tags)
         if req.season in p.best_seasons:
             score += 6.0
         if p.sun == "partial" or req.sunlight_hours_band == "full":
@@ -301,7 +423,8 @@ def optimize_garden_plan(req: OptimizePlanRequest) -> OptimizePlanResponse:
     picks_map: dict[str, OptimizedPlantPick] = {}
     spent = 0
     used_sqft = 0.0
-    max_bags = 12 if req.weekly_minutes >= 45 else (7 if req.weekly_minutes >= 25 else 4)
+    default_max_bags = 12 if req.weekly_minutes >= 45 else (7 if req.weekly_minutes >= 25 else 4)
+    max_bags = req.max_bags if req.max_bags is not None else default_max_bags
     total_bags = 0
 
     # Round-robin pass 1 for variety, pass 2 to fill remaining budget/space
@@ -318,7 +441,7 @@ def optimize_garden_plan(req: OptimizePlanRequest) -> OptimizePlanResponse:
 
             if spent + unit_cost > req.budget_inr or used_sqft + bag_sqft > req.area_sqft:
                 continue
-            if round_idx == 0 and len(picks_map) >= 6:
+            if round_idx == 0 and len(picks_map) >= max(6, len(preferred_ids)):
                 continue
 
             spent += unit_cost
@@ -331,11 +454,15 @@ def optimize_garden_plan(req: OptimizePlanRequest) -> OptimizePlanResponse:
                 existing.estimated_cost_inr += unit_cost
                 existing.footprint_sqft = round(existing.footprint_sqft + bag_sqft, 2)
             else:
-                reason = (
-                    f"Fast {p.days_to_harvest or '30–45 day'} harvest"
-                    if req.goal == "quick_harvest"
-                    else f"Fits {req.sunlight_hours_band} sun & {req.season}"
-                )
+                matched_tags = sorted(preferred_tags.intersection(p.tags))
+                if p.id in preferred_ids:
+                    reason = "Requested in your search"
+                elif matched_tags:
+                    reason = f"Matches {', '.join(matched_tags)}"
+                elif req.goal == "quick_harvest":
+                    reason = f"Fast {p.days_to_harvest or '30–45 day'} harvest"
+                else:
+                    reason = f"Fits {req.sunlight_hours_band} sun & {req.season}"
                 picks_map[p.id] = OptimizedPlantPick(
                     plant_id=p.id,
                     plant_name=p.name.en,

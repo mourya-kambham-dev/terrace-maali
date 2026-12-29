@@ -1,7 +1,7 @@
 import { m, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
-import { BrandLogoMark } from '../components/BrandMark';
 import Features10Moxo, { type MoxoFeatureItem } from '../components/Features10Moxo';
+import Footer03Velara from '../components/Footer03Velara';
 import {
   ArrowRevealButton,
   FadeInTextReveal,
@@ -17,13 +17,13 @@ import {
 import { useLang } from '../context/LangContext';
 
 const COVER_HERO_IMAGE =
-  'https://images.unsplash.com/photo-1774979163719-26b41c6c8c05?auto=format&fit=crop&w=1800&q=80';
+  'https://images.unsplash.com/photo-1774979163719-26b41c6c8c05?auto=format&fit=crop&w=1200&q=72&fm=webp';
 const NURSERY_CHAPTER_IMAGE =
-  'https://images.unsplash.com/photo-1775681150219-b3d45dcd03f2?auto=format&fit=crop&w=1400&q=80';
+  'https://images.unsplash.com/photo-1775681150219-b3d45dcd03f2?auto=format&fit=crop&w=900&q=72&fm=webp';
 const SAFETY_CHAPTER_IMAGE =
-  'https://images.unsplash.com/photo-1635184494625-f2f8c8c0c9e7?auto=format&fit=crop&w=1400&q=80';
+  'https://images.unsplash.com/photo-1635184494625-f2f8c8c0c9e7?auto=format&fit=crop&w=900&q=72&fm=webp';
 const SPECS_CHAPTER_IMAGE =
-  'https://images.unsplash.com/photo-1701270631125-a17435ed3976?auto=format&fit=crop&w=1400&q=80';
+  'https://images.unsplash.com/photo-1701270631125-a17435ed3976?auto=format&fit=crop&w=900&q=72&fm=webp';
 
 interface LandingPageProps {
   onOpenPlanner: () => void;
@@ -85,7 +85,6 @@ export function LandingPage({
   const safetySectionRef = useRef<HTMLElement>(null);
   const safetyPhotoRef = useRef<HTMLDivElement>(null);
   const page4SectionRef = useRef<HTMLElement>(null);
-  const footerRef = useRef<HTMLElement>(null);
 
   const page4Features: MoxoFeatureItem[] = [
     ...(onOpenChecklist
@@ -627,100 +626,7 @@ export function LandingPage({
         sectionRef={page4SectionRef}
       />
 
-      {/* ===================================================================
-          DEDICATED FOOTER
-      =================================================================== */}
-      <footer
-        ref={footerRef}
-        className="relative z-30 w-full border-t border-white/15 bg-[#0A1615] text-[#FAE4B5]/75"
-      >
-        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-10 sm:py-12 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-          <div className="md:col-span-5 flex flex-col items-start gap-3">
-            <button
-              type="button"
-              onClick={() =>
-                window.scrollTo({
-                  top: 0,
-                  behavior: shouldReduceMotion ? 'auto' : 'smooth',
-                })
-              }
-              className="flex items-center gap-2.5 text-left rounded-lg hover:opacity-90 transition-opacity focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              <BrandLogoMark size="sm" />
-              <span className="font-display text-[18px] font-bold text-[#FAE4B5]">
-                {t.appName}
-              </span>
-            </button>
-            <p className="font-body text-[14px] text-white/65 max-w-xs leading-relaxed">
-              {t.landing.eyebrow}. Practical soil weights, pot sizes, and plant care for home growers.
-            </p>
-          </div>
-
-          <div className="md:col-span-7 grid grid-cols-2 gap-8 font-label text-[13px] md:justify-self-end">
-            <div className="flex flex-col items-start gap-2.5">
-              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/45">
-                Plan &amp; Track
-              </span>
-              <button
-                type="button"
-                onClick={onOpenExamples ?? onOpenPlanner}
-                className="text-white/80 hover:text-white transition-colors"
-              >
-                {t.nav.planner}
-              </button>
-              {onOpenGrid && (
-                <button
-                  type="button"
-                  onClick={onOpenGrid}
-                  className="text-white/80 hover:text-white transition-colors"
-                >
-                  Sun-Path Floorplan
-                </button>
-              )}
-              {onOpenGarden && (
-                <button
-                  type="button"
-                  onClick={onOpenGarden}
-                  className="text-white/80 hover:text-white transition-colors"
-                >
-                  My Garden Tracker
-                </button>
-              )}
-              {onOpenChecklist && (
-                <button
-                  type="button"
-                  onClick={onOpenChecklist}
-                  className="text-white/80 hover:text-white transition-colors"
-                >
-                  Setup Checklist
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-col items-start gap-2.5">
-              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/45">
-                Learn &amp; Care
-              </span>
-              <button
-                type="button"
-                onClick={onBrowseBasics}
-                className="text-white/80 hover:text-white transition-colors"
-              >
-                {t.nav.basics}
-              </button>
-              {onOpenCare && (
-                <button
-                  type="button"
-                  onClick={onOpenCare}
-                  className="text-white/80 hover:text-white transition-colors"
-                >
-                  {t.nav.care}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </footer>
+      <Footer03Velara />
     </div>
   );
 }

@@ -40,10 +40,12 @@ export function MaskRevealUp({
   const label = lines.join(' ');
 
   return (
-    <span aria-label={label} className={className} ref={ref} style={{ display: 'block' }}>
+    <span className={className} ref={ref} style={{ display: 'block' }}>
+      <span className="sr-only">{label}</span>
       {lines.map((line, index) => (
         <span
           key={index}
+          aria-hidden="true"
           style={{
             display: 'block',
             overflow: 'hidden',

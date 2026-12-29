@@ -2,17 +2,17 @@
 
 export const PAGE_HERO_IMAGES = {
   planner:
-    'https://images.unsplash.com/photo-1775681150219-b3d45dcd03f2?auto=format&fit=crop&w=1600&q=80',
+    'https://images.unsplash.com/photo-1775681150219-b3d45dcd03f2?auto=format&fit=crop&w=1100&q=72&fm=webp',
   examples:
-    'https://images.unsplash.com/photo-1752917680382-3ac274d84103?auto=format&fit=crop&w=1600&q=80',
+    'https://images.unsplash.com/photo-1752917680382-3ac274d84103?auto=format&fit=crop&w=1100&q=72&fm=webp',
   care:
-    'https://images.unsplash.com/photo-1562778380-180f296dd897?auto=format&fit=crop&w=1600&q=80',
+    'https://images.unsplash.com/photo-1562778380-180f296dd897?auto=format&fit=crop&w=1100&q=72&fm=webp',
   basics:
-    'https://images.unsplash.com/photo-1701270631125-a17435ed3976?auto=format&fit=crop&w=1600&q=80',
+    'https://images.unsplash.com/photo-1701270631125-a17435ed3976?auto=format&fit=crop&w=1100&q=72&fm=webp',
   checklist:
-    'https://images.unsplash.com/photo-1635184494625-f2f8c8c0c9e7?auto=format&fit=crop&w=1600&q=80',
+    'https://images.unsplash.com/photo-1635184494625-f2f8c8c0c9e7?auto=format&fit=crop&w=1100&q=72&fm=webp',
   saved:
-    'https://images.unsplash.com/photo-1774979163719-26b41c6c8c05?auto=format&fit=crop&w=1600&q=80',
+    'https://images.unsplash.com/photo-1774979163719-26b41c6c8c05?auto=format&fit=crop&w=1100&q=72&fm=webp',
 } as const;
 
 export interface PlantVisualMeta {

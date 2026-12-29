@@ -434,6 +434,9 @@ export interface OptimizePlanRequest {
   season: Season;
   city?: CityId;
   goal: OptimizeGoal;
+  preferred_plant_ids?: string[];
+  preferred_tags?: string[];
+  max_bags?: number;
 }
 
 export interface OptimizedPlantPick {
@@ -453,6 +456,17 @@ export interface OptimizePlanResponse {
   total_footprint_sqft: number;
   first_harvest_days: number;
   summary: string;
+}
+
+export interface LocationContextResponse {
+  city: CityId;
+  city_name: string;
+  season: Season;
+  month: number;
+  climate_zone: string;
+  typical_temp_c: string;
+  season_reason: string;
+  detected_from_coords: boolean;
 }
 
 export type PotStage = 'seedling' | 'vegetative' | 'flowering' | 'fruiting' | 'harvested';

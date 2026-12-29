@@ -42,9 +42,9 @@ export function CarePage({ onOpenPlanner, onOpenBasics }: CarePageProps) {
         }
       />
 
-      <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col gap-6">
+      <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 flex flex-col gap-6">
         <CareTroubleshooter />
-      </div>
+      </main>
     </div>
   );
 }

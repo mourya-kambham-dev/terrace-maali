@@ -1,23 +1,10 @@
 import { useState } from 'react';
 import { usePlanner } from '../context/PlannerContext';
-import { CityId } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
 
-const CITY_FALLBACK: { id: CityId; name: string }[] = [
-  { id: 'bengaluru', name: 'Bengaluru' },
-  { id: 'delhi', name: 'Delhi NCR' },
-  { id: 'mumbai', name: 'Mumbai / Coastal' },
-  { id: 'chennai', name: 'Chennai' },
-  { id: 'hyderabad', name: 'Hyderabad' },
-  { id: 'pune', name: 'Pune' },
-  { id: 'kolkata', name: 'Kolkata' },
-];
-
 export function ClimateAdvisorBanner() {
-  const { city, setCity, cities, season, climateAdvice } = usePlanner();
+  const { season, climateAdvice } = usePlanner();
   const [expanded, setExpanded] = useState(false);
-
-  const cityOptions = cities.length > 0 ? cities : CITY_FALLBACK;
 
   const modeBadge =
     climateAdvice?.alert_mode === 'monsoon_shield'
@@ -63,22 +50,6 @@ export function ClimateAdvisorBanner() {
         </div>
 
         <div className="flex items-center gap-2">
-          <label htmlFor="city-climate-select" className="sr-only">
-            Select Indian city
-          </label>
-          <select
-            id="city-climate-select"
-            value={city}
-            onChange={(e) => setCity(e.target.value as CityId)}
-            className="min-h-[34px] px-2.5 py-1 rounded-lg bg-surface border border-border font-label text-[12px] text-main focus:outline-none focus:border-selected-border"
-          >
-            {cityOptions.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}

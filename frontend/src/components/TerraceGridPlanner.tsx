@@ -146,6 +146,7 @@ export function TerraceGridPlanner() {
     containers,
     selectedEntries,
     potOverrides,
+    planResult,
     terraceLayout,
     setTerraceLayout,
     changePotSize,
@@ -205,7 +206,7 @@ export function TerraceGridPlanner() {
       const container = containersById[pot.containerId];
       const liters = container?.volume_liters ?? 18;
       const sizeIn = container?.size_inches ?? 12;
-      wetKg += liters * 1.35;
+      wetKg += liters * 1.07 + 0.25;
       potFootprintSqft += (sizeIn / 12) ** 2;
 
       const plant = plantsById[pot.plantId];
@@ -217,9 +218,14 @@ export function TerraceGridPlanner() {
       }
     }
 
+    const resolvedWetKg =
+      pots.length > 0 && planResult?.wet_weight_kg !== undefined
+        ? planResult.wet_weight_kg
+        : Math.round(wetKg * 10) / 10;
+
     const areaSqft = SIZE_CONFIG[terraceSize].areaSqft;
-    const loadUnderPots = potFootprintSqft > 0 ? Number((wetKg / potFootprintSqft).toFixed(1)) : 0;
-    const avgOverTerrace = Number((wetKg / areaSqft).toFixed(1));
+    const loadUnderPots = potFootprintSqft > 0 ? Number((resolvedWetKg / potFootprintSqft).toFixed(1)) : 0;
+    const avgOverTerrace = Number((resolvedWetKg / areaSqft).toFixed(1));
     const sunScorePct =
       fullSunCount > 0
         ? Math.round(((fullSunCount - shadedFullSun.length) / fullSunCount) * 100)
@@ -237,7 +243,7 @@ export function TerraceGridPlanner() {
         : 6.5;
 
     return {
-      wetKg: Math.round(wetKg),
+      wetKg: Math.round(resolvedWetKg * 10) / 10,
       loadUnderPots,
       avgOverTerrace,
       avgSunHours,
@@ -245,7 +251,7 @@ export function TerraceGridPlanner() {
       areaSqft,
       shadedFullSun,
     };
-  }, [pots, containersById, plantsById, shadeEdge, sunTime, terraceSize]);
+  }, [pots, containersById, plantsById, planResult?.wet_weight_kg, shadeEdge, sunTime, terraceSize]);
 
   const handlePotClick = (uid: string) => {
     if (!selectedUid) {
@@ -301,8 +307,8 @@ export function TerraceGridPlanner() {
 
   const selectedPotIdx = selectedUid ? pots.findIndex((p) => p.uid === selectedUid) : -1;
   const selectedContainerWeightKg = selectedContainer
-    ? Math.round((selectedContainer.volume_liters ?? 18) * 1.35)
-    : 24;
+    ? Math.round((selectedContainer.volume_liters ?? 18) * 1.07 + 0.25)
+    : 20;
   const selectedInShade =
     selectedPot && selectedPlant
       ? selectedPlant.sun === 'full' &&
@@ -317,10 +323,10 @@ export function TerraceGridPlanner() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Clean Inline Toolbar + Compact Stat Summary (Osmo Filterable Canvas Style) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-3">
+      {/* Clean 2-Row Canvas Toolbar: Row 1 = Size + Shade | Row 2 = Telemetry + Sun Time + Reset */}
+      <div className="flex flex-col gap-2 pb-2.5 border-b border-border">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <SegmentedControl
             ariaLabel="Terrace size"
             value={terraceSize}
@@ -361,68 +367,75 @@ export function TerraceGridPlanner() {
               );
             })}
           </div>
-
-          {shadeEdge !== 'open' && (
-            <div className="inline-flex items-center gap-1 p-1 rounded-full bg-raised border border-border">
-              {SUN_TIMES.map((st) => {
-                const isActiveTime = sunTime === st.id;
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => setSunTime(st.id)}
-                    className={`relative h-8 px-2.5 rounded-full font-mono text-[11px] transition-colors ${
-                      isActiveTime
-                        ? 'text-text-primary font-bold'
-                        : 'text-text-muted hover:text-text-primary'
-                    }`}
-                  >
-                    {isActiveTime && (
-                      <m.span
-                        layoutId={shouldReduceMotion ? undefined : 'grid-suntime-pill'}
-                        transition={{ type: 'spring', stiffness: 440, damping: 32 }}
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-full bg-surface border border-border"
-                      />
-                    )}
-                    <span className="relative z-10">{st.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
 
-        {/* Compact Telemetry Strip + Auto-Arrange */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="px-2.5 py-1 rounded-full bg-surface border border-border font-mono text-[11px] font-bold text-secondary tabular-nums">
-            {metrics.sunScorePct}% sun fit
-          </span>
-          <span className="px-2.5 py-1 rounded-full bg-surface border border-border font-mono text-[11px] font-bold text-text-primary tabular-nums">
-            ~<AnimatedNumber value={metrics.wetKg} /> kg wet
-          </span>
-          <span className={`px-2.5 py-1 rounded-full font-label text-[11px] font-semibold ${loadStatus.tone}`}>
-            {loadStatus.label}
-          </span>
-          {metrics.shadedFullSun.length > 0 ? (
-            <button
-              type="button"
-              onClick={handleResetLayout}
-              className="h-8 px-3 rounded-full bg-primary text-on-primary font-label text-[11.5px] font-semibold inline-flex items-center gap-1 hover:bg-primary-hover transition-colors"
-            >
-              <MaterialIcon name="auto_fix_high" size={14} />
-              <span>Fix {metrics.shadedFullSun.length} shaded</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleResetLayout}
-              className="h-8 px-3 rounded-full bg-surface border border-border hover:border-primary font-label text-[11.5px] text-text-primary inline-flex items-center gap-1 transition-colors"
-            >
-              <MaterialIcon name="restart_alt" size={14} />
-              <span>Reset</span>
-            </button>
-          )}
+        {/* Compact Telemetry Strip + Sun Time + Right-Aligned Reset */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="flex flex-wrap items-center gap-3 text-[12px]">
+            <span className="font-mono font-bold text-secondary tabular-nums">
+              {metrics.sunScorePct}% sun fit
+            </span>
+            <span className="text-border" aria-hidden="true">·</span>
+            <span className="font-mono font-bold text-text-primary tabular-nums">
+              ~<AnimatedNumber value={metrics.wetKg} /> kg wet
+            </span>
+            <span className="text-border" aria-hidden="true">·</span>
+            <span className={`font-label font-semibold ${loadStatus.tone}`}>
+              {loadStatus.label}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 ml-auto">
+            {shadeEdge !== 'open' && (
+              <div className="inline-flex items-center gap-1 p-0.5 rounded-full bg-raised border border-border">
+                {SUN_TIMES.map((st) => {
+                  const isActiveTime = sunTime === st.id;
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setSunTime(st.id)}
+                      className={`relative h-7 px-2.5 rounded-full font-mono text-[11px] transition-colors ${
+                        isActiveTime
+                          ? 'text-text-primary font-bold'
+                          : 'text-text-muted hover:text-text-primary'
+                      }`}
+                    >
+                      {isActiveTime && (
+                        <m.span
+                          layoutId={shouldReduceMotion ? undefined : 'grid-suntime-pill'}
+                          transition={{ type: 'spring', stiffness: 440, damping: 32 }}
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-full bg-surface border border-border"
+                        />
+                      )}
+                      <span className="relative z-10">{st.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {metrics.shadedFullSun.length > 0 ? (
+              <button
+                type="button"
+                onClick={handleResetLayout}
+                className="h-8 px-3 rounded-full bg-primary text-on-primary font-label text-[11.5px] font-semibold inline-flex items-center gap-1 hover:bg-primary-hover transition-colors"
+              >
+                <MaterialIcon name="auto_fix_high" size={14} />
+                <span>Fix {metrics.shadedFullSun.length} shaded</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleResetLayout}
+                className="h-8 px-3 rounded-full bg-raised border border-border hover:border-primary font-label text-[11.5px] font-medium text-text-primary inline-flex items-center gap-1 transition-colors"
+              >
+                <MaterialIcon name="restart_alt" size={14} />
+                <span>Reset</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -453,7 +466,7 @@ export function TerraceGridPlanner() {
           />
 
           {/* Dimension Ruler Badge */}
-          <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-bg/90 border border-border font-mono text-[10.5px] text-text-muted">
+          <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-full bg-bg/95 backdrop-blur-sm border border-border shadow-soft font-mono text-[10.5px] text-text-primary">
             {cfg.widthFt} ft × {cfg.depthFt} ft · {cfg.areaSqft} sq ft · {metrics.avgOverTerrace} kg/ft²
           </div>
 
@@ -469,7 +482,7 @@ export function TerraceGridPlanner() {
                   'linear-gradient(180deg, rgba(19,69,64,0.22) 0%, rgba(19,69,64,0.04) 100%)',
               }}
             >
-              <span className="px-2.5 py-0.5 rounded-full bg-surface border border-border font-mono text-[10.5px] text-secondary">
+              <span className="px-2.5 py-0.5 rounded-full bg-bg/95 backdrop-blur-sm border border-border shadow-soft font-mono text-[10.5px] font-medium text-secondary">
                 Wall Shade ({sunTime === 'noon' ? 'narrow at noon' : '3–4h sun'})
               </span>
             </m.div>
@@ -485,14 +498,14 @@ export function TerraceGridPlanner() {
                   'linear-gradient(90deg, rgba(19,69,64,0.22) 0%, rgba(19,69,64,0.04) 100%)',
               }}
             >
-              <span className="px-2.5 py-0.5 rounded-full bg-surface border border-border font-mono text-[10.5px] text-secondary -rotate-90 whitespace-nowrap">
+              <span className="px-2.5 py-0.5 rounded-full bg-bg/95 backdrop-blur-sm border border-border shadow-soft font-mono text-[10.5px] font-medium text-secondary -rotate-90 whitespace-nowrap">
                 West Shade
               </span>
             </m.div>
           )}
 
           {/* Drain Corner Zone */}
-          <div className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-bg/90 border border-border font-mono text-[10.5px] text-text-muted inline-flex items-center gap-1.5">
+          <div className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-bg/95 backdrop-blur-sm border border-border shadow-soft font-mono text-[10.5px] text-text-primary inline-flex items-center gap-1.5">
             <MaterialIcon name="water_drop" size={13} className="text-secondary" />
             <span>Drain corner · keep clear</span>
           </div>
@@ -500,12 +513,12 @@ export function TerraceGridPlanner() {
           {/* Empty Canvas Prompt */}
           {pots.length === 0 && (
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">
-              <div className="rounded-2xl bg-raised/90 border border-border px-5 py-4 max-w-sm">
+              <div className="rounded-2xl bg-bg/95 backdrop-blur-sm border border-border shadow-medium px-6 py-5 max-w-sm">
                 <p className="font-title text-[15px] font-bold text-text-primary">
                   Your terrace canvas is empty
                 </p>
                 <p className="font-body text-[12.5px] text-text-muted mt-1">
-                  Use the starter bar above to auto-build, slide your budget, or add a pack.
+                  Search crops above, pick a preset, or click Custom Pick to start placing pots.
                 </p>
               </div>
             </div>

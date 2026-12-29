@@ -93,3 +93,11 @@ class OtpCodeRecord(SQLModel, table=True):
     expires_at: float
     failed_attempts: int = Field(default=0)
     updated_at: Optional[datetime] = Field(default_factory=_utc_now)
+
+
+class AuthRateLimitRecord(SQLModel, table=True):
+    __tablename__ = "auth_rate_limits"
+
+    rate_key: str = Field(primary_key=True)
+    timestamps: list[float] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    updated_at: Optional[datetime] = Field(default_factory=_utc_now)

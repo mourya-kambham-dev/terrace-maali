@@ -140,8 +140,10 @@ function BasicsDeckContent({ embedded = false, initialTopic = 'sun' }: BasicsDec
     SOIL_LABELS[soilPreset]
   } · ${buyingChecklist.length} ${buyingChecklist.length === 1 ? 'Item' : 'Items'} Ready`;
 
+  const RootTag = embedded ? 'div' : 'main';
+
   return (
-    <div
+    <RootTag
       className={
         embedded
           ? 'w-full flex flex-col gap-4'
@@ -365,6 +367,7 @@ function BasicsDeckContent({ embedded = false, initialTopic = 'sun' }: BasicsDec
           <div
             className="w-full h-1.5 rounded-full bg-progress-track overflow-hidden"
             role="progressbar"
+            aria-label="Basics guide progress"
             aria-valuenow={activeIndex + 1}
             aria-valuemin={1}
             aria-valuemax={GUIDE_SECTIONS.length}
@@ -399,7 +402,7 @@ function BasicsDeckContent({ embedded = false, initialTopic = 'sun' }: BasicsDec
           </div>
         </footer>
       </div>
-    </div>
+    </RootTag>
   );
 }
 

@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     };
     window.addEventListener('terracemaali:unauthorized', onUnauthorized);
-    return () => window.removeEventListener('terraceMaali:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('terracemaali:unauthorized', onUnauthorized);
   }, []);
 
   const value = useMemo<AuthContextValue>(() => {
