@@ -290,15 +290,33 @@ export interface SendOtpResponse {
   expires_in_minutes: number;
 }
 
+export type PlanStatus = 'draft' | 'shopping' | 'active' | 'archived';
+
+export interface TerracePlacement {
+  plant_id: string;
+  container_id: string;
+  sunlight_band: SunlightBand;
+  x_pct: number;
+  y_pct: number;
+}
+
+export interface TerraceLayout {
+  size: 'balcony' | 'medium' | 'terrace';
+  shade_edge: 'open' | 'top' | 'left';
+  placements: TerracePlacement[];
+}
+
 export interface SavedPlanRecord {
   id: string;
   savedAt: string;
   userEmail: string;
+  status?: PlanStatus;
   startMode: StartMode;
   budgetTier: BudgetTier;
   sunlightBand: SunlightBand;
   selectedPlants: Record<PlantId, number>;
   potOverrides?: Record<PlantId, string>;
+  layout?: TerraceLayout;
   plan: PlanResponseData;
 }
 
@@ -449,9 +467,13 @@ export interface CareLogItem {
 
 export interface GardenPot {
   id: string;
+  plan_id?: string | null;
   plant_id: string;
   plant_name: string;
   container_id: string;
+  sunlight_band?: SunlightBand | string;
+  x_pct?: number | null;
+  y_pct?: number | null;
   nickname?: string | null;
   planted_at: string;
   days_since_planted: number;
@@ -468,6 +490,10 @@ export interface GardenPot {
 export interface CreatePotPayload {
   plant_id: string;
   container_id: string;
+  plan_id?: string;
+  sunlight_band?: SunlightBand;
+  x_pct?: number;
+  y_pct?: number;
   nickname?: string;
   planted_at?: string;
   stage?: PotStage;
@@ -477,10 +503,25 @@ export interface CreatePotPayload {
 export interface UpdatePotPayload {
   nickname?: string;
   stage?: PotStage;
+  sunlight_band?: SunlightBand;
+  x_pct?: number;
+  y_pct?: number;
   notes?: string;
 }
 
 export interface CreateCareLogPayload {
   action: CareAction;
   notes?: string;
+}
+
+export interface BatchCarePayload {
+  pot_ids: string[];
+  action: CareAction;
+  notes?: string;
+}
+
+export interface ActivatePlanResponse {
+  plan: SavedPlanRecord;
+  pots: GardenPot[];
+  created_count: number;
 }

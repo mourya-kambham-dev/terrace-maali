@@ -210,7 +210,7 @@ export function LandingPage({
       transition: { duration: 0.55, ease: EASE_OUT },
     };
 
-  const enableDesktopScroll = isDesktop && !shouldReduceMotion;
+  const enableScroll = !shouldReduceMotion;
 
   return (
     <div className="w-full bg-page">
@@ -224,15 +224,15 @@ export function LandingPage({
       >
         <ParallaxSection
           nextSectionRef={page2SectionRef}
-          yOffset={isDesktop ? 220 : 0}
-          overlayOpacity={isDesktop ? 0.38 : 0}
+          yOffset={isDesktop ? 220 : 110}
+          overlayOpacity={isDesktop ? 0.38 : 0.28}
         >
         <div className="relative overflow-hidden min-h-[100dvh] w-full flex flex-col justify-center">
           <m.img
             src={COVER_HERO_IMAGE}
             alt="Potted plants on a sunlit rooftop terrace"
             loading="eager"
-            style={enableDesktopScroll ? { y: heroImgYRaw } : undefined}
+            style={enableScroll ? { y: heroImgYRaw } : undefined}
             className="absolute inset-0 w-full h-full object-cover"
           />
           <div
@@ -300,8 +300,8 @@ export function LandingPage({
       >
         <ParallaxSection
           nextSectionRef={safetySectionRef}
-          yOffset={isDesktop ? 220 : 0}
-          overlayOpacity={isDesktop ? 0.28 : 0}
+          yOffset={isDesktop ? 220 : 110}
+          overlayOpacity={isDesktop ? 0.28 : 0.22}
         >
         <div className="min-h-[100dvh] w-full flex items-center">
         <div className="w-full max-w-6xl mx-auto px-5 sm:px-8 py-14 sm:py-16 lg:py-20">
@@ -495,8 +495,8 @@ export function LandingPage({
       >
         <ParallaxSection
           nextSectionRef={page4SectionRef}
-          yOffset={isDesktop ? 220 : 0}
-          overlayOpacity={isDesktop ? 0.35 : 0}
+          yOffset={isDesktop ? 220 : 110}
+          overlayOpacity={isDesktop ? 0.35 : 0.25}
         >
         <div className="relative min-h-[100dvh] w-full flex items-center overflow-hidden">
         {/* Orchid-inspired organic SVG clipPath definition for Desktop */}
@@ -594,7 +594,7 @@ export function LandingPage({
               </m.div>
 
               <m.div
-                style={enableDesktopScroll ? { y: specsParallaxY } : undefined}
+                style={enableScroll ? { y: specsParallaxY } : undefined}
                 initial={shouldReduceMotion || isDesktop ? false : { opacity: 0, y: 18 }}
                 whileInView={isDesktop ? undefined : { opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 'some' }}

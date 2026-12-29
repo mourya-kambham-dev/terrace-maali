@@ -3,12 +3,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCurrency } from '../context/CurrencyContext';
 import { usePlanner } from '../context/PlannerContext';
 import { PLANT_VISUALS } from '../data/plantPhotos';
-import { CityId, PlantFilter, PlantId, Season, SunlightBand, WorkedExample } from '../types/garden';
+import { PlantFilter, PlantId, SunlightBand, WorkedExample } from '../types/garden';
 import { MaterialIcon } from './MaterialIcon';
 import { SlideTextButton, SlidingNumber } from './motion';
 import { filterPlantsList, PlantSearchFilterBar } from './PlantSearchFilterBar';
 import { PlantVisualThumb } from './PlantVisualThumb';
-import { SmooothySlider } from './SmooothySlider';
+import { TerraceStarterBar } from './TerraceStarterBar';
 import { Button, SheetDrawer } from './ui';
 
 const QUICK_START_BUNDLES: {
@@ -91,12 +91,7 @@ export function WorkedExamplesSection({
     startMode,
     sunlightBand,
     season,
-    city,
-    cities,
-    setStartMode,
     setSunlightBand,
-    setSeason,
-    setCity,
     togglePlant,
     changeQuantity,
     applyPreset,
@@ -106,9 +101,9 @@ export function WorkedExamplesSection({
   const { formatWhole } = useCurrency();
   const shouldReduceMotion = useReducedMotion();
   const [activeId, setActiveId] = useState<string>('');
-  const [presetFilter, setPresetFilter] = useState<'all' | 'full' | 'partial' | 'easy'>('all');
   const [tabDirection, setTabDirection] = useState<number>(1);
   const [expandedPlantIdx, setExpandedPlantIdx] = useState<number | null>(null);
+  const [accordionPage, setAccordionPage] = useState<number>(0);
   const [hasOwnPots, setHasOwnPots] = useState<boolean>(false);
   const [plantDrawerOpen, setPlantDrawerOpen] = useState<boolean>(false);
   const [activeFilter, setActiveFilter] = useState<PlantFilter>('all');
@@ -190,20 +185,6 @@ export function WorkedExamplesSection({
     })),
   ];
 
-  const filteredPresets = unifiedPresets.filter((p) => {
-    if (presetFilter === 'all') return true;
-    if (presetFilter === 'full') return p.sunlight === 'full';
-    if (presetFilter === 'partial') return p.sunlight === 'partial' || p.sunlight === 'shade';
-    if (presetFilter === 'easy') return p.potCount <= 4;
-    return true;
-  });
-
-  const visiblePresets = filteredPresets.length > 0 ? filteredPresets : unifiedPresets;
-  const activePresetIdx = Math.max(
-    0,
-    visiblePresets.findIndex((p) => p.id === (activeId || visiblePresets[0]?.id))
-  );
-
   const selectSetup = (id: string) => {
     const prevIdx = unifiedPresets.findIndex((p) => p.id === (activeId || unifiedPresets[0]?.id));
     const nextIdx = unifiedPresets.findIndex((p) => p.id === id);
@@ -256,9 +237,9 @@ export function WorkedExamplesSection({
 
   const savingsText = formatWhole(savingsVsPremixed);
 
-  // Up to 4 real plant photos for the interactive Image Accordion (live selection in full mode)
+  // Real plant photos for the interactive Image Accordion (paged 4 at a time + full crop strip below)
   const sourceEntries = !compact && selectedEntries.length > 0 ? selectedEntries : active.plants;
-  const accordionPlants = sourceEntries.slice(0, 4).map((entry) => {
+  const allAccordionPlants = sourceEntries.map((entry) => {
     const plantObj = plantMap.get(entry.plant_id);
     const label = plantObj?.name.en ?? entry.plant_id.replace(/_/g, ' ');
     const cid = entry.container_id || plantObj?.recommended_container_id;
@@ -274,6 +255,10 @@ export function WorkedExamplesSection({
       categoryLabel: visual?.categoryLabel,
     };
   });
+  const totalPages = Math.max(1, Math.ceil(allAccordionPlants.length / 4));
+  const safePage = Math.min(accordionPage, totalPages - 1);
+  const pageStart = safePage * 4;
+  const accordionPlants = allAccordionPlants.slice(pageStart, pageStart + 4);
 
   if (compact) {
     return (
@@ -340,169 +325,16 @@ export function WorkedExamplesSection({
               Pick your terrace plants &amp; setup
             </h1>
             <p className="t-stagger-line t-stagger-line--2 font-body text-[14px] sm:text-[15px] text-text-muted leading-snug max-w-2xl">
-              Pick a preset or open Browse &amp; Add Plants to customize crops and pot counts—check live soil weights and fair nursery rates before opening your plan.
+              Use the starter bar below to auto-build, slide your budget, or mix add-on packs—and check live soil weights before opening your planner.
             </p>
           </div>
 
-          {/* jiro.build Segmented Filter Strip + Browse & Add Plants */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div
-              role="group"
-              aria-label="Filter starter setups"
-              className="inline-flex p-1 rounded-full bg-raised border border-border overflow-x-auto max-w-full"
-            >
-              {(
-                [
-                  { id: 'all', label: 'All Setups' },
-                  { id: 'full', label: 'Full Sun' },
-                  { id: 'partial', label: 'Partial / Shade' },
-                  { id: 'easy', label: 'Small (≤4 pots)' },
-                ] as const
-              ).map((pill) => {
-                const isActive = presetFilter === pill.id;
-                return (
-                  <button
-                    key={pill.id}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => {
-                      setPresetFilter(pill.id);
-                      const nextList = unifiedPresets.filter((p) => {
-                        if (pill.id === 'all') return true;
-                        if (pill.id === 'full') return p.sunlight === 'full';
-                        if (pill.id === 'partial') return p.sunlight === 'partial' || p.sunlight === 'shade';
-                        return p.potCount <= 4;
-                      });
-                      if (nextList[0] && nextList[0].id !== activeId) {
-                        selectSetup(nextList[0].id);
-                      }
-                    }}
-                    className={`relative h-9 px-3.5 sm:px-5 rounded-full whitespace-nowrap font-label text-[12px] sm:text-[13px] transition-colors ${
-                      isActive
-                        ? 'font-semibold text-on-primary'
-                        : 'font-medium text-text-muted hover:text-text-primary'
-                    }`}
-                  >
-                    {isActive && (
-                      <m.span
-                        layoutId="worked-filter-pill"
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-full bg-primary"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span className="relative z-10">{pill.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setPlantDrawerOpen(true)}
-              className="group relative overflow-hidden shrink-0 min-h-[42px] px-4 py-2 rounded-full bg-surface border border-border hover:border-primary text-text-primary font-label text-[13px] inline-flex items-center gap-2.5 transition-colors active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              <span className="w-2 h-2 rounded-full bg-primary transition-transform duration-200 group-hover:scale-125" />
-              <span>Browse &amp; Add Plants</span>
-              {totalSelectedPots > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-primary text-on-primary font-mono text-[11px] font-bold tabular-nums">
-                  {totalSelectedPots}
-                </span>
-              )}
-              <MaterialIcon
-                name="arrow_forward"
-                size={15}
-                className="text-text-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-primary"
-              />
-            </button>
-          </div>
-
-          {/* smooothy.federic.ooo Center-Snapping Preset Deck + jiro.build Card Framing */}
-          <SmooothySlider
-            itemCount={visiblePresets.length}
-            activeIndex={activePresetIdx}
-            onSlideChange={(idx) => {
-              const target = visiblePresets[idx];
-              if (target && target.id !== activeId) {
-                selectSetup(target.id);
-              }
-            }}
-          >
-            {(currentSlide) =>
-              visiblePresets.map((preset, idx) => {
-                const isSelected = idx === currentSlide;
-                const leadPlantId = preset.plantIds[0];
-                const leadPhoto = leadPlantId ? PLANT_VISUALS[leadPlantId]?.photoUrl : undefined;
-                const sunLabel =
-                  preset.sunlight === 'full'
-                    ? '6+ hrs sun'
-                    : preset.sunlight === 'partial'
-                      ? '3–5 hrs sun'
-                      : '<3 hrs shade';
-                return (
-                  <div
-                    key={preset.id}
-                    className="shrink-0 w-[80%] md:w-[44%] px-1.5"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => selectSetup(preset.id)}
-                      aria-pressed={isSelected}
-                      className={`block w-full text-left rounded-xl overflow-hidden transition-all duration-200 bg-surface ${
-                        isSelected
-                          ? 'border-2 border-primary opacity-100'
-                          : 'border border-border opacity-75 hover:opacity-100'
-                      }`}
-                    >
-                      {/* Top Header Bar (jiro.build card pattern) */}
-                      <div className="px-3.5 py-2.5 flex items-center justify-between gap-2 border-b border-border">
-                        <div className="min-w-0">
-                          <div className="font-title text-[13.5px] font-semibold text-text-primary truncate">
-                            {preset.title}
-                          </div>
-                          <div className="font-body text-[11.5px] text-text-muted truncate">
-                            {preset.plantIds.length} crops · {preset.potCount} pots
-                          </div>
-                        </div>
-                        <span
-                          className={`shrink-0 px-2 py-0.5 rounded-full font-mono text-[10.5px] font-bold tabular-nums ${
-                            isSelected
-                              ? 'bg-primary text-on-primary'
-                              : 'bg-raised text-text-muted'
-                          }`}
-                        >
-                          {isSelected ? 'Active' : `${preset.potCount}p`}
-                        </span>
-                      </div>
-
-                      {/* 16:9 Thumbnail Area (jiro.build aspect-video) */}
-                      <div className="relative aspect-video overflow-hidden bg-raised">
-                        {leadPhoto && (
-                          <img
-                            src={leadPhoto}
-                            alt={preset.title}
-                            loading="lazy"
-                            className="absolute inset-0 w-full h-full object-cover object-center"
-                          />
-                        )}
-                        <div
-                          className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none"
-                          aria-hidden="true"
-                        />
-                        <span className="absolute bottom-2.5 right-2.5 z-10 px-2.5 py-0.5 rounded-full bg-black/65 text-white font-label text-[11px] font-medium pointer-events-none">
-                          {sunLabel}
-                        </span>
-                      </div>
-                    </button>
-                  </div>
-                );
-              })
-            }
-          </SmooothySlider>
+          {/* 2+3+4: Intent Command Bar + Goal Slider + Composable Add-On Packs */}
+          <TerraceStarterBar onOpenPicker={() => setPlantDrawerOpen(true)} />
         </header>
 
         {/* Unified 2-Column Stage: Image Accordion + Shimmer Savings (Left) | Card-Free Nursery Estimate (Right) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
           {/* Left 7 cols */}
           <div className="lg:col-span-7 flex flex-col gap-6">
             {/* Interactive Image Accordion (zero-flash directional cross-slide) */}
@@ -603,6 +435,39 @@ export function WorkedExamplesSection({
               </AnimatePresence>
             </div>
 
+            {/* Paging controls when > 4 crops selected */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  aria-label="Previous plants"
+                  disabled={safePage === 0}
+                  onClick={() => {
+                    setAccordionPage((p) => Math.max(0, p - 1));
+                    setExpandedPlantIdx(null);
+                  }}
+                  className="w-7 h-7 rounded-full bg-raised border border-border hover:border-primary disabled:opacity-40 inline-flex items-center justify-center"
+                >
+                  <MaterialIcon name="chevron_left" size={16} />
+                </button>
+                <span className="font-mono text-[11px] text-text-muted tabular-nums">
+                  {pageStart + 1}–{Math.min(pageStart + 4, allAccordionPlants.length)} / {allAccordionPlants.length}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Next plants"
+                  disabled={safePage >= totalPages - 1}
+                  onClick={() => {
+                    setAccordionPage((p) => Math.min(totalPages - 1, p + 1));
+                    setExpandedPlantIdx(null);
+                  }}
+                  className="w-7 h-7 rounded-full bg-raised border border-border hover:border-primary disabled:opacity-40 inline-flex items-center justify-center"
+                >
+                  <MaterialIcon name="chevron_right" size={16} />
+                </button>
+              </div>
+            )}
+
             {/* DIY vs. Ready Mix Savings Visual with Shimmer Text */}
             <div className="pt-1 flex flex-col gap-3.5">
               {savingsVsPremixed > 0 && (
@@ -656,7 +521,7 @@ export function WorkedExamplesSection({
           </div>
 
           {/* Right 5 cols: Dark-Botanical Flexible Nursery Estimate */}
-          <aside className="lg:col-span-5 lg:sticky lg:top-20 relative overflow-hidden rounded-3xl bg-hero-bg text-hero-text p-6 sm:p-7 shadow-xl flex flex-col gap-5">
+          <aside className="lg:col-span-5 h-full relative overflow-hidden rounded-3xl bg-hero-bg text-hero-text p-6 sm:p-7 shadow-xl flex flex-col justify-between gap-5">
             <div
               className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-black/25 pointer-events-none"
               aria-hidden="true"
@@ -680,93 +545,6 @@ export function WorkedExamplesSection({
                   {savingsPct}% cheaper
                 </span>
               )}
-            </div>
-
-            {/* Flexible "Have own pots?" toggle + Sunlight & City/Season */}
-            <div className="relative z-10 flex flex-col gap-2.5">
-              {canToggleOwnPots && (
-                <div className="inline-flex p-1 rounded-full bg-black/20 self-start">
-                  <button
-                    type="button"
-                    onClick={() => setStartMode('scratch')}
-                    className={`min-h-[36px] px-3.5 py-1.5 rounded-full font-label text-[12.5px] transition-colors ${!usingOwnPots
-                      ? 'bg-white/15 text-hero-text'
-                      : 'text-hero-muted hover:text-hero-text'
-                      }`}
-                  >
-                    Need new bags
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStartMode('existing')}
-                    className={`min-h-[36px] px-3.5 py-1.5 rounded-full font-label text-[12.5px] transition-colors ${usingOwnPots
-                      ? 'bg-white/15 text-hero-text'
-                      : 'text-hero-muted hover:text-hero-text'
-                      }`}
-                  >
-                    Already have pots
-                  </button>
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex p-0.5 rounded-full bg-black/20">
-                  {(
-                    [
-                      { id: 'full', label: 'Sunny 6+h' },
-                      { id: 'partial', label: 'Medium 3–5h' },
-                      { id: 'shade', label: 'Shady <3h' },
-                    ] as { id: SunlightBand; label: string }[]
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setSunlightBand(opt.id)}
-                      className={`min-h-[36px] px-3 py-1.5 rounded-full font-label text-[12px] transition-colors ${sunlightBand === opt.id
-                        ? 'bg-white/18 text-hero-text'
-                        : 'text-hero-muted hover:text-hero-text'
-                        }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-
-                <select
-                  aria-label="City climate"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value as CityId)}
-                  className="min-h-[38px] px-3 py-1.5 rounded-full bg-black/25 border border-white/15 font-label text-[12px] text-hero-text focus:outline-none"
-                >
-                  {(cities.length > 0
-                    ? cities
-                    : [
-                      { id: 'bengaluru', name: 'Bengaluru' },
-                      { id: 'delhi', name: 'Delhi NCR' },
-                      { id: 'mumbai', name: 'Mumbai' },
-                      { id: 'chennai', name: 'Chennai' },
-                      { id: 'hyderabad', name: 'Hyderabad' },
-                      { id: 'pune', name: 'Pune' },
-                      { id: 'kolkata', name: 'Kolkata' },
-                    ]
-                  ).map((c) => (
-                    <option key={c.id} value={c.id} className="text-black">
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  aria-label="Planting season"
-                  value={season}
-                  onChange={(e) => setSeason(e.target.value as Season)}
-                  className="min-h-[38px] px-3 py-1.5 rounded-full bg-black/25 border border-white/15 font-label text-[12px] text-hero-text focus:outline-none"
-                >
-                  <option value="summer" className="text-black">Summer</option>
-                  <option value="monsoon" className="text-black">Monsoon</option>
-                  <option value="winter" className="text-black">Winter</option>
-                </select>
-              </div>
             </div>
 
             {/* Uncompressed Containers & 3-Col Soil Mix */}

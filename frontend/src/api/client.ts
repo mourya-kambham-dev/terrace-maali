@@ -1,8 +1,10 @@
 import {
+  ActivatePlanResponse,
   ApiContainer,
   ApiPlant,
   AuthResponse,
   BasicsResponse,
+  BatchCarePayload,
   CareDiagnosePayload,
   CareDiagnoseResponse,
   CareSymptom,
@@ -16,10 +18,12 @@ import {
   OptimizePlanResponse,
   PlanRequestPayload,
   PlanResponseData,
+  PlanStatus,
   PriceBenchmark,
   SavedPlanRecord,
   Season,
   SendOtpResponse,
+  TerraceLayout,
   UpdatePotPayload,
   WorkedExample,
 } from '../types/garden';
@@ -258,15 +262,31 @@ export function logPotCare(
   });
 }
 
+export function logBatchCare(
+  token: string,
+  payload: BatchCarePayload
+): Promise<GardenPot[]> {
+  return requestJson<GardenPot[]>('/api/garden/care/batch', 'Failed to log batch care', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
 interface ApiSavedPlanItem {
   id: string;
   saved_at: string;
   user_email: string;
+  status?: PlanStatus;
   start_mode: SavedPlanRecord['startMode'];
   budget_tier: SavedPlanRecord['budgetTier'];
   sunlight_band: SavedPlanRecord['sunlightBand'];
   selected_plants: Record<string, number>;
   pot_overrides?: Record<string, string>;
+  layout?: TerraceLayout;
   plan_payload: SavedPlanRecord['plan'];
 }
 
@@ -275,11 +295,13 @@ function mapApiSavedPlan(item: ApiSavedPlanItem): SavedPlanRecord {
     id: item.id,
     savedAt: item.saved_at,
     userEmail: item.user_email,
+    status: item.status ?? 'draft',
     startMode: item.start_mode,
     budgetTier: item.budget_tier,
     sunlightBand: item.sunlight_band,
     selectedPlants: item.selected_plants,
     potOverrides: item.pot_overrides,
+    layout: item.layout,
     plan: item.plan_payload,
   };
 }
@@ -307,16 +329,66 @@ export async function createSavedPlan(
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
+        status: record.status ?? 'draft',
         start_mode: record.startMode,
         budget_tier: record.budgetTier,
         sunlight_band: record.sunlightBand,
         selected_plants: record.selectedPlants,
         pot_overrides: record.potOverrides ?? {},
+        layout: record.layout ?? {},
         plan_payload: record.plan,
       }),
     }
   );
   return mapApiSavedPlan(created);
+}
+
+export async function updateSavedPlan(
+  token: string,
+  planId: string,
+  patch: Partial<Omit<SavedPlanRecord, 'id' | 'savedAt' | 'userEmail'>>
+): Promise<SavedPlanRecord> {
+  const updated = await requestJson<ApiSavedPlanItem>(
+    `/api/garden/plans/${planId}`,
+    'Failed to update saved plan',
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        ...(patch.status !== undefined ? { status: patch.status } : {}),
+        ...(patch.startMode !== undefined ? { start_mode: patch.startMode } : {}),
+        ...(patch.budgetTier !== undefined ? { budget_tier: patch.budgetTier } : {}),
+        ...(patch.sunlightBand !== undefined ? { sunlight_band: patch.sunlightBand } : {}),
+        ...(patch.selectedPlants !== undefined ? { selected_plants: patch.selectedPlants } : {}),
+        ...(patch.potOverrides !== undefined ? { pot_overrides: patch.potOverrides } : {}),
+        ...(patch.layout !== undefined ? { layout: patch.layout } : {}),
+        ...(patch.plan !== undefined ? { plan_payload: patch.plan } : {}),
+      }),
+    }
+  );
+  return mapApiSavedPlan(updated);
+}
+
+export async function activateSavedPlan(
+  token: string,
+  planId: string
+): Promise<ActivatePlanResponse> {
+  const res = await requestJson<{
+    plan: ApiSavedPlanItem;
+    pots: GardenPot[];
+    created_count: number;
+  }>(`/api/garden/plans/${planId}/activate`, 'Failed to activate terrace plan', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return {
+    plan: mapApiSavedPlan(res.plan),
+    pots: res.pots,
+    created_count: res.created_count,
+  };
 }
 
 export async function deleteSavedPlanApi(token: string, planId: string): Promise<void> {

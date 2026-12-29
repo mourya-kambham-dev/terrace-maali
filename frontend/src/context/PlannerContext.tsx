@@ -9,6 +9,7 @@ import React, {
   useState,
 } from 'react';
 import {
+  activateSavedPlan,
   calculatePlan,
   createSavedPlan,
   fetchCities,
@@ -18,9 +19,11 @@ import {
   fetchPriceBenchmarks,
   fetchSavedPlans,
   fetchWorkedExamples,
+  updateSavedPlan,
 } from '../api/client';
 import { useAuth } from './AuthContext';
 import {
+  ActivatePlanResponse,
   ApiContainer,
   ApiPlant,
   BudgetTier,
@@ -35,11 +38,18 @@ import {
   Season,
   StartMode,
   SunlightBand,
+  TerraceLayout,
   UnitCostOverrides,
   WorkedExample,
 } from '../types/garden';
 
 const DRAFT_STORAGE_KEY = 'terraceMaali_draft_v1';
+
+const DEFAULT_TERRACE_LAYOUT: TerraceLayout = {
+  size: 'medium',
+  shade_edge: 'top',
+  placements: [],
+};
 
 interface DraftState {
   startMode: StartMode;
@@ -50,6 +60,7 @@ interface DraftState {
   selectedPlants: Record<PlantId, number>;
   potOverrides: Record<PlantId, string>;
   unitCosts: UnitCostOverrides;
+  terraceLayout: TerraceLayout;
 }
 
 const DEFAULT_DRAFT: DraftState = {
@@ -61,6 +72,7 @@ const DEFAULT_DRAFT: DraftState = {
   selectedPlants: {},
   potOverrides: {},
   unitCosts: {},
+  terraceLayout: DEFAULT_TERRACE_LAYOUT,
 };
 
 function loadDraft(): DraftState {
@@ -77,6 +89,7 @@ function loadDraft(): DraftState {
       selectedPlants: parsed.selectedPlants ?? DEFAULT_DRAFT.selectedPlants,
       potOverrides: parsed.potOverrides ?? {},
       unitCosts: parsed.unitCosts ?? {},
+      terraceLayout: parsed.terraceLayout ?? DEFAULT_TERRACE_LAYOUT,
     };
   } catch {
     return DEFAULT_DRAFT;
@@ -100,6 +113,9 @@ interface PlannerContextValue {
   selectedPlants: Record<PlantId, number>;
   potOverrides: Record<PlantId, string>;
   unitCosts: UnitCostOverrides;
+  terraceLayout: TerraceLayout;
+  activeSavedPlanId: string | null;
+  isActivating: boolean;
   selectedEntries: { plant_id: string; count: number; container_id?: string }[];
   planResult: PlanResponseData | null;
   isCalculating: boolean;
@@ -118,15 +134,18 @@ interface PlannerContextValue {
   setCity: (city: CityId) => void;
   setUnitCosts: (costs: UnitCostOverrides) => void;
   resetUnitCosts: () => void;
+  setTerraceLayout: (layout: TerraceLayout) => void;
   togglePlant: (id: PlantId) => void;
   changeQuantity: (id: PlantId, delta: number) => void;
   changePotSize: (plantId: PlantId, containerId: string) => void;
   applyPreset: (plants: Record<PlantId, number>) => void;
+  togglePlantPack: (packPlants: Record<PlantId, number>) => void;
   applyOptimizedPicks: (picks: OptimizedPlantPick[]) => void;
   applyWorkedExample: (example: WorkedExample) => void;
   clearPlants: () => void;
   openSavedPlan: (record: SavedPlanRecord) => void;
   savePlanToStorage: (plan: PlanResponseData) => void;
+  activateCurrentPlan: (plan?: PlanResponseData) => Promise<ActivatePlanResponse | null>;
   refreshSavedCount: () => void;
   recalculate: () => void;
   setReturnToSave: (val: boolean) => void;
@@ -141,6 +160,8 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
   const [draft, setDraft] = useState<DraftState>(() => loadDraft());
   const [returnToSave, setReturnToSave] = useState(false);
   const [autoSaveOnMount, setAutoSaveOnMount] = useState(false);
+  const [activeSavedPlanId, setActiveSavedPlanId] = useState<string | null>(null);
+  const [isActivating, setIsActivating] = useState(false);
 
   const [catalog, setCatalog] = useState<ApiPlant[]>([]);
   const [containers, setContainers] = useState<ApiContainer[]>([]);
@@ -368,6 +389,39 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  const togglePlantPack = useCallback((packPlants: Record<PlantId, number>) => {
+    setDraft((prev) => {
+      const entries = Object.entries(packPlants);
+      const allActive = entries.every(
+        ([pid, count]) => (prev.selectedPlants[pid] || 0) >= count
+      );
+      const nextPlants = { ...prev.selectedPlants };
+      const nextOverrides = { ...prev.potOverrides };
+
+      if (allActive) {
+        for (const [pid, count] of entries) {
+          const remaining = (nextPlants[pid] || 0) - count;
+          if (remaining <= 0) {
+            delete nextPlants[pid];
+            delete nextOverrides[pid];
+          } else {
+            nextPlants[pid] = remaining;
+          }
+        }
+      } else {
+        for (const [pid, count] of entries) {
+          nextPlants[pid] = Math.min(12, (nextPlants[pid] || 0) + count);
+        }
+      }
+
+      return {
+        ...prev,
+        selectedPlants: nextPlants,
+        potOverrides: nextOverrides,
+      };
+    });
+  }, []);
+
   const applyOptimizedPicks = useCallback((picks: OptimizedPlantPick[]) => {
     const nextPlants: Record<PlantId, number> = {};
     const nextPots: Record<PlantId, string> = {};
@@ -402,6 +456,18 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       selectedPlants: nextPlants,
       potOverrides: nextOverrides,
       unitCosts: {},
+      terraceLayout: {
+        ...prev.terraceLayout,
+        placements: [],
+      },
+    }));
+    setActiveSavedPlanId(null);
+  }, []);
+
+  const setTerraceLayout = useCallback((layout: TerraceLayout) => {
+    setDraft((prev) => ({
+      ...prev,
+      terraceLayout: layout,
     }));
   }, []);
 
@@ -410,7 +476,9 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       selectedPlants: {},
       potOverrides: {},
+      terraceLayout: { ...prev.terraceLayout, placements: [] },
     }));
+    setActiveSavedPlanId(null);
   }, []);
 
   const openSavedPlan = useCallback((record: SavedPlanRecord) => {
@@ -432,36 +500,99 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       selectedPlants: record.selectedPlants,
       potOverrides: record.potOverrides ?? {},
       unitCosts: restoredCosts,
+      terraceLayout: record.layout?.size ? record.layout : prev.terraceLayout,
     }));
+    setActiveSavedPlanId(record.id);
   }, []);
 
   const savePlanToStorage = useCallback(
     (currentPlan: PlanResponseData) => {
       if (!token) return;
-      createSavedPlan(token, {
+      const payload = {
+        status: 'draft' as const,
         startMode: draft.startMode,
         budgetTier: draft.budgetTier,
         sunlightBand: draft.sunlightBand,
         selectedPlants: draft.selectedPlants,
         potOverrides: draft.potOverrides,
+        layout: draft.terraceLayout,
         plan: currentPlan,
-      })
-        .then((created) => {
-          queryClient.setQueryData<SavedPlanRecord[]>(plansQueryKey, (prev = []) => [
-            created,
-            ...prev,
-          ]);
+      };
+      const req = activeSavedPlanId
+        ? updateSavedPlan(token, activeSavedPlanId, payload)
+        : createSavedPlan(token, payload);
+
+      req
+        .then((saved) => {
+          setActiveSavedPlanId(saved.id);
+          queryClient.setQueryData<SavedPlanRecord[]>(plansQueryKey, (prev = []) => {
+            const exists = prev.some((p) => p.id === saved.id);
+            return exists ? prev.map((p) => (p.id === saved.id ? saved : p)) : [saved, ...prev];
+          });
         })
         .catch((err) => {
-          setPlanError(err instanceof Error ? err.message : 'Failed to save plan to Supabase.');
+          setPlanError(err instanceof Error ? err.message : 'Failed to save plan.');
         });
     },
     [
+      activeSavedPlanId,
       draft.budgetTier,
       draft.potOverrides,
       draft.selectedPlants,
       draft.startMode,
       draft.sunlightBand,
+      draft.terraceLayout,
+      plansQueryKey,
+      queryClient,
+      token,
+    ]
+  );
+
+  const activateCurrentPlan = useCallback(
+    async (planOverride?: PlanResponseData): Promise<ActivatePlanResponse | null> => {
+      const targetPlan = planOverride ?? planResult;
+      if (!token || !targetPlan) return null;
+      setIsActivating(true);
+      try {
+        let planId = activeSavedPlanId;
+        const payload = {
+          startMode: draft.startMode,
+          budgetTier: draft.budgetTier,
+          sunlightBand: draft.sunlightBand,
+          selectedPlants: draft.selectedPlants,
+          potOverrides: draft.potOverrides,
+          layout: draft.terraceLayout,
+          plan: targetPlan,
+        };
+        if (planId) {
+          await updateSavedPlan(token, planId, payload);
+        } else {
+          const created = await createSavedPlan(token, { ...payload, status: 'draft' });
+          planId = created.id;
+          setActiveSavedPlanId(created.id);
+        }
+        const activated = await activateSavedPlan(token, planId);
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: plansQueryKey }),
+          queryClient.invalidateQueries({ queryKey: ['garden', 'pots', token] }),
+        ]);
+        return activated;
+      } catch (err) {
+        setPlanError(err instanceof Error ? err.message : 'Failed to start terrace.');
+        return null;
+      } finally {
+        setIsActivating(false);
+      }
+    },
+    [
+      activeSavedPlanId,
+      draft.budgetTier,
+      draft.potOverrides,
+      draft.selectedPlants,
+      draft.startMode,
+      draft.sunlightBand,
+      draft.terraceLayout,
+      planResult,
       plansQueryKey,
       queryClient,
       token,
@@ -484,6 +615,9 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       selectedPlants: draft.selectedPlants,
       potOverrides: draft.potOverrides,
       unitCosts: draft.unitCosts,
+      terraceLayout: draft.terraceLayout,
+      activeSavedPlanId,
+      isActivating,
       selectedEntries,
       planResult,
       isCalculating,
@@ -502,6 +636,8 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       setCity,
       setUnitCosts,
       resetUnitCosts,
+      setTerraceLayout,
+      togglePlantPack,
       togglePlant,
       changeQuantity,
       changePotSize,
@@ -511,14 +647,18 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       clearPlants,
       openSavedPlan,
       savePlanToStorage,
+      activateCurrentPlan,
       refreshSavedCount,
       recalculate,
       setReturnToSave,
       setAutoSaveOnMount,
     }),
     [
+      activateCurrentPlan,
+      activeSavedPlanId,
       applyOptimizedPicks,
       applyPreset,
+      togglePlantPack,
       applyWorkedExample,
       autoSaveOnMount,
       catalog,
@@ -528,7 +668,10 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       clearPlants,
       climateAdvice,
       containers,
+      draft.terraceLayout,
+      isActivating,
       priceBenchmarks,
+      setTerraceLayout,
       workedExamples,
       draft.budgetTier,
       draft.city,
@@ -555,6 +698,7 @@ export function PlannerProvider({ children }: { children: React.ReactNode }) {
       setStartMode,
       setSunlightBand,
       setUnitCosts,
+      togglePlantPack,
       togglePlant,
     ]
   );

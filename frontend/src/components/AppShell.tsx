@@ -32,10 +32,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [location.pathname]);
 
   const isFloatingHeroNav = isLanding && !isScrolled;
-  const isInPlanner =
-    location.pathname === '/examples' ||
-    location.pathname === '/planner' ||
-    location.pathname === '/plan';
 
   const firstName =
     isAuthenticated && user
@@ -106,17 +102,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 )}
               </button>
 
-              {!isLanding && !isInPlanner && (
-                <button
-                  type="button"
-                  onClick={() => navigate('/examples')}
-                  className="hidden sm:inline-flex items-center gap-1.5 min-h-[36px] px-4 py-1.5 rounded-full font-label text-[13px] font-semibold bg-btn-primary-bg text-btn-primary-text hover:bg-btn-primary-hover transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-text"
-                >
-                  <span>Start Planning</span>
-                  <MaterialIcon name="arrow_forward" size={14} weight={600} />
-                </button>
-              )}
-
               <button
                 type="button"
                 onClick={() => setMenuOpen(true)}
@@ -136,7 +121,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         isOpen={menuOpen}
         savedCount={savedCount}
         onClose={() => setMenuOpen(false)}
-        onOpenPlanner={() => navigate('/examples')}
+        onOpenPlanner={() => navigate('/planner')}
         onOpenGarden={() => navigate('/garden')}
         onOpenSaved={() => navigate('/saved')}
         onOpenLogin={() => navigate('/login')}

@@ -25,8 +25,12 @@ class PotRecord(SQLModel, table=True):
 
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     user_id: UUID = Field(foreign_key="users.id", index=True)
+    plan_id: Optional[UUID] = Field(default=None, foreign_key="saved_plans.id", index=True)
     plant_id: str
     container_id: str
+    sunlight_band: str = Field(default="full")
+    x_pct: Optional[float] = None
+    y_pct: Optional[float] = None
     nickname: Optional[str] = None
     planted_at: date = Field(default_factory=date.today)
     stage: str = Field(default="seedling")
@@ -49,11 +53,13 @@ class SavedPlanDB(SQLModel, table=True):
 
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     user_id: UUID = Field(foreign_key="users.id", index=True)
+    status: str = Field(default="draft")
     start_mode: str = Field(default="scratch")
     budget_tier: str = Field(default="starter")
     sunlight_band: str = Field(default="full")
     selected_plants: dict[str, int] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
     pot_overrides: dict[str, str] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    layout: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
     plan_payload: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
     saved_at: Optional[datetime] = Field(default_factory=_utc_now)
 

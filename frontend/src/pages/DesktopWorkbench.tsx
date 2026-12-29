@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AnimatedNumber } from '../components/AnimatedNumber';
-import { CareTroubleshooter } from '../components/CareTroubleshooter';
 import { InlinePlantPickerDrawer } from '../components/InlinePlantPickerDrawer';
 import { MaterialIcon } from '../components/MaterialIcon';
-import { ArrowRevealButton, TransitionPanel, useToast } from '../components/motion';
-import { SetupChecklist } from '../components/SetupChecklist';
+import { useToast } from '../components/motion';
 import { TerraceGridPlanner } from '../components/TerraceGridPlanner';
-import { Button } from '../components/ui';
+import { TerraceStarterBar } from '../components/TerraceStarterBar';
+import { Button, SegmentedControl } from '../components/ui';
 import { WorkbenchLivePanel } from '../components/WorkbenchLivePanel';
 import { useAuth } from '../context/AuthContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { useLang } from '../context/LangContext';
 import { usePlanner } from '../context/PlannerContext';
+import { BudgetTier } from '../types/garden';
 import { formatCurrencyWhole } from '../utils/currency';
 import { buildWhatsAppShareUrl } from '../utils/planShare';
 
@@ -26,6 +27,7 @@ export function DesktopWorkbench({
   onOpenSavedPlans,
   onEditTerrace,
 }: DesktopWorkbenchProps) {
+  const navigate = useNavigate();
   const { t } = useLang();
   const { currency } = useCurrency();
   const { isAuthenticated } = useAuth();
@@ -36,6 +38,7 @@ export function DesktopWorkbench({
     selectedEntries,
     planResult,
     isCalculating,
+    isActivating,
     planError,
     catalog,
     containers,
@@ -46,11 +49,12 @@ export function DesktopWorkbench({
     resetUnitCosts,
     changePotSize,
     savePlanToStorage,
+    activateCurrentPlan,
     recalculate,
     setAutoSaveOnMount,
   } = usePlanner();
 
-  const [journeyMode, setJourneyMode] = useState<'plan' | 'grid' | 'setup' | 'care'>('plan');
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const { showToast } = useToast();
@@ -112,135 +116,225 @@ export function DesktopWorkbench({
 
   const handleSavePlan = () => {
     if (!planResult) return;
+    if (!isAuthenticated) {
+      onRequireAuth();
+      return;
+    }
     savePlanToStorage(planResult);
     setStatusMessage(t.result.statusPlanSaved);
     showToast(t.result.statusPlanSaved, 'success');
   };
 
+  const handleStartGrowing = async () => {
+    if (!planResult) return;
+    if (!isAuthenticated) {
+      onRequireAuth();
+      return;
+    }
+    const activated = await activateCurrentPlan(planResult);
+    if (activated) {
+      showToast(
+        activated.created_count > 0
+          ? `Terrace started with ${activated.created_count} live pots!`
+          : 'Opened your active terrace!',
+        'success'
+      );
+      navigate('/garden');
+    }
+  };
+
   return (
     <div className="step-enter w-full bg-bg flex flex-col">
-      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 sm:pt-5 pb-24 lg:pb-6 print-container flex flex-col gap-5">
-        {journeyMode !== 'plan' && (
-          <div className="no-print flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => setJourneyMode('plan')}
-              className="inline-flex items-center gap-1.5 font-label text-[13px] font-semibold text-text-muted hover:text-text-primary transition-colors"
-            >
-              <MaterialIcon name="arrow_back" size={16} />
-              <span>Back to Plan &amp; Mix</span>
-            </button>
+      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 sm:pt-5 pb-24 lg:pb-8 print-container flex flex-col gap-5">
+        {/* Starter Controls: Intent Bar + Goal Slider + Composable Add-On Packs */}
+        <TerraceStarterBar onOpenPicker={() => setPickerOpen(true)} />
+
+        {/* Main 2-Column Spatial Canvas + Live Ledger */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-8 flex flex-col gap-4">
+            <TerraceGridPlanner />
+          </div>
+
+          <aside className="no-print lg:col-span-4 lg:sticky lg:top-20 rounded-2xl bg-raised border border-border p-4 sm:p-5 flex flex-col gap-4 shadow-soft">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="font-label text-[11px] uppercase tracking-wider text-text-muted">
+                  Live Terrace Ledger
+                </span>
+                <div className="font-display text-[28px] leading-tight text-text-primary tabular-nums mt-0.5">
+                  {planResult ? (
+                    <AnimatedNumber
+                      value={planResult.cost_breakdown.total_inr}
+                      format={(n) => formatCurrencyWhole(n, currency)}
+                    />
+                  ) : (
+                    '—'
+                  )}
+                </div>
+              </div>
+              {isCalculating && (
+                <span className="px-2.5 py-1 rounded-full bg-raised text-[11px] font-label text-text-muted">
+                  Updating…
+                </span>
+              )}
+            </div>
+
+            <SegmentedControl
+              ariaLabel="Budget tier"
+              value={budgetTier}
+              onChange={(tier: BudgetTier) => setBudgetTier(tier)}
+              options={[
+                { id: 'starter', label: 'Starter' },
+                { id: 'balanced', label: 'Balanced' },
+                { id: 'full', label: 'Full' },
+              ]}
+            />
+
+            {planError && (
+              <div className="rounded-xl bg-status-error/10 border border-status-error/30 p-3 text-[12.5px] text-status-error">
+                {planError}
+              </div>
+            )}
+
+            {planResult && selectedEntries.length > 0 ? (
+              <>
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border">
+                  <div className="rounded-xl bg-bg p-2.5 border border-border">
+                    <div className="font-label text-[11px] text-text-muted">Pots</div>
+                    <div className="font-mono text-[15px] font-bold text-text-primary tabular-nums">
+                      {planResult.total_pots}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-bg p-2.5 border border-border">
+                    <div className="font-label text-[11px] text-text-muted">Soil Mix</div>
+                    <div className="font-mono text-[15px] font-bold text-text-primary tabular-nums">
+                      {planResult.soil_mix.total_volume_liters} L
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-bg p-2.5 border border-border">
+                    <div className="font-label text-[11px] text-text-muted">Wet Load</div>
+                    <div className="font-mono text-[15px] font-bold text-text-primary tabular-nums">
+                      ~{planResult.wet_weight_kg} kg
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-bg p-3 border border-border flex flex-col gap-1.5 text-[12.5px]">
+                  <div className="font-label text-[11px] uppercase tracking-wider text-text-muted">
+                    40-30-30 Mix Needed
+                  </div>
+                  <div className="flex justify-between text-text-primary tabular-nums">
+                    <span>Garden Soil</span>
+                    <span className="font-mono">{planResult.soil_mix.garden_soil_kg} kg</span>
+                  </div>
+                  <div className="flex justify-between text-text-primary tabular-nums">
+                    <span>Cocopeat (dry)</span>
+                    <span className="font-mono">
+                      {planResult.soil_mix.cocopeat_kg} kg (~{cocopeatExpandedL} L)
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-text-primary tabular-nums">
+                    <span>Vermicompost</span>
+                    <span className="font-mono">{planResult.soil_mix.vermicompost_kg} kg</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Button
+                    variant="primary"
+                    disabled={isActivating}
+                    onClick={handleStartGrowing}
+                  >
+                    <MaterialIcon name="potted_plant" size={17} />
+                    <span>{isActivating ? 'Starting Terrace…' : 'Start Growing'}</span>
+                  </Button>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button variant="secondary" onClick={handleSavePlan}>
+                      <MaterialIcon name="bookmark" size={15} />
+                      <span>Save Draft</span>
+                    </Button>
+                    <Button variant="secondary" onClick={() => setDetailsOpen((o) => !o)}>
+                      <MaterialIcon name="receipt_long" size={15} />
+                      <span>{detailsOpen ? 'Hide Breakdown' : 'Shopping & Costs'}</span>
+                    </Button>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1 text-[12px]">
+                    <button
+                      type="button"
+                      onClick={handleSendWhatsApp}
+                      className="font-label text-text-muted hover:text-text-primary inline-flex items-center gap-1"
+                    >
+                      <MaterialIcon name="share" size={14} />
+                      <span>WhatsApp List</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDownloadPdf}
+                      className="font-label text-text-muted hover:text-text-primary inline-flex items-center gap-1"
+                    >
+                      <MaterialIcon name="print" size={14} />
+                      <span>Print / PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onOpenSavedPlans}
+                      className="font-label text-text-muted hover:text-text-primary inline-flex items-center gap-1"
+                    >
+                      <MaterialIcon name="folder_open" size={14} />
+                      <span>Saved</span>
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="rounded-xl bg-bg p-4 border border-border text-center flex flex-col items-center gap-2.5">
+                <p className="font-body text-[13px] text-text-muted">
+                  Pick a preset above or add plants to see live soil, weight, and cost.
+                </p>
+                <Button variant="secondary" onClick={() => setPickerOpen(true)}>
+                  Pick Plants
+                </Button>
+              </div>
+            )}
+          </aside>
+        </div>
+
+        {/* Optional Collapsible Detailed Breakdown & Shopping List */}
+        {detailsOpen && selectedEntries.length > 0 && (
+          <div id="workbench-live-panel" className="pt-2 border-t border-border">
+            <WorkbenchLivePanel
+              isCalculating={isCalculating}
+              selectedEntries={selectedEntries}
+              planError={planError}
+              planResult={planResult}
+              startMode={startMode}
+              budgetTier={budgetTier}
+              onChangeBudgetTier={setBudgetTier}
+              plantsByContainer={plantsByContainer}
+              catalog={catalog}
+              containers={containers}
+              potOverrides={potOverrides}
+              onChangePotSize={changePotSize}
+              unitCosts={unitCosts}
+              onChangeUnitCosts={setUnitCosts}
+              onResetUnitCosts={resetUnitCosts}
+              onRecalculate={recalculate}
+              statusMessage={statusMessage}
+              isAuthenticated={isAuthenticated}
+              onDownloadPdf={handleDownloadPdf}
+              onSendWhatsApp={handleSendWhatsApp}
+              onSavePlan={handleSavePlan}
+              onOpenSavedPlans={onOpenSavedPlans}
+              onRequireAuth={onRequireAuth}
+              onOpenGrid={() => setDetailsOpen(false)}
+              onOpenChecklist={() => navigate('/checklist')}
+              onOpenPicker={() => setPickerOpen(true)}
+            />
           </div>
         )}
-
-      <TransitionPanel
-        activeIndex={(['plan', 'grid', 'setup', 'care'] as const).indexOf(journeyMode)}
-      >
-        <div className="w-full flex flex-col gap-5">
-          {selectedEntries.length === 0 ? (
-            <div className="max-w-2xl mx-auto w-full border-y border-line py-12 px-4 text-center flex flex-col items-center gap-4">
-              <p className="font-display text-[22px] text-main font-bold">
-                Your drafting table is clear.
-              </p>
-              <p className="font-body text-body-md text-text-muted max-w-md">
-                No plants selected yet. Pick a worked setup or choose your plants first.
-              </p>
-              <ArrowRevealButton
-                onClick={() => setPickerOpen(true)}
-                pillClassName="bg-btn-primary-bg text-btn-primary-text"
-                circleClassName="bg-btn-primary-bg text-btn-primary-text"
-              >
-                Pick Plants
-              </ArrowRevealButton>
-            </div>
-          ) : (
-            <div id="workbench-live-panel">
-              <WorkbenchLivePanel
-                isCalculating={isCalculating}
-                selectedEntries={selectedEntries}
-                planError={planError}
-                planResult={planResult}
-                startMode={startMode}
-                budgetTier={budgetTier}
-                onChangeBudgetTier={setBudgetTier}
-                plantsByContainer={plantsByContainer}
-                catalog={catalog}
-                containers={containers}
-                potOverrides={potOverrides}
-                onChangePotSize={changePotSize}
-                unitCosts={unitCosts}
-                onChangeUnitCosts={setUnitCosts}
-                onResetUnitCosts={resetUnitCosts}
-                onRecalculate={recalculate}
-                statusMessage={statusMessage}
-                isAuthenticated={isAuthenticated}
-                onDownloadPdf={handleDownloadPdf}
-                onSendWhatsApp={handleSendWhatsApp}
-                onSavePlan={handleSavePlan}
-                onOpenSavedPlans={onOpenSavedPlans}
-                onRequireAuth={onRequireAuth}
-                onOpenGrid={() => setJourneyMode('grid')}
-                onOpenChecklist={() => setJourneyMode('setup')}
-                onOpenPicker={() => setPickerOpen(true)}
-              />
-            </div>
-          )}
-        </div>
-
-        <TerraceGridPlanner />
-
-        <div className="max-w-3xl w-full mx-auto">
-          {planResult && selectedEntries.length > 0 ? (
-            <SetupChecklist
-              plan={planResult}
-              startMode={startMode}
-              selectedPlantIds={selectedEntries.map((e) => e.plant_id)}
-            />
-          ) : (
-            <div className="border-y border-line py-12 px-4 text-center flex flex-col items-center gap-4">
-              <p className="font-body text-body-md text-text-muted">
-                Pick your terrace plants first to generate a Day 1 setup guide.
-              </p>
-              <ArrowRevealButton
-                onClick={() => setPickerOpen(true)}
-                pillClassName="bg-btn-primary-bg text-btn-primary-text"
-                circleClassName="bg-btn-primary-bg text-btn-primary-text"
-              >
-                Pick Plants
-              </ArrowRevealButton>
-            </div>
-          )}
-        </div>
-
-        <div className="max-w-3xl w-full mx-auto">
-          <CareTroubleshooter />
-        </div>
-      </TransitionPanel>
       </div>
-
-      {/* Persistent Mobile Plan Bar */}
-      {journeyMode === 'plan' && planResult && selectedEntries.length > 0 && (
-        <div className="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/95 backdrop-blur-sm border-t border-border px-4 py-3 shadow-soft flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="font-display text-[20px] leading-tight text-text-primary tabular-nums">
-              <AnimatedNumber
-                value={planResult.cost_breakdown.total_inr}
-                format={(n) => formatCurrencyWhole(n, currency)}
-              />
-            </div>
-            <div className="font-body text-[12px] text-text-muted tabular-nums">
-              {planResult.total_pots} pots · ~{planResult.wet_weight_kg} kg wet
-            </div>
-          </div>
-          <Button
-            variant="primary"
-            onClick={() => setJourneyMode('grid')}
-          >
-            <span>Arrange</span>
-            <MaterialIcon name="arrow_forward" size={15} />
-          </Button>
-        </div>
-      )}
 
       <InlinePlantPickerDrawer
         open={pickerOpen}

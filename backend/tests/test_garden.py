@@ -127,3 +127,133 @@ def test_saved_plans_crud(garden_client: TestClient) -> None:
     del_res = garden_client.delete(f"/api/garden/plans/{plan_id}", headers=headers)
     assert del_res.status_code == 204
     assert garden_client.get("/api/garden/plans", headers=headers).json() == []
+
+
+def test_plan_patch_and_activate_with_spatial_layout(garden_client: TestClient) -> None:
+    headers = _auth_headers()
+
+    create_res = garden_client.post(
+        "/api/garden/plans",
+        headers=headers,
+        json={
+            "start_mode": "scratch",
+            "budget_tier": "starter",
+            "sunlight_band": "full",
+            "selected_plants": {"tomato": 1, "coriander": 1},
+            "layout": {
+                "size": "medium",
+                "shade_edge": "top",
+                "placements": [
+                    {
+                        "plant_id": "tomato",
+                        "container_id": "12x12",
+                        "sunlight_band": "full",
+                        "x_pct": 65.0,
+                        "y_pct": 70.0,
+                    },
+                    {
+                        "plant_id": "coriander",
+                        "container_id": "9x9",
+                        "sunlight_band": "partial",
+                        "x_pct": 25.0,
+                        "y_pct": 20.0,
+                    },
+                ],
+            },
+        },
+    )
+    assert create_res.status_code == 201
+    plan = create_res.json()
+    assert plan["status"] == "draft"
+    plan_id = plan["id"]
+
+    patch_res = garden_client.patch(
+        f"/api/garden/plans/{plan_id}",
+        headers=headers,
+        json={"status": "shopping"},
+    )
+    assert patch_res.status_code == 200
+    assert patch_res.json()["status"] == "shopping"
+
+    act_res = garden_client.post(f"/api/garden/plans/{plan_id}/activate", headers=headers)
+    assert act_res.status_code == 200
+    activated = act_res.json()
+    assert activated["plan"]["status"] == "active"
+    assert activated["created_count"] == 2
+    assert len(activated["pots"]) == 2
+    assert {p["sunlight_band"] for p in activated["pots"]} == {"full", "partial"}
+    assert all(p["plan_id"] == plan_id for p in activated["pots"])
+
+    # Setup queue progress should be initialized
+    prog_res = garden_client.get(f"/api/garden/progress/setup:{plan_id}", headers=headers)
+    assert prog_res.status_code == 200
+    assert prog_res.json()["data"]["completed_steps"] == []
+
+    # Idempotent second call returns existing pots without duplicating
+    act_again = garden_client.post(f"/api/garden/plans/{plan_id}/activate", headers=headers)
+    assert act_again.status_code == 200
+    assert act_again.json()["created_count"] == 0
+    assert len(act_again.json()["pots"]) == 2
+
+
+def test_batch_care_logging_and_cadence(garden_client: TestClient) -> None:
+    headers = _auth_headers()
+    pot_ids = []
+    for pid, cid in [("tomato", "12x12"), ("coriander", "9x9")]:
+        res = garden_client.post(
+            "/api/garden/pots",
+            headers=headers,
+            json={"plant_id": pid, "container_id": cid, "sunlight_band": "full"},
+        )
+        assert res.status_code == 201
+        pot_ids.append(res.json()["id"])
+
+    batch_res = garden_client.post(
+        "/api/garden/care/batch",
+        headers=headers,
+        json={"pot_ids": pot_ids, "action": "watered", "notes": "Morning batch"},
+    )
+    assert batch_res.status_code == 201
+    updated = batch_res.json()
+    assert len(updated) == 2
+    assert all(p["days_since_watered"] == 0 for p in updated)
+    assert all(p["needs_attention"] is False for p in updated)
+
+    # Unowned / missing pot fails atomically with 404
+    other_headers = _auth_headers(email="other@example.com", name="Ravi")
+    bad_res = garden_client.post(
+        "/api/garden/care/batch",
+        headers=other_headers,
+        json={"pot_ids": pot_ids, "action": "watered"},
+    )
+    assert bad_res.status_code == 404
+
+
+def test_context_aware_watering_cadence() -> None:
+    from app.routers.garden import _compute_next_action, _watering_interval_days
+
+    assert _watering_interval_days(8.0, "full", "summer") == 1
+    assert _watering_interval_days(22.0, "full", "monsoon") == 4
+
+    msg_summer, attn_summer = _compute_next_action(
+        days_since_planted=5,
+        days_since_watered=1,
+        stage="seedling",
+        logs=[],
+        container_volume_l=8.0,
+        sunlight_band="full",
+        season="summer",
+    )
+    assert attn_summer is True
+    assert "summer" in msg_summer
+
+    _, attn_monsoon = _compute_next_action(
+        days_since_planted=5,
+        days_since_watered=2,
+        stage="seedling",
+        logs=[],
+        container_volume_l=20.0,
+        sunlight_band="partial",
+        season="monsoon",
+    )
+    assert attn_monsoon is False

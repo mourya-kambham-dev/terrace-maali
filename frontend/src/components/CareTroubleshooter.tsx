@@ -46,11 +46,20 @@ const SUN_OPTIONS: { id: SunlightBand; label: string }[] = [
   { id: 'shade', label: '<3 hrs' },
 ];
 
-interface CareTroubleshooterProps {
-  embedded?: boolean;
+export interface PotTriageContext {
+  plantId: string;
+  containerId?: string;
+  stage: GrowthStage;
+  sunlightBand: SunlightBand;
+  daysSinceWatered?: number | null;
 }
 
-export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps) {
+interface CareTroubleshooterProps {
+  embedded?: boolean;
+  potContext?: PotTriageContext;
+}
+
+export function CareTroubleshooter({ embedded = false, potContext }: CareTroubleshooterProps) {
   const { t } = useLang();
   const {
     catalog,
@@ -67,14 +76,24 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
   const [symptoms, setSymptoms] = useState<CareSymptom[]>([]);
   const [metaError, setMetaError] = useState<string | null>(null);
 
-  const initialPlantId = selectedEntries[0]?.plant_id || 'tomato';
+  const initialPlantId = potContext?.plantId || selectedEntries[0]?.plant_id || 'tomato';
   const [plantId, setPlantId] = useState<string>(initialPlantId);
-  const [stage, setStage] = useState<GrowthStage>('vegetative');
+  const [stage, setStage] = useState<GrowthStage>(potContext?.stage ?? 'vegetative');
   const [containerId, setContainerId] = useState<string>(
-    potOverrides[initialPlantId] || ''
+    potContext?.containerId || potOverrides[initialPlantId] || ''
   );
-  const [sunlightBand, setSunlightBand] = useState<SunlightBand>(plannerSun);
+  const [sunlightBand, setSunlightBand] = useState<SunlightBand>(
+    potContext?.sunlightBand ?? plannerSun
+  );
   const [season, setSeason] = useState<Season>(plannerSeason);
+
+  useEffect(() => {
+    if (!potContext) return;
+    setPlantId(potContext.plantId);
+    setStage(potContext.stage);
+    setContainerId(potContext.containerId || potOverrides[potContext.plantId] || '');
+    setSunlightBand(potContext.sunlightBand);
+  }, [potContext, potOverrides]);
   const [symptomId, setSymptomId] = useState<string>('');
   const [soilMoisture, setSoilMoisture] = useState<'soggy' | 'normal' | 'dry'>('normal');
   const [whyOpen, setWhyOpen] = useState(false);
@@ -192,6 +211,41 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
           1. INSTANT LIVE PILL CONTROLS (No 4-step wizard gate)
       =================================================================== */}
       <section aria-label={t.care.controlsAria} className="flex flex-col gap-4 pb-6 border-b border-border">
+        {potContext ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border">
+            <span className="font-label text-[12px] text-text-muted">
+              Using pot context:{' '}
+              <strong className="text-text-primary">
+                {activePlant?.name.en || plantId} · {stage} · {sunlightBand} sun
+              </strong>
+            </span>
+            <div
+              role="group"
+              aria-label="Soil moisture"
+              className="inline-flex p-1 rounded-full bg-raised border border-border"
+            >
+              {MOISTURE_OPTIONS.map((mOpt) => {
+                const active = soilMoisture === mOpt.id;
+                return (
+                  <button
+                    key={mOpt.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSoilMoisture(mOpt.id)}
+                    className={`h-7 px-2.5 rounded-full font-label text-[11.5px] transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-surface text-text-primary font-semibold border border-border'
+                        : 'text-text-muted hover:text-text-primary'
+                    }`}
+                  >
+                    {mOpt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <>
         {/* Plant Selector Strip */}
         <div className="flex flex-col gap-2">
           <span className="font-label text-[11.5px] uppercase tracking-wider text-text-muted">
@@ -316,6 +370,8 @@ export function CareTroubleshooter({ embedded = false }: CareTroubleshooterProps
             ))}
           </select>
         </div>
+          </>
+        )}
 
         {/* Symptom Pills */}
         {orderedSymptoms.length > 0 && (

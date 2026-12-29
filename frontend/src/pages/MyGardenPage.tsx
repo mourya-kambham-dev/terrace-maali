@@ -1,35 +1,31 @@
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   createGardenPot,
   deleteGardenPot,
   fetchGardenPots,
+  logBatchCare,
   logPotCare,
   updateGardenPot,
 } from '../api/client';
+import { CareTroubleshooter } from '../components/CareTroubleshooter';
 import { PlantIcon } from '../components/BrandMark';
 import { MaterialIcon } from '../components/MaterialIcon';
-import { ArrowRevealButton, MaskRevealUp, SlidingNumber, TiltCard, TransitionPanel, useToast } from '../components/motion';
-import { PlantVisualThumb } from '../components/PlantVisualThumb';
-import { SegmentedControl, SheetDrawer } from '../components/ui';
+import { ArrowRevealButton, MaskRevealUp, SlidingNumber, TiltCard, useToast } from '../components/motion';
+import { SheetDrawer } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { usePlanner } from '../context/PlannerContext';
 import { PLANT_VISUALS } from '../data/plantPhotos';
-import { CareAction, GardenPot, PotStage } from '../types/garden';
+import { CareAction, GardenPot, GrowthStage, PotStage, SunlightBand } from '../types/garden';
 
 interface MyGardenPageProps {
   onRequireAuth: () => void;
   onOpenPlanner: () => void;
 }
 
-type GardenView = 'bench' | 'today';
 type BenchFilter = 'all' | 'attention' | 'harvest';
-
-const VIEW_OPTIONS = [
-  { id: 'bench' as const, label: 'Terrace Bench', icon: 'grid_view' },
-  { id: 'today' as const, label: "Today's Care", icon: 'checklist' },
-];
 
 const STAGES: { id: PotStage; label: string; progress: number }[] = [
   { id: 'seedling', label: 'Seedling', progress: 18 },
@@ -167,13 +163,13 @@ function PotPhotoBanner({
 }
 
 export function MyGardenPage({ onRequireAuth, onOpenPlanner }: MyGardenPageProps) {
+  const navigate = useNavigate();
   const { isAuthenticated, token } = useAuth();
   const { catalog, containers } = usePlanner();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const shouldReduceMotion = useReducedMotion();
 
-  const [view, setView] = useState<GardenView>('bench');
   const [benchFilter, setBenchFilter] = useState<BenchFilter>('all');
   const [selectedPotId, setSelectedPotId] = useState<string | null>(null);
   const [activeGuideId, setActiveGuideId] = useState<CareAction>('watered');
@@ -182,6 +178,8 @@ export function MyGardenPage({ onRequireAuth, onOpenPlanner }: MyGardenPageProps
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [busyPotId, setBusyPotId] = useState<string | null>(null);
   const [isBulkWatering, setIsBulkWatering] = useState(false);
+  const [excludedBatchIds, setExcludedBatchIds] = useState<Record<string, boolean>>({});
+  const [triageOpen, setTriageOpen] = useState(false);
 
   // Add-pot visual sheet state
   const [showAddSheet, setShowAddSheet] = useState(false);
@@ -233,6 +231,14 @@ export function MyGardenPage({ onRequireAuth, onOpenPlanner }: MyGardenPageProps
   }, [containers]);
 
   const attentionPots = useMemo(() => pots.filter((p) => p.needs_attention), [pots]);
+  const compostDuePots = useMemo(
+    () => attentionPots.filter((p) => p.next_action.toLowerCase().includes('vermicompost')),
+    [attentionPots]
+  );
+  const waterDuePots = useMemo(
+    () => attentionPots.filter((p) => !p.next_action.toLowerCase().includes('vermicompost')),
+    [attentionPots]
+  );
   const readySoonPots = useMemo(
     () => pots.filter((p) => p.stage === 'fruiting' || p.stage === 'harvested'),
     [pots]
@@ -334,21 +340,23 @@ export function MyGardenPage({ onRequireAuth, onOpenPlanner }: MyGardenPageProps
     }
   };
 
-  const handleBulkWaterDue = async () => {
-    if (!token || attentionPots.length === 0) return;
+  const handleBatchCare = async (targetPots: GardenPot[], action: CareAction) => {
+    const activeIds = targetPots
+      .filter((p) => !excludedBatchIds[p.id])
+      .map((p) => p.id);
+    if (!token || activeIds.length === 0) return;
     setIsBulkWatering(true);
     setMutationError(null);
     try {
-      const updatedList = await Promise.all(
-        attentionPots.map((pot) => logPotCare(token, pot.id, { action: 'watered' }))
-      );
+      const updatedList = await logBatchCare(token, { pot_ids: activeIds, action });
       const updatedById = new Map(updatedList.map((p) => [p.id, p]));
       queryClient.setQueryData<GardenPot[]>(potsQueryKey, (prev = []) =>
         prev.map((p) => updatedById.get(p.id) ?? p)
       );
-      showToast(`Watered logged for ${updatedList.length} pots`, 'success');
+      setExcludedBatchIds({});
+      showToast(`${ACTION_LABELS[action] ?? action} logged for ${updatedList.length} pots`, 'success');
     } catch (err) {
-      setMutationError(err instanceof Error ? err.message : 'Could not log watering for all pots.');
+      setMutationError(err instanceof Error ? err.message : 'Could not log batch care.');
     } finally {
       setIsBulkWatering(false);
     }
@@ -425,6 +433,16 @@ export function MyGardenPage({ onRequireAuth, onOpenPlanner }: MyGardenPageProps
                 <MaterialIcon name="calculate" size={16} className="text-secondary" />
                 <span>Soil &amp; Budget Planner</span>
               </button>
+              {isAuthenticated && pots.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/checklist')}
+                  className="min-h-[42px] px-4 py-2 rounded-xl bg-raised border border-border hover:border-primary text-text-primary font-label text-[13px] inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <MaterialIcon name="checklist" size={16} className="text-primary" />
+                  <span>Setup Queue</span>
+                </button>
+              )}
               {isAuthenticated && (
                 <ArrowRevealButton
                   onClick={() => setShowAddSheet(true)}
@@ -439,56 +457,95 @@ export function MyGardenPage({ onRequireAuth, onOpenPlanner }: MyGardenPageProps
 
           {isAuthenticated && pots.length > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <SegmentedControl
-                options={VIEW_OPTIONS}
-                value={view}
-                onChange={setView}
-                ariaLabel="Garden view mode"
-              />
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter pots">
+                {(
+                  [
+                    { id: 'all', label: `All (${pots.length})` },
+                    { id: 'attention', label: `Due today (${attentionPots.length})` },
+                    { id: 'harvest', label: `Ready soon (${readySoonPots.length})` },
+                  ] as const
+                ).map((chip) => {
+                  const active = benchFilter === chip.id;
+                  return (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setBenchFilter(chip.id)}
+                      className={`min-h-[34px] px-3 py-1 rounded-full font-label text-[12px] transition-colors ${
+                        active
+                          ? 'bg-secondary text-on-secondary'
+                          : 'bg-surface border border-border text-text-muted hover:text-text-primary'
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
-              {view === 'bench' ? (
-                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter pots">
-                  {(
-                    [
-                      { id: 'all', label: `All (${pots.length})` },
-                      { id: 'attention', label: `Due today (${attentionPots.length})` },
-                      { id: 'harvest', label: `Ready soon (${readySoonPots.length})` },
-                    ] as const
-                  ).map((chip) => {
-                    const active = benchFilter === chip.id;
-                    return (
-                      <button
-                        key={chip.id}
-                        type="button"
-                        onClick={() => setBenchFilter(chip.id)}
-                        className={`min-h-[34px] px-3 py-1 rounded-full font-label text-[12px] transition-colors ${
-                          active
-                            ? 'bg-secondary text-on-secondary'
-                            : 'bg-surface border border-border text-text-muted hover:text-text-primary'
-                        }`}
-                      >
-                        {chip.label}
-                      </button>
-                    );
-                  })}
+          {/* Batch Daily Briefing Strip */}
+          {isAuthenticated && attentionPots.length > 0 && (
+            <div className="rounded-2xl bg-raised border border-primary/30 p-3.5 sm:p-4 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <MaterialIcon name="bolt" size={17} className="text-primary" />
+                  <span className="font-label text-[13px] font-semibold text-text-primary">
+                    Daily Briefing · Tap any pot to skip today
+                  </span>
                 </div>
-              ) : (
-                attentionPots.length > 1 && (
-                  <button
-                    type="button"
-                    disabled={isBulkWatering}
-                    onClick={handleBulkWaterDue}
-                    className="min-h-[38px] px-4 py-1.5 rounded-full bg-secondary text-on-secondary font-label text-[13px] inline-flex items-center gap-1.5 hover:bg-secondary-hover transition-colors disabled:opacity-60"
-                  >
-                    <MaterialIcon name="water_drop" size={15} />
-                    <span>
-                      {isBulkWatering
-                        ? 'Updating...'
-                        : `Water all due (${attentionPots.length})`}
-                    </span>
-                  </button>
-                )
-              )}
+                <div className="flex flex-wrap items-center gap-2">
+                  {waterDuePots.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={isBulkWatering || waterDuePots.every((p) => excludedBatchIds[p.id])}
+                      onClick={() => handleBatchCare(waterDuePots, 'watered')}
+                      className="min-h-[34px] px-3.5 py-1 rounded-full bg-secondary text-on-secondary font-label text-[12px] inline-flex items-center gap-1.5 hover:bg-secondary-hover transition-colors disabled:opacity-50"
+                    >
+                      <MaterialIcon name="water_drop" size={14} />
+                      <span>
+                        Water {waterDuePots.filter((p) => !excludedBatchIds[p.id]).length} due
+                      </span>
+                    </button>
+                  )}
+                  {compostDuePots.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={isBulkWatering || compostDuePots.every((p) => excludedBatchIds[p.id])}
+                      onClick={() => handleBatchCare(compostDuePots, 'fertilized')}
+                      className="min-h-[34px] px-3.5 py-1 rounded-full bg-primary text-on-primary font-label text-[12px] inline-flex items-center gap-1.5 hover:bg-primary-hover transition-colors disabled:opacity-50"
+                    >
+                      <MaterialIcon name="compost" size={14} />
+                      <span>
+                        Feed {compostDuePots.filter((p) => !excludedBatchIds[p.id]).length} due
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {attentionPots.map((pot) => {
+                  const skipped = Boolean(excludedBatchIds[pot.id]);
+                  return (
+                    <button
+                      key={pot.id}
+                      type="button"
+                      onClick={() =>
+                        setExcludedBatchIds((prev) => ({ ...prev, [pot.id]: !prev[pot.id] }))
+                      }
+                      className={`px-2.5 py-1 rounded-full border font-label text-[11.5px] transition-colors ${
+                        skipped
+                          ? 'bg-bg border-border text-text-muted line-through opacity-60'
+                          : 'bg-raised border-primary/40 text-text-primary'
+                      }`}
+                    >
+                      {pot.nickname || pot.plant_name}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
         </header>
@@ -553,14 +610,11 @@ export function MyGardenPage({ onRequireAuth, onOpenPlanner }: MyGardenPageProps
                   <span>Plant Your First Pot</span>
                 </button>
               </div>
-            ) : (
-              <TransitionPanel activeIndex={view === 'bench' ? 0 : 1}>
-                {/* VIEW 1: EDITORIAL PHOTO SPECIMEN BENCH */}
-                {filteredPots.length === 0 ? (
-                  <div className="rounded-2xl bg-surface border border-border p-8 text-center flex flex-col items-center gap-3">
-                    <p className="font-body text-[15px] text-text-muted">
-                      No pots match this filter right now.
-                    </p>
+            ) : filteredPots.length === 0 ? (
+              <div className="rounded-2xl bg-surface border border-border p-8 text-center flex flex-col items-center gap-3">
+                <p className="font-body text-[15px] text-text-muted">
+                  No pots match this filter right now.
+                </p>
                     <button
                       type="button"
                       onClick={() => setBenchFilter('all')}
@@ -708,108 +762,6 @@ export function MyGardenPage({ onRequireAuth, onOpenPlanner }: MyGardenPageProps
                     </AnimatePresence>
                   </div>
                 )}
-
-                {/* VIEW 2: TODAY'S CARE (10-second daily checklist) */}
-                <div className="flex flex-col gap-5">
-                  <section className="flex flex-col gap-2.5">
-                    <h2 className="font-title text-[18px] text-text-primary">
-                      Needs care today ({attentionPots.length})
-                    </h2>
-                    {attentionPots.length === 0 ? (
-                      <div className="rounded-2xl bg-surface border border-border p-5 flex items-center gap-3">
-                        <MaterialIcon name="check_circle" size={22} className="text-secondary" />
-                        <p className="font-body text-[14px] text-text-primary">
-                          All pots are watered and caught up for today.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col gap-2.5">
-                        {attentionPots.map((pot) => {
-                          const isBusy = busyPotId === pot.id;
-                          return (
-                            <div
-                              key={pot.id}
-                              className="rounded-2xl bg-surface border border-border p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3"
-                            >
-                              <button
-                                type="button"
-                                onClick={() => setSelectedPotId(pot.id)}
-                                className="flex items-center gap-3 text-left min-w-0 flex-1"
-                              >
-                                <PlantVisualThumb
-                                  plantId={pot.plant_id}
-                                  plantName={pot.plant_name}
-                                  className="w-12 h-12"
-                                />
-                                <div className="min-w-0">
-                                  <p className="font-title text-[16px] text-text-primary truncate">
-                                    {pot.nickname || pot.plant_name}
-                                  </p>
-                                  <p className="font-body text-[13px] text-text-muted truncate">
-                                    {pot.next_action}
-                                  </p>
-                                </div>
-                              </button>
-
-                              <button
-                                type="button"
-                                disabled={isBusy}
-                                onClick={() => handleLogCare(pot.id, 'watered')}
-                                className="min-h-[38px] px-4 py-1.5 rounded-full bg-primary text-on-primary font-label text-[13px] inline-flex items-center gap-1.5 hover:bg-primary-hover transition-colors disabled:opacity-50"
-                              >
-                                <MaterialIcon name="water_drop" size={15} />
-                                <span>Mark watered</span>
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </section>
-
-                  {pots.length > attentionPots.length && (
-                    <section className="flex flex-col gap-2.5">
-                      <h2 className="font-title text-[18px] text-text-primary">
-                        On track ({pots.length - attentionPots.length})
-                      </h2>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        {pots
-                          .filter((p) => !p.needs_attention)
-                          .map((pot) => (
-                            <button
-                              key={pot.id}
-                              type="button"
-                              onClick={() => setSelectedPotId(pot.id)}
-                              className="rounded-2xl bg-surface border border-border hover:border-selected-border p-3.5 flex items-center justify-between gap-3 text-left transition-colors"
-                            >
-                              <div className="flex items-center gap-3 min-w-0">
-                                <PlantVisualThumb
-                                  plantId={pot.plant_id}
-                                  plantName={pot.plant_name}
-                                  className="w-11 h-11"
-                                />
-                                <div className="min-w-0">
-                                  <p className="font-title text-[15px] text-text-primary truncate">
-                                    {pot.nickname || pot.plant_name}
-                                  </p>
-                                  <p className="font-body text-[12px] text-text-muted truncate">
-                                    {getStageLabel(pot.stage)} · Day {pot.days_since_planted}
-                                  </p>
-                                </div>
-                              </div>
-                              <MaterialIcon
-                                name="chevron_right"
-                                size={18}
-                                className="text-text-muted shrink-0"
-                              />
-                            </button>
-                          ))}
-                      </div>
-                    </section>
-                  )}
-                </div>
-              </TransitionPanel>
-            )}
           </>
         )}
       </div>
@@ -820,6 +772,7 @@ export function MyGardenPage({ onRequireAuth, onOpenPlanner }: MyGardenPageProps
         onClose={() => {
           setSelectedPotId(null);
           setConfirmDeleteId(null);
+          setTriageOpen(false);
         }}
         title={selectedPot ? selectedPot.nickname || selectedPot.plant_name : 'Pot Details'}
         variant="side"
@@ -932,6 +885,38 @@ export function MyGardenPage({ onRequireAuth, onOpenPlanner }: MyGardenPageProps
                 <p className="font-body text-[13px] text-text-primary">{selectedPot.notes}</p>
               </div>
             )}
+
+            {/* Zero-Form Pot-Bound Triage */}
+            <div className="flex flex-col gap-2 pt-3 border-t border-border">
+              <button
+                type="button"
+                onClick={() => setTriageOpen((o) => !o)}
+                className="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-raised border border-border hover:border-primary flex items-center justify-between font-label text-[13px] text-text-primary transition-colors"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <MaterialIcon name="healing" size={16} className="text-primary" />
+                  <span>{triageOpen ? 'Hide Plant Triage' : 'Something looks wrong? (2-tap triage)'}</span>
+                </span>
+                <MaterialIcon name={triageOpen ? 'expand_less' : 'expand_more'} size={18} />
+              </button>
+
+              {triageOpen && (
+                <CareTroubleshooter
+                  embedded
+                  potContext={{
+                    plantId: selectedPot.plant_id,
+                    containerId: selectedPot.container_id,
+                    stage: (['seedling', 'vegetative', 'flowering', 'fruiting'].includes(selectedPot.stage)
+                      ? selectedPot.stage
+                      : 'vegetative') as GrowthStage,
+                    sunlightBand: (['full', 'partial', 'shade'].includes(String(selectedPot.sunlight_band))
+                      ? selectedPot.sunlight_band
+                      : 'full') as SunlightBand,
+                    daysSinceWatered: selectedPot.days_since_watered,
+                  }}
+                />
+              )}
+            </div>
 
             {/* Recent Care History */}
             <div className="flex flex-col gap-2 pt-3 border-t border-border">

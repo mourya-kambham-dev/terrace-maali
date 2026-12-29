@@ -95,12 +95,7 @@ function buildAutoLayout(
   }
 
   if (pots.length === 0) {
-    pots.push(
-      { uid: 'demo-tomato', plantId: 'tomato', containerId: '12x12', needsFull: true, sizeInches: 12 },
-      { uid: 'demo-chilli', plantId: 'chilli', containerId: '12x12', needsFull: true, sizeInches: 12 },
-      { uid: 'demo-coriander', plantId: 'coriander', containerId: '9x9', needsFull: false, sizeInches: 9 },
-      { uid: 'demo-mint', plantId: 'mint', containerId: '9x9', needsFull: false, sizeInches: 9 }
-    );
+    return [];
   }
 
   const slots: { r: number; c: number; xPct: number; yPct: number; shady: boolean }[] = [];
@@ -146,11 +141,20 @@ function buildAutoLayout(
 }
 
 export function TerraceGridPlanner() {
-  const { catalog, containers, selectedEntries, potOverrides } = usePlanner();
+  const {
+    catalog,
+    containers,
+    selectedEntries,
+    potOverrides,
+    terraceLayout,
+    setTerraceLayout,
+    changePotSize,
+    changeQuantity,
+  } = usePlanner();
   const shouldReduceMotion = useReducedMotion();
 
-  const [terraceSize, setTerraceSize] = useState<TerraceSize>('medium');
-  const [shadeEdge, setShadeEdge] = useState<ShadeEdge>('top');
+  const [terraceSize, setTerraceSize] = useState<TerraceSize>(terraceLayout.size || 'medium');
+  const [shadeEdge, setShadeEdge] = useState<ShadeEdge>(terraceLayout.shade_edge || 'top');
   const [sunTime, setSunTime] = useState<SunTime>('morning');
   const [selectedUid, setSelectedUid] = useState<string | null>(null);
   const [draggingUid, setDraggingUid] = useState<string | null>(null);
@@ -175,6 +179,21 @@ export function TerraceGridPlanner() {
     );
     setSelectedUid(null);
   }, [selectedEntries, plantsById, containersById, potOverrides, shadeEdge, terraceSize]);
+
+  useEffect(() => {
+    if (selectedEntries.length === 0 || pots.length === 0) return;
+    setTerraceLayout({
+      size: terraceSize,
+      shade_edge: shadeEdge,
+      placements: pots.map((p) => ({
+        plant_id: p.plantId,
+        container_id: p.containerId,
+        sunlight_band: isSpotInShade(p.xPct, p.yPct, shadeEdge, 'morning') ? 'partial' : 'full',
+        x_pct: Math.round(p.xPct * 10) / 10,
+        y_pct: Math.round(p.yPct * 10) / 10,
+      })),
+    });
+  }, [pots, terraceSize, shadeEdge, selectedEntries.length, setTerraceLayout]);
 
   const metrics = useMemo(() => {
     let wetKg = 0;
@@ -478,6 +497,20 @@ export function TerraceGridPlanner() {
             <span>Drain corner · keep clear</span>
           </div>
 
+          {/* Empty Canvas Prompt */}
+          {pots.length === 0 && (
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+              <div className="rounded-2xl bg-raised/90 border border-border px-5 py-4 max-w-sm">
+                <p className="font-title text-[15px] font-bold text-text-primary">
+                  Your terrace canvas is empty
+                </p>
+                <p className="font-body text-[12.5px] text-text-muted mt-1">
+                  Use the starter bar above to auto-build, slide your budget, or add a pack.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Placed Pots (Osmo-Style Interactive Hotspot Pins) */}
           {pots.map((pot) => {
             const plant = plantsById[pot.plantId];
@@ -511,7 +544,7 @@ export function TerraceGridPlanner() {
                   y: '-50%',
                 }}
                 title={`${plant?.name.en || pot.plantId} (${sizeInches}") — click to inspect or drag`}
-                className={`absolute rounded-full border-2 flex items-center justify-center cursor-grab active:cursor-grabbing bg-bg ${
+                className={`touch-none absolute rounded-full border-2 flex items-center justify-center cursor-grab active:cursor-grabbing bg-bg ${
                   isSelected
                     ? 'border-primary ring-[6px] ring-primary/25 z-20'
                     : inShadeWarning
@@ -586,6 +619,45 @@ export function TerraceGridPlanner() {
                         : `Well-placed in sun. ~${selectedContainerWeightKg} kg wet weight — keep on 2-inch brick risers.`}
                     </p>
                   </div>
+
+                  {selectedEntries.length > 0 && containers.length > 0 && (
+                    <div className="flex flex-col gap-1.5 pt-2 border-t border-border">
+                      <div className="flex items-center justify-between">
+                        <span className="font-label text-[11px] uppercase tracking-wider text-text-muted">
+                          Grow bag size
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            changeQuantity(selectedPot.plantId, -1);
+                            setSelectedUid(null);
+                          }}
+                          className="font-label text-[11px] font-semibold text-status-error hover:underline"
+                        >
+                          Remove 1
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {containers.slice(0, 4).map((c) => {
+                          const active = selectedPot.containerId === c.id;
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => changePotSize(selectedPot.plantId, c.id)}
+                              className={`px-2 py-1 rounded-md font-mono text-[11px] border transition-colors ${
+                                active
+                                  ? 'bg-primary text-on-primary border-primary font-bold'
+                                  : 'bg-surface text-text-primary border-border hover:border-primary/60'
+                              }`}
+                            >
+                              {c.size_inches}&quot;
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Bottom Sequential Stepper (← ••• →) */}
@@ -615,25 +687,86 @@ export function TerraceGridPlanner() {
           </AnimatePresence>
         </div>
 
-        {/* Mobile Inspector / Hint Strip */}
+        {/* Mobile Inspector / Hint Strip (Full Parity with Desktop) */}
         <div className="mt-2.5 flex items-center justify-between gap-2 text-[12px] text-text-muted px-1">
           {selectedPot && selectedPlant ? (
-            <div className="md:hidden w-full rounded-xl bg-surface border border-border p-3 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="font-label text-[13px] font-bold text-text-primary truncate">
-                  {selectedPlant.name.en} ({selectedContainer?.size_inches ?? 12}&quot; · ~{selectedContainerWeightKg} kg)
+            <div className="md:hidden w-full rounded-2xl bg-raised border border-border p-3.5 flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-label text-[14px] font-bold text-text-primary truncate">
+                    {selectedPlant.name.en} ({selectedContainer?.size_inches ?? 12}&quot; · ~{selectedContainerWeightKg} kg)
+                  </div>
+                  <div className="font-body text-[12px] text-text-muted mt-0.5">
+                    {selectedInShade
+                      ? 'In wall shade — drag to sun'
+                      : 'Good sun spot · tap another pot to swap'}
+                  </div>
                 </div>
-                <div className="font-body text-[11.5px] text-text-muted truncate">
-                  {selectedInShade ? 'In wall shade — drag to sun' : 'Good sun spot · tap another pot to swap'}
-                </div>
+                <button
+                  type="button"
+                  aria-label="Close pot inspector"
+                  onClick={() => setSelectedUid(null)}
+                  className="w-7 h-7 rounded-full bg-bg border border-border text-text-primary inline-flex items-center justify-center shrink-0"
+                >
+                  <MaterialIcon name="close" size={14} />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedUid(null)}
-                className="w-7 h-7 rounded-full bg-raised text-text-primary inline-flex items-center justify-center shrink-0"
-              >
-                <MaterialIcon name="close" size={14} />
-              </button>
+
+              {selectedEntries.length > 0 && containers.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {containers.slice(0, 4).map((c) => {
+                      const active = selectedPot.containerId === c.id;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => changePotSize(selectedPot.plantId, c.id)}
+                          className={`px-2.5 py-1 rounded-md font-mono text-[11px] border transition-colors ${
+                            active
+                              ? 'bg-primary text-on-primary border-primary font-bold'
+                              : 'bg-bg text-text-primary border-border'
+                          }`}
+                        >
+                          {c.size_inches}&quot;
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      changeQuantity(selectedPot.plantId, -1);
+                      setSelectedUid(null);
+                    }}
+                    className="font-label text-[11.5px] font-semibold text-status-error hover:underline"
+                  >
+                    Remove 1
+                  </button>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
+                <button
+                  type="button"
+                  aria-label="Previous pot"
+                  onClick={() => stepHotspot(-1)}
+                  className="w-8 h-8 rounded-full bg-bg border border-border text-text-primary inline-flex items-center justify-center"
+                >
+                  <MaterialIcon name="arrow_back" size={15} />
+                </button>
+                <span className="font-mono text-[11px] text-text-muted tabular-nums">
+                  {selectedPotIdx + 1} / {pots.length}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Next pot"
+                  onClick={() => stepHotspot(1)}
+                  className="w-8 h-8 rounded-full bg-text-primary text-bg inline-flex items-center justify-center"
+                >
+                  <MaterialIcon name="arrow_forward" size={15} />
+                </button>
+              </div>
             </div>
           ) : (
             <span>Drag any pot freely, or click a pot pin to inspect its sun &amp; weight.</span>

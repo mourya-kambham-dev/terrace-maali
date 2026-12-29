@@ -134,9 +134,6 @@ export function NavMenuDrawer({
                       <MaterialIcon name="calculate" size={18} className="text-primary" />
                       <span>Planner</span>
                     </span>
-                    {!isAuthenticated && (
-                      <MaterialIcon name="lock" size={15} className="text-text-muted" />
-                    )}
                   </button>
                 )}
 

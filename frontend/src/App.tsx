@@ -6,9 +6,6 @@ import { flushSync } from 'react-dom';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { MemberGateCard } from './components/MemberGateCard';
-import { PageHeroHeader } from './components/PageHeroHeader';
-import { TerraceGridPlanner } from './components/TerraceGridPlanner';
-import { PAGE_HERO_IMAGES } from './data/plantPhotos';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CurrencyProvider } from './context/CurrencyContext';
 import { LangProvider } from './context/LangContext';
@@ -38,22 +35,6 @@ const queryClient = new QueryClient({
   },
 });
 
-function useIsDesktop(): boolean {
-  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : false
-  );
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    setIsDesktop(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  return isDesktop;
-}
-
 type DocumentWithViewTransition = Document & {
   startViewTransition?: (callback: () => void) => {
     finished: Promise<void>;
@@ -65,7 +46,6 @@ function AppRoutes() {
   const location = useLocation();
   const [displayLocation, setDisplayLocation] = useState(location);
   const prevPathRef = useRef(location.pathname);
-  const isDesktop = useIsDesktop();
   const { isAuthenticated } = useAuth();
   const [postLoginPath, setPostLoginPath] = useState<string | null>(null);
   const {
@@ -149,11 +129,11 @@ function AppRoutes() {
           path="/"
           element={
             <LandingPage
-              onOpenPlanner={() => navigate('/examples')}
+              onOpenPlanner={() => navigate('/planner')}
               onBrowseBasics={() => navigate('/basics')}
               onOpenCare={() => navigate('/care')}
               onOpenExamples={() => navigate('/examples')}
-              onOpenGrid={() => navigate('/grid')}
+              onOpenGrid={() => navigate('/planner')}
               onOpenGarden={() => navigate('/garden')}
               onOpenChecklist={() => navigate('/checklist')}
             />
@@ -162,29 +142,29 @@ function AppRoutes() {
 
         <Route
           path="/planner"
-          element={requireMember('Terrace Planner', '/planner', renderDesktopWorkbench())}
+          element={renderDesktopWorkbench()}
         />
 
         <Route
           path="/setup"
-          element={<Navigate to="/examples" replace />}
+          element={<Navigate to="/planner" replace />}
         />
 
         <Route
           path="/plants"
-          element={<Navigate to="/examples" replace />}
+          element={<Navigate to="/planner" replace />}
         />
 
         <Route
           path="/plan"
-          element={requireMember('Terrace Planner', '/plan', renderDesktopWorkbench())}
+          element={renderDesktopWorkbench()}
         />
 
         <Route
           path="/care"
           element={
             <CarePage
-              onOpenPlanner={() => navigate('/examples')}
+              onOpenPlanner={() => navigate('/planner')}
               onOpenBasics={() => navigate('/basics')}
             />
           }
@@ -195,10 +175,10 @@ function AppRoutes() {
           element={
             <WorkedExamplesPage
               onBack={() => navigate('/')}
-              onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/plan')}
+              onOpenPlanner={() => navigate('/planner')}
               onLoadExample={(example) => {
                 applyWorkedExample(example);
-                navigate(isDesktop ? '/planner' : '/plan');
+                navigate('/planner');
               }}
             />
           }
@@ -213,7 +193,7 @@ function AppRoutes() {
           element={requireMember(
             'Day 1–30 Setup Checklist',
             '/checklist',
-            <ChecklistPage onOpenPlanner={() => navigate('/examples')} />
+            <ChecklistPage onOpenPlanner={() => navigate('/planner')} />
           )}
         />
 
@@ -226,7 +206,7 @@ function AppRoutes() {
                 if (returnToSave) {
                   setReturnToSave(false);
                   setAutoSaveOnMount(true);
-                  navigate(isDesktop ? '/planner' : '/plan');
+                  navigate('/planner');
                 } else if (postLoginPath) {
                   const dest = postLoginPath;
                   setPostLoginPath(null);
@@ -250,11 +230,11 @@ function AppRoutes() {
             'Saved Plans',
             '/saved',
             <SavedPlansPage
-              onBack={() => navigate(isDesktop ? '/planner' : '/')}
-              onStartNew={() => navigate('/examples')}
+              onBack={() => navigate('/planner')}
+              onStartNew={() => navigate('/planner')}
               onOpenPlan={(record) => {
                 openSavedPlan(record);
-                navigate(isDesktop ? '/planner' : '/plan');
+                navigate('/planner');
               }}
               onPlansChanged={refreshSavedCount}
             />
@@ -268,29 +248,14 @@ function AppRoutes() {
             '/garden',
             <MyGardenPage
               onRequireAuth={() => navigate('/login')}
-              onOpenPlanner={() => navigate(isDesktop ? '/planner' : '/examples')}
+              onOpenPlanner={() => navigate('/planner')}
             />
           )}
         />
 
         <Route
           path="/grid"
-          element={requireMember(
-            'Sun-Path Terrace Floorplan',
-            '/grid',
-            <div className="step-enter w-full bg-bg min-h-[100dvh] flex flex-col">
-              <PageHeroHeader
-                compact
-                title="Sun-Path Terrace Floorplan"
-                subtitle="Auto-arranged grow bags for sunlight, drain clearance, and slab load."
-                imageUrl={PAGE_HERO_IMAGES.planner}
-                imageAlt="Sunlit terrace garden grow bags"
-              />
-              <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
-                <TerraceGridPlanner />
-              </div>
-            </div>
-          )}
+          element={<Navigate to="/planner" replace />}
         />
 
         <Route path="*" element={<Navigate to="/" replace />} />
